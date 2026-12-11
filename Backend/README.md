@@ -10,12 +10,18 @@ Pré-requisitos: .NET 10 SDK e Docker. Os comandos `dotnet` rodam nesta pasta; o
 
 ```bash
 (cd .. && docker compose up -d)            # PostgreSQL em localhost:5432 (db: app, usuário/senha: postgres)
+dotnet user-secrets set "Authentication:Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/API/Service.Kanban.Study.API   # uma vez: chave do JWT (ADR 0036)
 dotnet build -c Release                    # zero avisos é o critério de pronto
 dotnet test                                # testes de arquitetura e de segurança (os de segurança usam Testcontainers/Docker)
 dotnet run --project src/API/Service.Kanban.Study.API     # aplica as migrações (Development) e sobe em http://localhost:5080
 ```
 
-OpenAPI: `GET /openapi/v1.json`. Saúde: `GET /health`. Os endpoints de Contas chegam na fase B1, e os do Quadro nas fases B2 a B4.
+OpenAPI: `GET /openapi/v1.json`. Saúde: `GET /health`. Contas: `POST /api/contas/cadastro`, `POST /api/contas/login`, `POST /api/contas/logout` e `GET /api/contas/atual`, com a sessão num cookie httpOnly. Os endpoints do Quadro chegam nas fases B2 a B4.
+
+```bash
+curl -i -c cookies.txt -H 'Content-Type: application/json' -d '{"nome":"Ana","email":"ana@exemplo.com","senha":"uma-senha-boa"}' http://localhost:5080/api/contas/cadastro
+curl -i -b cookies.txt http://localhost:5080/api/contas/atual
+```
 
 ## Com o Claude Code
 

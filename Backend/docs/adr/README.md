@@ -38,7 +38,7 @@ cada ADR diz a **origem** e se a decisão foi **mantida**, **modernizada** ou é
 | [0023](0023-system-text-json.md) | System.Text.Json | README §4 | Modernizada; ajustada por 0034 |
 | [0024](0024-background-processing-with-periodic-timer.md) | Processamento em background com PeriodicTimer | README §4 | Substituído por 0034 |
 | [0025](0025-sql-first-embedded-migrations.md) | Migrações SQL-first embarcadas | README §3.16 | Modernizada; ajustada por 0034 |
-| [0026](0026-jwt-authentication-and-permission-authorization.md) | JWT de qualquer OIDC + autorização por permissões | README §3.9 | Modernizada |
+| [0026](0026-jwt-authentication-and-permission-authorization.md) | JWT de qualquer OIDC + autorização por permissões | README §3.9 | Modernizada; ajustada por 0036 |
 | [0027](0027-testing-strategy.md) | Estratégia de testes | README §3.10–§3.14 | Substituído por 0035 |
 | 0028 | Event sourcing opcional por módulo (Marten) | README §3.15 | Removida (ver 0034) |
 | [0029](0029-logging.md) | Logging: abstrações nos módulos, Serilog no host | README §3.6 | Modernizada |
@@ -48,3 +48,4 @@ cada ADR diz a **origem** e se a decisão foi **mantida**, **modernizada** ou é
 | [0033](0033-multi-tenancy-shared-database.md) | Multi-tenancy: banco compartilhado, tenant por módulo | — | Nova; ajustada por 0034 |
 | [0034](0034-no-asynchronous-messaging.md) | Sem mensageria assíncrona | Poda do template (B0) | Nova |
 | [0035](0035-portuguese-domain-language-no-comments-and-security-tests.md) | Domínio em português, código sem comentários, só testes de segurança e de arquitetura | Plano do projeto, seção 4 | Nova |
+| [0036](0036-cookie-jwt-authentication-with-identity-in-contas.md) | Cookie httpOnly com JWT emitido pela API; credencial no Identity do módulo Contas | Plano do projeto, seções 1 e 4 | Nova |
