@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- O nome deste projeto define o módulo testado: {Root}.Modules.{Module}.ArchTests. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Infrastructure\Service.Kanban.Study.Modules.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\IntegrationEvents\Service.Kanban.Study.Modules.Catalog.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\Testing\Service.Kanban.Study.BuildingBlocks.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

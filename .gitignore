@@ -1,0 +1,7 @@
+# Raiz do monorepo (cada pasta tem o seu .gitignore)
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+.claude/.verify-state/
+node_modules/

@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    env:
+      ContinuousIntegrationBuild: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Backend/global.json
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build (warnings are errors)
+        run: dotnet build --no-restore -c Release
+
+      - name: Unit and architecture tests
+        run: dotnet test --no-build -c Release --filter "FullyQualifiedName~UnitTests|FullyQualifiedName~ArchTests"
+
+      - name: Integration tests (Testcontainers / Docker)
+        run: dotnet test --no-build -c Release --filter "FullyQualifiedName~IntegrationTests"
+
+  # frontend: job adicionado na fase F1 (lint, test, build em Frontend/)

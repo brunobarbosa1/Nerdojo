@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.swp
+TestResults/
+coverage/
+logs/
+.claude/settings.local.json
+.claude/.verify-state/
+appsettings.*.local.json
