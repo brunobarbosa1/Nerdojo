@@ -1,5 +1,4 @@
 using Service.Kanban.Study.BuildingBlocks.Application;
-using Service.Kanban.Study.BuildingBlocks.Application.Emails;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 
 namespace Service.Kanban.Study.API.Configuration.Modules;
@@ -9,8 +8,7 @@ namespace Service.Kanban.Study.API.Configuration.Modules;
 internal sealed class ModulesHostedService(
     IConfiguration configuration,
     IExecutionContextAccessor executionContextAccessor,
-    ILoggerFactory loggerFactory,
-    IEmailSender emailSender) : IHostedService
+    ILoggerFactory loggerFactory) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -23,7 +21,6 @@ internal sealed class ModulesHostedService(
             ModulesConfiguration.GetConnectionString(configuration),
             executionContextAccessor,
             loggerFactory,
-            emailSender,
             ModuleProcessingOptions.Default));
     }
 

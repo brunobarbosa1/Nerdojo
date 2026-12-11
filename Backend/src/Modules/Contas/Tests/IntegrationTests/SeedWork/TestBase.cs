@@ -1,4 +1,3 @@
-using Service.Kanban.Study.BuildingBlocks.Application.Emails;
 using Service.Kanban.Study.BuildingBlocks.Domain;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using Service.Kanban.Study.BuildingBlocks.Testing.Integration;
@@ -26,7 +25,6 @@ public abstract class TestBase
             ContasDatabase.Database.ConnectionString,
             ExecutionContext,
             NullLoggerFactory.Instance,
-            Substitute.For<IEmailSender>(),
             ModuleProcessingOptions.Disabled));
 
         ContasModule = new ContasModuleFacade();

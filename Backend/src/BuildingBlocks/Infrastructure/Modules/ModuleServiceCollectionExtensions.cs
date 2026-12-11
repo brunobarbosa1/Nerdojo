@@ -36,7 +36,6 @@ public static class ModuleServiceCollectionExtensions
         services.AddSingleton(context.ProcessingOptions);
         services.AddSingleton(context.ExecutionContextAccessor);
         services.AddSingleton<ITenantContext, AmbientTenantContext>();
-        services.AddSingleton(context.EmailSender);
         services.AddSingleton(context.LoggerFactory);
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
 
