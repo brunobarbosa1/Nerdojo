@@ -97,7 +97,8 @@ São os únicos testes de comportamento do projeto (com os de arquitetura). Fica
 | Onde | Teste |
 |---|---|
 | API (B1) | Toda rota sem cookie → 401; cookie com JWT adulterado, expirado ou de outra chave → 401 |
-| API (B1) | Cookie `access_token` com `HttpOnly`, `SameSite=Strict` e `Secure` fora de Development; o token nunca aparece no corpo da resposta |
+| API (B1) | Cookie de sessão com `HttpOnly` e `SameSite=Strict`; fora de Development, nome `__Host-access_token`, `Secure` e `Path=/`, sem `Domain`; o token nunca aparece no corpo da resposta |
+| API (B2) | Corpo acima de 64 KB → 413 em qualquer rota |
 | Contas (B1) | Login com e-mail inexistente e com senha errada → mesma resposta (status e mensagem) |
 | Contas (B1) | 11ª tentativa de login no mesmo minuto e 6º cadastro na mesma hora, do mesmo IP → 429 |
 | Contas (B1) | A senha não é gravada em texto em nenhuma tabela |
@@ -115,7 +116,8 @@ São os únicos testes de comportamento do projeto (com os de arquitetura). Fica
   - `SenhaDeveTerEntre8E128CaracteresRule`: senha de 8 a 128 caracteres.
   - `EmailNaoPodeEstarEmUsoRule`: o e-mail não pode estar em uso.
   - Login inválido devolve sempre a mesma mensagem ("E-mail ou senha inválidos"), sem dizer se o e-mail existe.
-- **Token:** claims `sub`, `tenant_id` (= `ContaId`) e `permission=Quadro.Gerenciar`. Validade de 12 horas. Vai no cookie `access_token`, e o JwtBearer lê o cookie (`OnMessageReceived`).
+- **Token:** claims `sub`, `tenant_id` (= `ContaId`) e `permission=Quadro.Gerenciar`. Validade de 12 horas. Vai no cookie `access_token` em Development e `__Host-access_token` fora dele (o prefixo impede que um subdomínio sobrescreva o cookie), e o JwtBearer lê o cookie (`OnMessageReceived`).
+- **Limite de corpo:** 64 KB em todas as rotas (Kestrel), no lugar dos 30 MB padrão.
 - **Rate limit** (nativo do ASP.NET Core): login, 10 por minuto por IP; cadastro, 5 por hora por IP.
 
 ### Quadro (módulo tenant-scoped, schema `quadro`)
@@ -266,6 +268,9 @@ atual) mostrado no terminal. Pare e aguarde.
 ```
 Fase B2: Quadro, parte das tags (seção 4, "Quadro", agregado Tag).
 
+- Limite de corpo de 64 KB em todas as rotas (Kestrel), com teste de segurança (413) subindo o
+  Kestrel de verdade no WebApplicationFactory (UseKestrel); se não for viável, teste que o limite
+  está configurado.
 - Agregado Tag com as regras (nome de 1 a 30, único no quadro ignorando maiúsculas e minúsculas;
   Cor como value object com a paleta fixa de 8 cores).
 - Migration: tabela quadro.tags com tenant_id, índice único (tenant_id, lower(nome)) e a view
