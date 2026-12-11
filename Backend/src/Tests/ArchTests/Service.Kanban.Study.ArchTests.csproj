@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Regras entre módulos. Ao criar um módulo, adicione as referências dele aqui (skill /new-module). -->
   <ItemGroup>
     <ProjectReference Include="..\..\API\Service.Kanban.Study.API\Service.Kanban.Study.API.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Testing\Service.Kanban.Study.BuildingBlocks.Testing.csproj" />

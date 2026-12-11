@@ -17,6 +17,9 @@ Três camadas:
 1. **Contexto**: `CLAUDE.md` curto (regras inegociáveis + mapa), `docs/conventions/*` (estilo detalhado), `docs/adr/*` (porquês), `docs/domain/*` (linguagem ubíqua e mapa de contextos do projeto).
 2. **Procedimentos**: skills em `.claude/skills/` para cada tarefa recorrente (`/kickoff`, `/new-module`, `/new-aggregate`, `/new-command`, `/new-query`, `/new-domain-event`, `/new-integration-event`, `/new-business-rule`, `/new-value-object`, `/new-migration`, `/new-adr`, `/ddd-review`, `/verify`, `/event-sourced-module`). Cada skill aponta para um arquivo real do módulo Catalog como modelo.
 3. **Verificação**: testes de arquitetura (ADR 0017) + hook `Stop` do Claude Code que roda build e testes de arquitetura quando há `.cs` alterado e devolve as falhas ao agente. Subagente `ddd-reviewer` revisa diffs contra convenções e ADRs.
+   - O hook (`.claude/hooks/verify-architecture.sh`, na raiz do monorepo) entra em `Backend/`, onde fica a solução, e só verifica quando o `git status` mostra `.cs`, `.csproj`, `.props`, `.sql` ou `.slnx` alterados.
+   - Em falha, sai com código 2: o Claude Code mostra os erros ao agente, que continua trabalhando.
+   - Depois de 3 falhas seguidas na mesma sessão, o hook desiste e pede que o agente rode `/verify` e reporte as falhas ao usuário, para não entrar em laço infinito.
 
 ## Consequências
 

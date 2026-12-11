@@ -1,9 +1,4 @@
 <Project>
-  <!--
-    Configuração comum a todos os projetos. Veja docs/adr/0030-static-analysis-and-warnings.md.
-    - Debug: avisos aparecem, mas não quebram o build (feedback rápido durante o desenvolvimento).
-    - Release / CI: qualquer aviso quebra o build.
-  -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -22,7 +17,6 @@
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)stylecop.json" Link="stylecop.json" Visible="false" />
   </ItemGroup>
 
-  <!-- Projetos de teste: qualquer projeto cujo nome termina com "Tests". -->
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>

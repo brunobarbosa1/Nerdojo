@@ -5,7 +5,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Dapper: read model (ADR 0009). FluentValidation: validação de comandos. Fluem transitivamente para os módulos. -->
     <PackageReference Include="Dapper" />
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />

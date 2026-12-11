@@ -1,5 +1,3 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Sem dependências externas: o domínio é POCO puro (ADR 0011). -->
-
 </Project>
