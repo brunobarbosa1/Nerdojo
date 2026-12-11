@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <!-- Único projeto deste módulo que outros módulos podem referenciar (ADR 0014). -->
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\BuildingBlocks\Application\Service.Kanban.Study.BuildingBlocks.Application.csproj" />
-  </ItemGroup>
-
-</Project>

@@ -38,17 +38,6 @@
     <Project Path="src/Modules/Quadro/Tests/ArchTests/Service.Kanban.Study.Modules.Quadro.ArchTests.csproj" />
     <Project Path="src/Modules/Quadro/Tests/IntegrationTests/Service.Kanban.Study.Modules.Quadro.IntegrationTests.csproj" />
   </Folder>
-  <Folder Name="/Modules/Catalog/">
-    <Project Path="src/Modules/Catalog/Domain/Service.Kanban.Study.Modules.Catalog.Domain.csproj" />
-    <Project Path="src/Modules/Catalog/Application/Service.Kanban.Study.Modules.Catalog.Application.csproj" />
-    <Project Path="src/Modules/Catalog/Infrastructure/Service.Kanban.Study.Modules.Catalog.Infrastructure.csproj" />
-    <Project Path="src/Modules/Catalog/IntegrationEvents/Service.Kanban.Study.Modules.Catalog.IntegrationEvents.csproj" />
-  </Folder>
-  <Folder Name="/Modules/Catalog/Tests/">
-    <Project Path="src/Modules/Catalog/Tests/UnitTests/Service.Kanban.Study.Modules.Catalog.UnitTests.csproj" />
-    <Project Path="src/Modules/Catalog/Tests/ArchTests/Service.Kanban.Study.Modules.Catalog.ArchTests.csproj" />
-    <Project Path="src/Modules/Catalog/Tests/IntegrationTests/Service.Kanban.Study.Modules.Catalog.IntegrationTests.csproj" />
-  </Folder>
   <Folder Name="/Tests/">
     <Project Path="src/Tests/ArchTests/Service.Kanban.Study.ArchTests.csproj" />
   </Folder>

@@ -1,8 +1,5 @@
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Database;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
-using Service.Kanban.Study.Modules.Catalog.Application.Contracts;
-using Service.Kanban.Study.Modules.Catalog.Infrastructure;
-using Service.Kanban.Study.Modules.Catalog.Infrastructure.Configuration;
 using Service.Kanban.Study.Modules.Contas.Application.Contracts;
 using Service.Kanban.Study.Modules.Contas.Infrastructure;
 using Service.Kanban.Study.Modules.Contas.Infrastructure.Configuration;
@@ -18,14 +15,12 @@ internal static class ModulesConfiguration
 {
     public static IReadOnlyList<MigrationScript> MigrationScripts { get; } =
     [
-        .. CatalogStartup.MigrationScripts,
         .. ContasStartup.MigrationScripts,
         .. QuadroStartup.MigrationScripts,
     ];
 
     public static IServiceCollection AddModules(this IServiceCollection services)
     {
-        services.AddSingleton<ICatalogModule, CatalogModule>();
         services.AddSingleton<IContasModule, ContasModule>();
         services.AddSingleton<IQuadroModule, QuadroModule>();
 
@@ -36,14 +31,12 @@ internal static class ModulesConfiguration
 
     public static void InitializeModules(ModuleStartupContext context)
     {
-        CatalogStartup.Initialize(context);
         ContasStartup.Initialize(context);
         QuadroStartup.Initialize(context);
     }
 
     public static async Task StopModulesAsync()
     {
-        await CatalogStartup.StopAsync();
         await ContasStartup.StopAsync();
         await QuadroStartup.StopAsync();
     }
