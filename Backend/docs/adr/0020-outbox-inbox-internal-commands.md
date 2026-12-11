@@ -4,7 +4,7 @@ Origem: README original §3.7 (Modules Integration) e §3.8 (Internal Processing
 
 ## Status
 
-Aceito
+Substituído por [ADR 0034](0034-no-asynchronous-messaging.md)
 
 ## Contexto
 

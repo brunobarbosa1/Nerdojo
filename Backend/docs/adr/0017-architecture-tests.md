@@ -4,7 +4,7 @@ Origem: ADR 17 do repositório original. **Mantida e ampliada.**
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034 e ADR 0035)
 
 ## Contexto
 
@@ -23,3 +23,8 @@ O compilador não garante camadas, encapsulamento e convenções de DDD. Revisã
 - Feedback rápido e mensagens que dizem a regra violada e os tipos culpados.
 - Os testes documentam a arquitetura. **Corrija o código, não a regra.** Mudar regra exige ADR.
 - Usa reflexão; testes um pouco mais lentos que unitários.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): as regras de integration events, internal commands e notificações saíram com esses conceitos. A regra entre módulos ficou mais rígida: `Modules_DoNotDependOn_OtherModules`.
+- [ADR 0035](0035-portuguese-domain-language-no-comments-and-security-tests.md): nova regra `SourceFiles_HaveNoComments`.

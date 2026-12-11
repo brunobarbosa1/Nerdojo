@@ -4,7 +4,7 @@ Origem: nova.
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034 e ADR 0035)
 
 ## Contexto
 
@@ -25,3 +25,8 @@ Três camadas:
 
 - O agente começa todo projeto sabendo como implementar; desvios viram erro de teste, não discussão.
 - Manter skills, convenções e testes coerentes entre si é parte do trabalho: mudou uma convenção → atualize a skill e o teste no mesmo PR, com ADR.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): os skills `/kickoff`, `/new-integration-event` e `/event-sourced-module` foram removidos, e os skills apontam para os módulos Contas e Quadro como modelo.
+- [ADR 0035](0035-portuguese-domain-language-no-comments-and-security-tests.md): o agente `security-reviewer` revisa o diff ao fim de cada fase.

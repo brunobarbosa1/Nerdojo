@@ -4,7 +4,7 @@ Origem: ADR 15 do repositório original. **Mantida** (instância injetável no l
 
 ## Status
 
-Aceito
+Substituído por [ADR 0034](0034-no-asynchronous-messaging.md)
 
 ## Contexto
 

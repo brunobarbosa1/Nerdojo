@@ -4,7 +4,7 @@ Origem: ADR 14 do repositório original. **Mantida.**
 
 ## Status
 
-Aceito
+Substituído por [ADR 0034](0034-no-asynchronous-messaging.md)
 
 ## Contexto
 

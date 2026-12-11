@@ -4,7 +4,7 @@ Origem: README original §3.6 (unit of work despacha eventos) e implementação 
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Decisão
 
@@ -26,3 +26,7 @@ Regras:
 
 - Efeitos colaterais externos nunca acontecem se a transação falhar.
 - Fácil de seguir: evento → notificação → handler(s), tudo por convenção de nomes.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): as notificações de domínio e o outbox saíram. O unit of work coleta os eventos, executa os `IDomainEventHandler<T>` na mesma transação (repetindo, no máximo 10 rodadas, enquanto surgirem eventos novos) e chama `SaveChanges`. Efeitos fora da transação exigem reintroduzir o outbox (ver a seção "Como reintroduzir" do 0034).

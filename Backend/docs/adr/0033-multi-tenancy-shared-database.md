@@ -4,7 +4,7 @@
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Contexto
 
@@ -29,3 +29,7 @@ Produtos SaaS atendem várias contas de cliente (tenants) na mesma instalação.
 - Tabelas de entidades owned não precisam de `tenant_id`, porque o dono já filtra. Se uma view ler essa tabela, ela faz join com a tabela do dono e filtra por lá.
 - Um broker externo (no lugar do `InMemoryEventsBus`) precisará levar o `tenant_id` no cabeçalho da mensagem.
 - Endurecimento futuro, se precisar: Row-Level Security no PostgreSQL com um usuário de aplicação sem privilégios de superusuário.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): não há mais processamento em background nem barramento. O tenant é definido só no middleware da API e nos testes. O módulo Quadro é tenant-scoped e o Contas é global; o template `mmddd-module` não é mais usado.

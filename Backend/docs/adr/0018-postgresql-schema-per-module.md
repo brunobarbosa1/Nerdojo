@@ -4,7 +4,7 @@ Origem: README original §3.1 (dados separados por schema) e §4 (SQL Server). *
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Contexto
 
@@ -23,3 +23,7 @@ O original usava SQL Server. Para projetos pessoais, PostgreSQL é gratuito, rod
 - Um módulo pode migrar para banco próprio trocando a connection string.
 - Sem convenção automática de nomes: o mapeamento é explícito (bom para agentes, um pouco mais verboso).
 - Testes de integração usam PostgreSQL real em Testcontainers (ADR 0027).
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): não há mais dados de outbox, inbox ou internal commands.

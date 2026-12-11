@@ -4,7 +4,7 @@ Origem: README original §3.17 (NUKE), §3.16 (SSDT), §3.19 (SUT), §3.20 (muta
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Decisão
 
@@ -31,3 +31,7 @@ As regras abaixo estavam em comentários dos `.props` e `.csproj`; o código nã
 
 - Menos dependências e menos licenças para acompanhar.
 - Diagramas: Mermaid em Markdown (`docs/architecture`) em vez de PlantUML, renderizado direto no GitHub e no Rider.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): a menção ao ADR 0028 (SQL Stream Store) e o motivo do descarte do Polly (tentativas por ciclo no outbox) ficam só como histórico.
