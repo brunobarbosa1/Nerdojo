@@ -1,38 +1,64 @@
-using Service.Kanban.Study.BuildingBlocks.Domain;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
-using Service.Kanban.Study.BuildingBlocks.Testing.Integration;
-using Service.Kanban.Study.Modules.Contas.Application.Contracts;
-using Service.Kanban.Study.Modules.Contas.Infrastructure.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
-using ContasModuleFacade = Service.Kanban.Study.Modules.Contas.Infrastructure.ContasModule;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Net.Http.Headers;
 
 namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
 
 public abstract class TestBase
 {
-    protected IContasModule ContasModule { get; private set; } = null!;
+    public const string NomeDoCookie = "__Host-access_token";
 
-    protected ExecutionContextMock ExecutionContext { get; private set; } = null!;
+    private static int _ultimoIp;
 
-    [SetUp]
-    public async Task BeforeEachTest()
+    protected static HttpClient NovoCliente(bool guardarCookies = true)
     {
-        await ContasDatabase.Database.TruncateSchemasAsync(ContasStartup.Schema);
-
-        ExecutionContext = new ExecutionContextMock(Guid.NewGuid());
-
-        ContasStartup.Initialize(new ModuleStartupContext(
-            ContasDatabase.Database.ConnectionString,
-            ExecutionContext,
-            NullLoggerFactory.Instance));
-
-        ContasModule = new ContasModuleFacade();
+        var cliente = ContasApi.Factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = guardarCookies,
+            AllowAutoRedirect = false,
+        });
+        cliente.DefaultRequestHeaders.Add(ApiFactory.CabecalhoDeIpDoCliente, NovoIp());
+        return cliente;
     }
 
-    [TearDown]
-    public async Task AfterEachTest()
+    protected static string NovoEmail() => $"{Guid.NewGuid():N}@teste.com.br";
+
+    protected static Task<HttpResponseMessage> CadastrarAsync(HttpClient cliente, string email, string senha = "senha-forte-123") =>
+        cliente.PostAsJsonAsync("/api/contas/cadastro", new { nome = "Pessoa de Teste", email, senha });
+
+    protected static Task<HttpResponseMessage> EntrarAsync(HttpClient cliente, string email, string senha) =>
+        cliente.PostAsJsonAsync("/api/contas/login", new { email, senha });
+
+    protected static SetCookieHeaderValue? CookieDeAcesso(HttpResponseMessage resposta)
     {
-        await ContasStartup.StopAsync();
-        SystemClock.Reset();
+        if (!resposta.Headers.TryGetValues(HeaderNames.SetCookie, out var cabecalhos))
+        {
+            return null;
+        }
+
+        return SetCookieHeaderValue.ParseList(cabecalhos.ToList())
+            .SingleOrDefault(cookie => cookie.Name.Equals(NomeDoCookie, StringComparison.Ordinal));
+    }
+
+    protected static async Task<string> CadastrarERetornarTokenAsync()
+    {
+        using var cliente = NovoCliente(guardarCookies: false);
+        var resposta = await CadastrarAsync(cliente, NovoEmail());
+        Assert.That(resposta.IsSuccessStatusCode, Is.True, await resposta.Content.ReadAsStringAsync());
+        return CookieDeAcesso(resposta)?.Value.ToString() ?? throw new InvalidOperationException("O cadastro não devolveu o cookie de acesso.");
+    }
+
+    protected static Task<HttpResponseMessage> ObterContaAtualComTokenAsync(HttpClient cliente, string token)
+    {
+        var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/contas/atual");
+        requisicao.Headers.Add(HeaderNames.Cookie, $"{NomeDoCookie}={token}");
+        return cliente.SendAsync(requisicao);
+    }
+
+    private static string NovoIp()
+    {
+        var numero = Interlocked.Increment(ref _ultimoIp);
+        return $"10.{(numero >> 16) & 255}.{(numero >> 8) & 255}.{numero & 255}";
     }
 }

@@ -22,8 +22,7 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
             TenantNotResolvedException => new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,
-                Title = "Tenant required",
-                Detail = "This resource belongs to a customer account. Sign in with a user that has a tenant_id claim.",
+                Title = "Acesso negado",
             },
             NotFoundException notFound => new ProblemDetails
             {
@@ -36,7 +35,6 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
                 Status = StatusCodes.Status409Conflict,
                 Title = "Business rule broken",
                 Detail = brokenRule.Details,
-                Extensions = { ["rule"] = brokenRule.BrokenRule.GetType().Name },
             },
             _ => null,
         };

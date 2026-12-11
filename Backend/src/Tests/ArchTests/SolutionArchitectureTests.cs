@@ -1,5 +1,8 @@
 using System.Reflection;
+using Service.Kanban.Study.API.Configuration.Authorization;
 using Service.Kanban.Study.BuildingBlocks.Testing.Architecture;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using static Service.Kanban.Study.BuildingBlocks.Testing.Architecture.ArchitectureAssertions;
 
 namespace Service.Kanban.Study.ArchTests;
@@ -99,4 +102,46 @@ public sealed class SolutionArchitectureTests
             Is.Empty,
             "Endpoints send commands/queries through the module facade (ADR 0006). Only Configuration/Modules may reference module Infrastructure.");
     }
+
+    [Test]
+    public void ControllerActions_HavePermissionOrAllowAnonymous()
+    {
+        var actionsWithoutAccessRule = ControllerActions()
+            .Where(action => !RequiresPermission(action) && !AllowsAnonymous(action))
+            .Select(Describe)
+            .ToList();
+
+        Assert.That(
+            actionsWithoutAccessRule,
+            Is.Empty,
+            "Every action needs [HasPermission(...)] or [AllowAnonymous] on the action or on its controller (ADR 0026).");
+    }
+
+    [Test]
+    public void ControllerActions_DoNotCombineAllowAnonymousWithPermission()
+    {
+        var actionsWithBothRules = ControllerActions()
+            .Where(action => RequiresPermission(action) && AllowsAnonymous(action))
+            .Select(Describe)
+            .ToList();
+
+        Assert.That(
+            actionsWithBothRules,
+            Is.Empty,
+            "[AllowAnonymous] silently wins over [HasPermission]. Keep only one of them for each action, counting the controller attributes.");
+    }
+
+    private static IEnumerable<MethodInfo> ControllerActions() =>
+        ApiAssembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false } && type.IsAssignableTo(typeof(ControllerBase)))
+            .SelectMany(controller => controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(method => !method.IsSpecialName && !method.IsDefined(typeof(NonActionAttribute)));
+
+    private static bool RequiresPermission(MethodInfo action) =>
+        action.IsDefined(typeof(HasPermissionAttribute)) || action.DeclaringType!.IsDefined(typeof(HasPermissionAttribute));
+
+    private static bool AllowsAnonymous(MethodInfo action) =>
+        action.IsDefined(typeof(AllowAnonymousAttribute)) || action.DeclaringType!.IsDefined(typeof(AllowAnonymousAttribute));
+
+    private static string Describe(MethodInfo action) => $"{action.DeclaringType!.Name}.{action.Name}";
 }

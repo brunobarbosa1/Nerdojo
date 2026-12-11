@@ -4,7 +4,7 @@ Origem: README original §3.9 (IdentityServer4 + resource owner password + RBAC 
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0036)
 
 ## Contexto
 
@@ -21,3 +21,7 @@ O IdentityServer4 foi descontinuado (o sucessor, Duende, é comercial) e o fluxo
 
 - Nenhum módulo de identidade no template; se o projeto precisar de cadastro próprio de usuários, isso vira um módulo (ex.: UserAccess) com ADR.
 - Papéis → permissões são mapeados no provedor de identidade.
+
+## Ajustes posteriores
+
+- [ADR 0036](0036-cookie-jwt-authentication-with-identity-in-contas.md): não há provedor OIDC externo. A própria API emite o JWT no cadastro e no login, com a credencial no ASP.NET Core Identity do módulo Contas, e o token viaja só no cookie httpOnly de sessão (`__Host-access_token`; `access_token` em Development); o header `Authorization` é ignorado. A configuração passou de `Authentication:Schemes:Bearer` para `Authentication:Jwt`. Além do `EnsureEveryEndpointRequiresPermission()`, um teste de arquitetura exige `[HasPermission]` ou `[AllowAnonymous]` em toda action.

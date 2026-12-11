@@ -36,13 +36,14 @@ public sealed class TagsController(IQuadroModule quadroModule) : ControllerBase
 Regras:
 
 - Um controller por recurso; `public sealed class ...Controller : ControllerBase` com `[ApiController]`.
-- Construtor primário recebendo **só** a fachada `I{Modulo}Module`.
+- Construtor primário recebendo **só** a fachada `I{Modulo}Module`. A exceção é o `ContasController`, que também recebe o `AccessTokenSession` para gravar e apagar o cookie de sessão (ADR 0036).
 - Rotas em português, como na tabela da seção 4 do plano: `api/contas/...`, `api/quadro`, `api/cartoes`, `api/tags`. Ids na rota com constraint: `{id:guid}`.
 - Verbos: `POST` cria (`201` com o id), `PUT {id}` altera (`204`), `POST {id}/{acao}` para ações de negócio que não são CRUD (`mover`), `DELETE {id}` exclui (`204`), `GET` lê (`ActionResult<T>`; `NotFound()` quando a query devolve null).
-- **Toda** action: `[HasPermission({Modulo}Permissions.X)]` ou `[AllowAnonymous]`. O host não sobe sem isso (`EndpointsPermissionGuard`). Anônimo só em cadastro, login, health e OpenAPI. Hoje o OpenAPI é anônimo em qualquer ambiente; a B5 o restringe a Development, como no plano.
+- **Toda** action: `[HasPermission({Modulo}Permissions.X)]` ou `[AllowAnonymous]`, nunca os dois (somando os atributos do controller). ✅ `ControllerActions_HavePermissionOrAllowAnonymous` e `ControllerActions_DoNotCombineAllowAnonymousWithPermission`; o host também não sobe sem isso (`EndpointsPermissionGuard`). Todas as rotas do plano exigem `QuadroPermissions.Gerenciar`. Anônimo só em cadastro, login, health e OpenAPI. Hoje o OpenAPI é anônimo em qualquer ambiente; a B5 o restringe a Development, como no plano.
 - Documente respostas com `[ProducesResponseType<T>(...)]`.
 - `CancellationToken cancellationToken` como último parâmetro, repassado à fachada.
 - Requests: `public sealed record {CasoDeUso}Request(...)` sem os ids que vêm da rota e **sem `tenantId`**: o tenant vem só da claim `tenant_id` (ADR 0033).
 - A action não contém `if` de negócio, não acessa banco e não referencia Domain nem Infrastructure de módulo (✅ teste de arquitetura).
-- Erros: deixe as exceções subirem. `ApplicationExceptionHandler` mapeia validação → 400, `TenantNotResolvedException` → 403, `NotFoundException` → 404 e regra de negócio → 409, em Problem Details.
+- Erros: deixe as exceções subirem. `ApplicationExceptionHandler` mapeia validação → 400, `TenantNotResolvedException` → 403, `NotFoundException` → 404 e regra de negócio → 409, em Problem Details, sem nomes internos de classe ou de claim.
+- Rotas anônimas que recebem credenciais ou criam contas usam `[EnableRateLimiting(RateLimitPolicies.X)]` (ADR 0036).
 - Registro do módulo no host: `API/Configuration/Modules/ModulesConfiguration.cs`, o único arquivo que conhece a Infrastructure dos módulos. Controllers não precisam de registro.

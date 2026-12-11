@@ -27,8 +27,12 @@ Veja o ADR 0035. O projeto só tem **testes de segurança** e **testes de arquit
   - referência a um agregado de outra conta (tag num cartão, vizinho ao mover) lança `NotFoundException`;
   - unicidade vale por conta;
   - chamada sem tenant lança `TenantNotResolvedException`;
-  - toda view filtra por tenant: `TenantIsolationAssertions.AssertEveryViewFiltersByTenantAsync`.
+  - toda view filtra por tenant, toda tabela tem `tenant_id` e todo índice único começa por `tenant_id`: `TenantIsolationAssertions` (`AssertEveryViewFiltersByTenantAsync`, `AssertEveryTableHasTenantIdAsync`, `AssertEveryUniqueIndexStartsWithTenantIdAsync`). No Quadro, estão em `Seguranca/IsolamentoPorTenantTests`.
 
 ### API
 
-Os testes de sessão, cookie, rate limit e headers de proxy sobem a API em memória (`WebApplicationFactory<Program>`) contra o PostgreSQL do Testcontainers. Eles chegam na B1 e na B5.
+Os testes de sessão, cookie, login e rate limit ficam em `Modules/Contas/Tests/IntegrationTests/Seguranca` e sobem a API em memória (`SeedWork/ApiFactory`, um `WebApplicationFactory<Program>` no ambiente `Testing`) contra o PostgreSQL do Testcontainers. Um único host por assembly, porque o composition root dos módulos é estático.
+
+- Cada cliente de teste (`NovoCliente`) tem um IP próprio, enviado num header que só a factory de teste lê, para o rate limit de um teste não afetar outro.
+- Use `https://localhost` como endereço: o cookie é `Secure` fora de Development.
+- `RotasProtegidas_SemCookie_Retornam401` percorre todas as rotas sem `[AllowAnonymous]`, então rotas novas entram no teste sem mudar nada.

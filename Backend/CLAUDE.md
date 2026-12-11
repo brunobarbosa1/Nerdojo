@@ -59,6 +59,7 @@ docs/adr | docs/conventions | docs/domain | docs/architecture
 
 ```bash
 (cd .. && docker compose up -d)                        # PostgreSQL local (compose na raiz do monorepo)
+dotnet user-secrets set "Authentication:Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/API/Service.Kanban.Study.API   # uma vez; sem a chave a API não sobe (ADR 0036)
 dotnet build                                           # Debug: avisos não quebram
 dotnet build -c Release                                # critério de pronto: zero avisos
 dotnet test --filter "FullyQualifiedName~ArchTests"    # arquitetura (rápido)

@@ -5,6 +5,10 @@ Termos da seção 4 do plano. No código, sem acento nem cedilha (ADR 0035).
 | Termo | No código | Definição | Módulo |
 |---|---|---|---|
 | Conta | `Conta`, `ContaId` | Pessoa cadastrada com nome e e-mail. O id da conta é o tenant: cada conta tem o próprio quadro | Contas |
+| Cadastrar | `Conta.Cadastrar` | Criar uma conta com nome, e-mail e senha. Quem se cadastra já entra logado | Contas |
+| Entrar | `EntrarCommand` | Fazer login com e-mail e senha. Erro sempre "E-mail ou senha inválidos", sem dizer se o e-mail existe | Contas |
+| Senha | `Senha` | Valor de 8 a 128 caracteres. O domínio só valida o tamanho; a senha não é guardada, só o hash na credencial | Contas |
+| Credencial | `Credencial` (infraestrutura) | Hash da senha da conta, guardado pelo ASP.NET Core Identity na tabela `contas.credenciais`, com o mesmo id da conta | Contas |
 | Quadro | módulo `Quadro` | O kanban de estudos de uma conta, com as três colunas fixas | Quadro |
 | Cartão | `Cartao`, `CartaoId` | Algo que a pessoa quer estudar: título, descrição opcional, coluna, posição e até 10 tags | Quadro |
 | Coluna | `Coluna` | Onde o cartão está: Quero aprender (`QueroAprender`), Estudando (`Estudando`) ou Dominei (`Dominei`) | Quadro |

@@ -29,4 +29,66 @@ public static class TenantIsolationAssertions
             Is.Empty,
             "These views do not filter by tenant. Add: WHERE tenant_id = current_setting('app.tenant_id')::uuid");
     }
+
+    public static async Task AssertEveryTableHasTenantIdAsync(string connectionString, string schema)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        var tablesWithoutTenantId = (await connection.QueryAsync<string>(
+            """
+            SELECT table_info.table_name
+            FROM information_schema.tables AS table_info
+            WHERE table_info.table_schema = @Schema
+              AND table_info.table_type = 'BASE TABLE'
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM information_schema.columns AS column_info
+                  WHERE column_info.table_schema = table_info.table_schema
+                    AND column_info.table_name = table_info.table_name
+                    AND column_info.column_name = 'tenant_id'
+                    AND column_info.data_type = 'uuid'
+                    AND column_info.is_nullable = 'NO')
+            ORDER BY table_info.table_name
+            """,
+            new { Schema = schema }))
+            .Select(table => $"{schema}.{table}")
+            .ToList();
+
+        Assert.That(
+            tablesWithoutTenantId,
+            Is.Empty,
+            "These tables have no tenant_id uuid NOT NULL column. Every table of a tenant-scoped module needs one, owned tables included.");
+    }
+
+    public static async Task AssertEveryUniqueIndexStartsWithTenantIdAsync(string connectionString, string schema)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        var uniqueIndexesNotStartingWithTenantId = (await connection.QueryAsync<string>(
+            """
+            SELECT index_class.relname
+            FROM pg_index AS index_info
+            JOIN pg_class AS index_class ON index_class.oid = index_info.indexrelid
+            JOIN pg_class AS table_class ON table_class.oid = index_info.indrelid
+            JOIN pg_namespace AS namespace_info ON namespace_info.oid = table_class.relnamespace
+            LEFT JOIN pg_attribute AS first_column
+                ON first_column.attrelid = table_class.oid
+               AND first_column.attnum = index_info.indkey[0]
+            WHERE namespace_info.nspname = @Schema
+              AND index_info.indisunique
+              AND NOT index_info.indisprimary
+              AND first_column.attname IS DISTINCT FROM 'tenant_id'
+            ORDER BY index_class.relname
+            """,
+            new { Schema = schema }))
+            .Select(index => $"{schema}.{index}")
+            .ToList();
+
+        Assert.That(
+            uniqueIndexesNotStartingWithTenantId,
+            Is.Empty,
+            "These unique indexes do not start with tenant_id, so uniqueness would cross accounts. Use (tenant_id, ...).");
+    }
 }
