@@ -18,6 +18,16 @@
     <Project Path="src/BuildingBlocks/Testing/Service.Kanban.Study.BuildingBlocks.Testing.csproj" />
   </Folder>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Contas/">
+    <Project Path="src/Modules/Contas/Application/Service.Kanban.Study.Modules.Contas.Application.csproj" />
+    <Project Path="src/Modules/Contas/Domain/Service.Kanban.Study.Modules.Contas.Domain.csproj" />
+    <Project Path="src/Modules/Contas/Infrastructure/Service.Kanban.Study.Modules.Contas.Infrastructure.csproj" />
+    <Project Path="src/Modules/Contas/IntegrationEvents/Service.Kanban.Study.Modules.Contas.IntegrationEvents.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Contas/Tests/">
+    <Project Path="src/Modules/Contas/Tests/ArchTests/Service.Kanban.Study.Modules.Contas.ArchTests.csproj" />
+    <Project Path="src/Modules/Contas/Tests/IntegrationTests/Service.Kanban.Study.Modules.Contas.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Modules/Catalog/">
     <Project Path="src/Modules/Catalog/Domain/Service.Kanban.Study.Modules.Catalog.Domain.csproj" />
     <Project Path="src/Modules/Catalog/Application/Service.Kanban.Study.Modules.Catalog.Application.csproj" />

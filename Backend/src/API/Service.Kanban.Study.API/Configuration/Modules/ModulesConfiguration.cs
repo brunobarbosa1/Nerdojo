@@ -3,6 +3,9 @@ using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using Service.Kanban.Study.Modules.Catalog.Application.Contracts;
 using Service.Kanban.Study.Modules.Catalog.Infrastructure;
 using Service.Kanban.Study.Modules.Catalog.Infrastructure.Configuration;
+using Service.Kanban.Study.Modules.Contas.Application.Contracts;
+using Service.Kanban.Study.Modules.Contas.Infrastructure;
+using Service.Kanban.Study.Modules.Contas.Infrastructure.Configuration;
 
 namespace Service.Kanban.Study.API.Configuration.Modules;
 
@@ -13,11 +16,13 @@ internal static class ModulesConfiguration
     public static IReadOnlyList<MigrationScript> MigrationScripts { get; } =
     [
         .. CatalogStartup.MigrationScripts,
+        .. ContasStartup.MigrationScripts,
     ];
 
     public static IServiceCollection AddModules(this IServiceCollection services)
     {
         services.AddSingleton<ICatalogModule, CatalogModule>();
+        services.AddSingleton<IContasModule, ContasModule>();
 
         services.AddHostedService<ModulesHostedService>();
 
@@ -27,11 +32,13 @@ internal static class ModulesConfiguration
     public static void InitializeModules(ModuleStartupContext context)
     {
         CatalogStartup.Initialize(context);
+        ContasStartup.Initialize(context);
     }
 
     public static async Task StopModulesAsync()
     {
         await CatalogStartup.StopAsync();
+        await ContasStartup.StopAsync();
     }
 
     public static async Task MigrateDatabaseAsync(
