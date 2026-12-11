@@ -47,13 +47,11 @@ public static class ModuleServiceCollectionExtensions
         services.AddScoped<IDomainEventsDispatcher, DomainEventsDispatcher>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<CommandProcessingPipeline>();
-        services.AddSingleton(new DomainNotificationsRegistry(module.ApplicationAssembly));
 
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(ICommandHandler<>));
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(ICommandHandler<,>));
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(IQueryHandler<,>));
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(IDomainEventHandler<>));
-        services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(INotificationHandler<>));
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(IValidator<>));
 
         services.AddImplementationsOfInterfacesDeclaredIn(module.ApplicationAssembly, module.DomainAssembly);

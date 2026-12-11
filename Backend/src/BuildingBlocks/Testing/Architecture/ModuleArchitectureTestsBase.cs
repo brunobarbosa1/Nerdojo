@@ -234,20 +234,8 @@ public abstract class ModuleArchitectureTestsBase
         AssertHandlers([typeof(IDomainEventHandler<>)], "DomainEventHandler");
 
     [Test]
-    public void NotificationHandlers_AreInternalSealedAndNamedNotificationHandler() =>
-        AssertHandlers([typeof(INotificationHandler<>)], "NotificationHandler");
-
-    [Test]
     public void Validators_AreInternalSealedAndNamedValidator() =>
         AssertHandlers([typeof(IValidator<>)], "Validator");
-
-    [Test]
-    public void Notifications_AreInternalSealedAndNamedNotification() =>
-        AssertNoFailingTypes(
-            ApplicationTypes.Where(type => type is { IsClass: true, IsAbstract: false }
-                && ImplementsOpenGeneric(type, typeof(IDomainEventNotification<>))
-                && (IsPublic(type) || !type.IsSealed || !type.Name.EndsWith("Notification", StringComparison.Ordinal))),
-            "Notifications are internal sealed records named {DomainEvent without suffix}Notification.");
 
     // ---------------------------------------------------------------- Infrastructure
     [Test]
