@@ -12,7 +12,7 @@ Antes de revisar, leia: `CLAUDE.md`, `PLANO-KANBAN-ESTUDOS.md` (seções 1, 4 e 
 ## Processo
 
 1. `git diff main...HEAD`, `git diff`, `git diff --staged` e `git status`. Leia inteiros os arquivos que mudaram.
-2. Dentro de `Backend/`: `dotnet list package --vulnerable --include-transitive` e `dotnet test --filter "FullyQualifiedName~Security|FullyQualifiedName~TenantIsolation|FullyQualifiedName~ArchTests" -nologo -v quiet`.
+2. Dentro de `Backend/`: `dotnet list package --vulnerable --include-transitive` e `dotnet test --filter "FullyQualifiedName~IntegrationTests|FullyQualifiedName~ArchTests" -nologo -v quiet`.
 3. Dentro de `Frontend/` (quando existir): `npm audit --omit=dev`.
 4. Percorra o checklist abaixo só no que o diff tocou, e confirme cada ponto no código, não por suposição.
 
