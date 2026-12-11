@@ -6,7 +6,7 @@ namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
 
 public abstract class TestBase
 {
-    public const string NomeDoCookie = "access_token";
+    public const string NomeDoCookie = "__Host-access_token";
 
     private static int _ultimoIp;
 

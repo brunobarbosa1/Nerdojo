@@ -1,4 +1,5 @@
 using Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Net.Http.Headers;
 
 namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.Seguranca;
@@ -69,12 +70,41 @@ public sealed class CookieTests : TestBase
         });
     }
 
+    [Test]
+    public async Task Cadastrar_EmDevelopment_DefineCookieAccessTokenSemPrefixoHost()
+    {
+        using var factoryDeDevelopment = new ApiFactory(
+            ContasApi.Database.ConnectionString,
+            ApiFactory.ChaveDeAssinatura,
+            ambiente: "Development",
+            iniciaOsModulos: false);
+        using var cliente = factoryDeDevelopment.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("http://localhost"),
+            HandleCookies = false,
+        });
+
+        var resposta = await CadastrarAsync(cliente, NovoEmail());
+
+        var cookie = SetCookieHeaderValue.ParseList(resposta.Headers.GetValues(HeaderNames.SetCookie).ToList()).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(cookie.Name.ToString(), Is.EqualTo("access_token"));
+            Assert.That(cookie.HttpOnly, Is.True);
+            Assert.That(cookie.SameSite, Is.EqualTo(SameSiteMode.Strict));
+            Assert.That(cookie.Path.ToString(), Is.EqualTo("/"));
+            Assert.That(cookie.Secure, Is.False);
+        });
+    }
+
     private static void AssertCookieDeAcessoProtegido(SetCookieHeaderValue? cookie)
     {
         Assert.That(cookie, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.That(cookie!.HttpOnly, Is.True);
+            Assert.That(cookie!.Name.ToString(), Is.EqualTo("__Host-access_token"));
+            Assert.That(cookie.Domain.HasValue, Is.False);
+            Assert.That(cookie.HttpOnly, Is.True);
             Assert.That(cookie.SameSite, Is.EqualTo(SameSiteMode.Strict));
             Assert.That(cookie.Secure, Is.True);
             Assert.That(cookie.Path.ToString(), Is.EqualTo("/"));

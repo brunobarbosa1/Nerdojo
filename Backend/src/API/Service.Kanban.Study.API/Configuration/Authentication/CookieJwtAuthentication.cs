@@ -45,7 +45,8 @@ internal static class CookieJwtAuthentication
                 {
                     OnMessageReceived = context =>
                     {
-                        context.Token = context.Request.Cookies[AccessTokenSession.CookieName];
+                        var session = context.HttpContext.RequestServices.GetRequiredService<AccessTokenSession>();
+                        context.Token = context.Request.Cookies[session.CookieName];
                         if (string.IsNullOrEmpty(context.Token))
                         {
                             context.NoResult();

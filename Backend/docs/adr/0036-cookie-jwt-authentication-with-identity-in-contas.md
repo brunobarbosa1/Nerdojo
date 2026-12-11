@@ -42,7 +42,8 @@ Usar a opção 1.
 - O e-mail tem uma só normalização (`Conta.NormalizarEmail`: sem espaços nas pontas, em minúsculas), usada pelo domínio e pelo Identity (`NormalizadorDeEmail` como `ILookupNormalizer`). Assim a unicidade da conta e a da credencial nunca divergem.
 
 **Token e cookie (API, `Configuration/Authentication`):**
-- `AccessTokenSession` emite o JWT (HS256, `iss`/`aud` de `Authentication:Jwt`, validade de 12 horas) e grava o cookie `access_token` com `HttpOnly`, `SameSite=Strict`, `Path=/` e `Secure` fora de Development. O token nunca vai no corpo da resposta.
+- `AccessTokenSession` emite o JWT (HS256, `iss`/`aud` de `Authentication:Jwt`, validade de 12 horas) e grava o cookie de sessão com `HttpOnly`, `SameSite=Strict` e `Path=/`, sem `Domain`. O token nunca vai no corpo da resposta.
+- O nome do cookie depende do ambiente. Fora de Development é `__Host-access_token`, com `Secure`: o prefixo `__Host-` faz o navegador recusar o cookie se não for `Secure`, com `Path=/` e sem `Domain`, e impede que um subdomínio do mesmo site o sobrescreva (o `SameSite=Strict` não protege disso). Em Development é `access_token`, sem `Secure`, porque roda em `http://localhost` e o navegador recusaria o prefixo. O JwtBearer lê o cookie com o nome do ambiente atual (decisão do usuário em 2026-12-11).
 - A chave vem de `Authentication:Jwt:SigningKey`: user-secrets em desenvolvimento e variável de ambiente no deploy, nunca no `appsettings`. Ela é **Base64 de bytes aleatórios** (`openssl rand -base64 48`), e a assinatura usa os bytes decodificados. A API não sobe se a chave não for Base64 sem espaços, se tiver menos de 32 bytes decodificados, ou se faltar `Issuer` ou `Audience` (`ValidateOnStart`). Isso barra o erro comum, que é uma frase legível, mas não mede entropia: 48 letras sem espaço também são Base64 válido.
 - O JwtBearer lê **só** o cookie. Sem cookie, a requisição não é autenticada, mesmo com header `Authorization`. A validação exige assinatura com a chave configurada, `HS256`, emissor, audiência e expiração, com `ClockSkew` zero e sem mapear as claims de entrada.
 - O 401 não explica por que o token foi recusado (`IncludeErrorDetails = false`): o `WWW-Authenticate` é só `Bearer`.
@@ -77,7 +78,7 @@ Outras limitações aceitas:
 - Os testes de segurança da B1 ficam em `Modules/Contas/Tests/IntegrationTests/Seguranca`, contra a API em memória (`WebApplicationFactory<Program>`) e um PostgreSQL do Testcontainers:
   - toda rota protegida sem cookie devolve 401, e também com token adulterado, expirado há segundos, de outra chave, sem assinatura (`alg: none`), de outro emissor, para outra audiência, sem expiração, ou válido mas só no header `Authorization`; o 401 não detalha o motivo;
   - a API não sobe com chave fora do formato;
-  - atributos do cookie, inclusive no logout, e token fora do corpo da resposta;
+  - atributos e nome do cookie nos dois ambientes (`__Host-access_token` fora de Development, `access_token` em Development), inclusive no logout, e token fora do corpo da resposta;
   - mesma resposta para e-mail inexistente e senha errada;
   - 429 no 11º login e no 6º cadastro do mesmo IP, sem afetar outro IP;
   - senha ausente, em texto, de todas as tabelas.

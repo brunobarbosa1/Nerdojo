@@ -2,11 +2,17 @@ using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
 
-public sealed class ApiFactory(string connectionString, string chaveDeAssinatura) : WebApplicationFactory<Program>
+public sealed class ApiFactory(
+    string connectionString,
+    string chaveDeAssinatura,
+    string ambiente = "Testing",
+    bool iniciaOsModulos = true) : WebApplicationFactory<Program>
 {
     public const string CabecalhoDeIpDoCliente = "X-Ip-Do-Cliente-Em-Teste";
 
@@ -14,11 +20,21 @@ public sealed class ApiFactory(string connectionString, string chaveDeAssinatura
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(ambiente);
         builder.UseSetting("ConnectionStrings:Database", connectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Authentication:Jwt:SigningKey", chaveDeAssinatura);
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, IpDoClienteStartupFilter>());
+        if (!iniciaOsModulos)
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                var hostedServiceDosModulos = services.Single(descriptor =>
+                    descriptor.ServiceType == typeof(IHostedService)
+                    && descriptor.ImplementationType?.Name == "ModulesHostedService");
+                services.Remove(hostedServiceDosModulos);
+            });
+        }
     }
 
     private sealed class IpDoClienteStartupFilter : IStartupFilter

@@ -10,7 +10,9 @@ namespace Service.Kanban.Study.API.Configuration.Authentication;
 
 public sealed class AccessTokenSession
 {
-    public const string CookieName = "access_token";
+    public const string DevelopmentCookieName = "access_token";
+
+    public const string HostOnlyCookieName = "__Host-access_token";
 
     private readonly AccessTokenOptions _options;
     private readonly IWebHostEnvironment _environment;
@@ -21,6 +23,8 @@ public sealed class AccessTokenSession
         _options = options.Value;
         _environment = environment;
     }
+
+    public string CookieName => _environment.IsDevelopment() ? DevelopmentCookieName : HostOnlyCookieName;
 
     public void Start(HttpResponse response, Guid contaId)
     {

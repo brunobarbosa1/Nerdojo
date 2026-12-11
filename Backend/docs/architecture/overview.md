@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-    browser[Navegador<br/>front React] -->|cookie httpOnly access_token| proxy
+    browser[Navegador<br/>front React] -->|cookie httpOnly __Host-access_token| proxy
     proxy[Nginx<br/>front estático + proxy /api] --> api
     subgraph host[Processo único: Service.Kanban.Study.API]
         api[API<br/>Controllers, permissões, tenant da claim]
