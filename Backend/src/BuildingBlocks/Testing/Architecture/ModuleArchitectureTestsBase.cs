@@ -10,11 +10,6 @@ using static Service.Kanban.Study.BuildingBlocks.Testing.Architecture.Architectu
 
 namespace Service.Kanban.Study.BuildingBlocks.Testing.Architecture;
 
-/// Every architecture and class-style rule of a module (ADR 0017, docs/conventions).
-/// A module's ArchTests project only needs:
-/// <c>public sealed class CatalogArchitectureTests : ModuleArchitectureTestsBase { }</c>
-/// The module is discovered from the test assembly name. When a rule fails, the message names the rule
-/// and the offending types: fix the code, never the rule (changing a rule requires an ADR).
 public abstract class ModuleArchitectureTestsBase
 {
     private static readonly string[] FrameworksForbiddenInDomain =
@@ -61,7 +56,6 @@ public abstract class ModuleArchitectureTestsBase
     private IEnumerable<Type> QueryTypes =>
         ApplicationTypes.Where(type => type is { IsClass: true, IsAbstract: false } && ImplementsOpenGeneric(type, typeof(IQuery<>)));
 
-    // ---------------------------------------------------------------- Layers (ADR 0010)
     [Test]
     public void Domain_DoesNotDependOn_ApplicationOrInfrastructure() =>
         AssertNoDependency(
@@ -90,7 +84,6 @@ public abstract class ModuleArchitectureTestsBase
             FrameworksForbiddenInApplication,
             "Application uses Dapper for reads and repositories for writes; it never touches EF Core or HTTP.");
 
-    // ---------------------------------------------------------------- Domain: entities and aggregates (ADR 0011, 0012)
     [Test]
     public void Entities_AreSealed() =>
         AssertNoFailingTypes(
@@ -157,7 +150,6 @@ public abstract class ModuleArchitectureTestsBase
             "Repositories are interfaces named I{AggregateRoot}Repository, declared in Domain.");
     }
 
-    // ---------------------------------------------------------------- Domain: value objects, ids, events, rules
     [Test]
     public void ValueObjects_AreSealedAndImmutable() =>
         AssertNoFailingTypes(
@@ -208,7 +200,6 @@ public abstract class ModuleArchitectureTestsBase
                     || type.GetConstructors(BindingFlags.Instance | BindingFlags.Public).Length > 0)),
             "Business rules are sealed classes named {Invariant}Rule with an internal constructor.");
 
-    // ---------------------------------------------------------------- Application (ADR 0007, 0019, 0020, 0021)
     [Test]
     public void Commands_AreSealedImmutableAndNamedCommand() =>
         AssertNoFailingTypes(
@@ -237,7 +228,6 @@ public abstract class ModuleArchitectureTestsBase
     public void Validators_AreInternalSealedAndNamedValidator() =>
         AssertHandlers([typeof(IValidator<>)], "Validator");
 
-    // ---------------------------------------------------------------- Infrastructure
     [Test]
     public void Repositories_AreInternalSealed() =>
         AssertNoFailingTypes(

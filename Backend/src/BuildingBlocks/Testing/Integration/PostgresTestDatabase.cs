@@ -6,8 +6,6 @@ using Testcontainers.PostgreSql;
 
 namespace Service.Kanban.Study.BuildingBlocks.Testing.Integration;
 
-/// A real PostgreSQL in Docker (Testcontainers), migrated with the module's own scripts.
-/// Integration tests never mock the database: it is a dependency we fully control (README §3.13).
 public sealed class PostgresTestDatabase : IAsyncDisposable
 {
     private const string Image = "postgres:17-alpine";
@@ -32,7 +30,6 @@ public sealed class PostgresTestDatabase : IAsyncDisposable
         return database;
     }
 
-    /// Empties every table of the given schemas (keeps the structure). Call before each test.
     public async Task TruncateSchemasAsync(params string[] schemas)
     {
         await using var connection = new NpgsqlConnection(ConnectionString);

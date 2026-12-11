@@ -9,12 +9,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Processing;
 
-/// The explicit replacement for the original logging → validation → unit-of-work decorators (ADR 0019).
-/// Every command goes through exactly these steps, in this order:
-/// 1. logging scope (module, command id, correlation id)
-/// 2. FluentValidation validators of the command
-/// 3. the command handler
-/// 4. unit of work commit: domain events → handlers, then SaveChanges.
 internal sealed class CommandProcessingPipeline(
     IServiceProvider serviceProvider,
     IUnitOfWork unitOfWork,

@@ -1,6 +1,5 @@
 namespace Service.Kanban.Study.BuildingBlocks.Domain;
 
-/// The only source of "now" inside the domain. Tests can freeze time with Set and must call Reset.
 public static class SystemClock
 {
     private static DateTime? _customDate;

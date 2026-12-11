@@ -18,12 +18,6 @@ namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 
 public static class ModuleServiceCollectionExtensions
 {
-    /// Builds everything a module needs in its own composition root (ADR 0016), by convention:
-    /// - host-provided services (logging, execution context, events bus, e-mail) and the tenant context;
-    /// - write model (TContext) and read model (ISqlConnectionFactory) over the same PostgreSQL database;
-    /// - command pipeline, unit of work, domain events dispatching, outbox, inbox, internal commands;
-    /// - all handlers and validators of the Application assembly;
-    /// - all implementations of Domain/Application interfaces (repositories, domain services, ports).
     public static IServiceCollection AddModuleInfrastructure<TContext>(
         this IServiceCollection services,
         ModuleDescriptor module,

@@ -4,11 +4,8 @@ using NUnit.Framework;
 
 namespace Service.Kanban.Study.BuildingBlocks.Testing.Integration;
 
-/// Structural checks for tenant-scoped modules (ADR 0033). Call from the module's TenantIsolationTests.
 public static class TenantIsolationAssertions
 {
-    /// Every v_* view of the schema must filter on the session tenant: current_setting('app.tenant_id').
-    /// Views are the only read path of the read model, so this closes cross-tenant reads via Dapper.
     public static async Task AssertEveryViewFiltersByTenantAsync(string connectionString, string schema)
     {
         await using var connection = new NpgsqlConnection(connectionString);

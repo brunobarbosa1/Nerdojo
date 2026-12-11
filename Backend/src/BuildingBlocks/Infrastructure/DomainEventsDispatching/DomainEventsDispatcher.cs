@@ -5,9 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.DomainEventsDispatching;
 
-/// Runs inside the unit of work, before SaveChanges (ADR 0021): in-process IDomainEventHandler&lt;T&gt; handlers
-/// run in the same transaction.
-/// Handlers may raise new events; dispatching repeats until no events remain.
 internal sealed class DomainEventsDispatcher(
     IDomainEventsAccessor domainEventsAccessor,
     IServiceProvider serviceProvider) : IDomainEventsDispatcher

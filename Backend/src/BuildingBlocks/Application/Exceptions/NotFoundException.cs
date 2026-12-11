@@ -1,6 +1,5 @@
 namespace Service.Kanban.Study.BuildingBlocks.Application.Exceptions;
 
-/// Thrown when an aggregate addressed by a command does not exist. Mapped to HTTP 404.
 public sealed class NotFoundException : Exception
 {
     public NotFoundException(string aggregateName, object id)

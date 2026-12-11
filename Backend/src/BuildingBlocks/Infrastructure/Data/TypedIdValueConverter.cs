@@ -3,8 +3,6 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Data;
 
-/// Stores a strongly typed id as a uuid column. Registered for every TypedIdValueBase in the module's
-/// domain assembly by ModuleDbContext, so entity configurations never need to mention it.
 public sealed class TypedIdValueConverter<TTypedId> : ValueConverter<TTypedId, Guid>
     where TTypedId : TypedIdValueBase
 {

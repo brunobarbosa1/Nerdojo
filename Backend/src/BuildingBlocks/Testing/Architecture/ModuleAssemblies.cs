@@ -2,8 +2,6 @@ using System.Reflection;
 
 namespace Service.Kanban.Study.BuildingBlocks.Testing.Architecture;
 
-/// The four assemblies of a module, loaded by naming convention:
-/// {Root}.Modules.{Module}.Domain | .Application | .Infrastructure | .IntegrationEvents.
 public sealed record ModuleAssemblies(
     string Name,
     string Namespace,
@@ -25,7 +23,6 @@ public sealed record ModuleAssemblies(
             LoadAssembly($"{moduleNamespace}.Infrastructure"));
     }
 
-    /// For a module test project named "{Root}.Modules.{Module}.ArchTests".
     public static ModuleAssemblies FromModuleTestAssembly(Assembly testAssembly)
     {
         var testAssemblyName = testAssembly.GetName().Name

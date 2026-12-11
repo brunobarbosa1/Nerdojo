@@ -4,8 +4,6 @@ using Npgsql;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Database;
 
-/// SQL-first migrations (ADR 0025). Scripts are immutable once applied: never edit an applied script,
-/// add a new one. Each script runs in its own transaction and is recorded in public.schema_migrations.
 public static class DatabaseMigrator
 {
     private const string LockKey = "schema_migrations";

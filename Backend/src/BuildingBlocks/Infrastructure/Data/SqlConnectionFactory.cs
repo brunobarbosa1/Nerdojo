@@ -6,10 +6,6 @@ using Npgsql;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Data;
 
-/// One open connection per DI scope (per command, query or processed message). Disposed with the scope.
-/// Before handing the connection out, it writes the current tenant to the session setting app.tenant_id
-/// (ADR 0033). The v_* views of tenant-scoped modules filter on it, so read-model queries cannot see other
-/// tenants even if they forget a WHERE. Without a tenant the setting is '' and those views fail on purpose.
 internal sealed class SqlConnectionFactory(NpgsqlDataSource dataSource) : ISqlConnectionFactory, IDisposable
 {
     private const string SetTenantSql = "SELECT set_config('app.tenant_id', @TenantId, false)";
