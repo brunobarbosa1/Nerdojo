@@ -39,7 +39,7 @@ Regras:
 - Construtor primário recebendo **só** a fachada `I{Modulo}Module`.
 - Rotas em português, como na tabela da seção 4 do plano: `api/contas/...`, `api/quadro`, `api/cartoes`, `api/tags`. Ids na rota com constraint: `{id:guid}`.
 - Verbos: `POST` cria (`201` com o id), `PUT {id}` altera (`204`), `POST {id}/{acao}` para ações de negócio que não são CRUD (`mover`), `DELETE {id}` exclui (`204`), `GET` lê (`ActionResult<T>`; `NotFound()` quando a query devolve null).
-- **Toda** action: `[HasPermission({Modulo}Permissions.X)]` ou `[AllowAnonymous]`. O host não sobe sem isso (`EndpointsPermissionGuard`). Anônimo só em cadastro, login, health e OpenAPI de Development.
+- **Toda** action: `[HasPermission({Modulo}Permissions.X)]` ou `[AllowAnonymous]`. O host não sobe sem isso (`EndpointsPermissionGuard`). Anônimo só em cadastro, login, health e OpenAPI. Hoje o OpenAPI é anônimo em qualquer ambiente; a B5 o restringe a Development, como no plano.
 - Documente respostas com `[ProducesResponseType<T>(...)]`.
 - `CancellationToken cancellationToken` como último parâmetro, repassado à fachada.
 - Requests: `public sealed record {CasoDeUso}Request(...)` sem os ids que vêm da rota e **sem `tenantId`**: o tenant vem só da claim `tenant_id` (ADR 0033).
