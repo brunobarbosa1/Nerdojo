@@ -1,5 +1,8 @@
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Database;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
+using Service.Kanban.Study.Modules.Contas.Domain.Contas.Rules;
+using Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Service.Kanban.Study.Modules.Contas.Infrastructure.Configuration;
@@ -27,6 +30,7 @@ public static class ContasStartup
 
         var services = new ServiceCollection();
         services.AddModuleInfrastructure<ContasContext>(module, context);
+        services.AddIdentityCore<Credencial>(ConfigurarIdentity).AddUserStore<CredencialStore>();
 
         var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {
@@ -44,5 +48,16 @@ public static class ContasStartup
         {
             await serviceProvider.DisposeAsync();
         }
+    }
+
+    private static void ConfigurarIdentity(IdentityOptions options)
+    {
+        options.Password.RequiredLength = SenhaDeveTerEntre8E128CaracteresRule.TamanhoMinimo;
+        options.Password.RequiredUniqueChars = 1;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.User.RequireUniqueEmail = true;
     }
 }
