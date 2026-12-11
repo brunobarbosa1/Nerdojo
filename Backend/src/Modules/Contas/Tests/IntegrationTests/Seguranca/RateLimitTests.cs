@@ -17,11 +17,14 @@ public sealed class RateLimitTests : TestBase
         }
 
         var decimaPrimeira = await EntrarAsync(cliente, NovoEmail(), "senha-qualquer-123");
+        using var clienteDeOutroIp = NovoCliente(guardarCookies: false);
+        var tentativaDeOutroIp = await EntrarAsync(clienteDeOutroIp, NovoEmail(), "senha-qualquer-123");
 
         Assert.Multiple(() =>
         {
             Assert.That(respostasPermitidas, Has.None.EqualTo(HttpStatusCode.TooManyRequests));
             Assert.That(decimaPrimeira.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+            Assert.That(tentativaDeOutroIp.StatusCode, Is.Not.EqualTo(HttpStatusCode.TooManyRequests));
         });
     }
 

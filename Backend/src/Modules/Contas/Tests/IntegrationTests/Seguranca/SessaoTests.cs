@@ -1,6 +1,5 @@
 using System.Net;
 using System.Security.Claims;
-using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
@@ -60,29 +59,36 @@ public sealed partial class SessaoTests : TestBase
         Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
-    [Test]
-    public async Task ObterContaAtual_ComTokenExpirado_Retorna401()
+    [TestCase(TokenInvalido.ExpiradoHaCincoSegundos)]
+    [TestCase(TokenInvalido.AssinadoPorOutraChave)]
+    [TestCase(TokenInvalido.SemAssinatura)]
+    [TestCase(TokenInvalido.DeOutroEmissor)]
+    [TestCase(TokenInvalido.ParaOutraAudiencia)]
+    [TestCase(TokenInvalido.SemExpiracao)]
+    public async Task ObterContaAtual_ComTokenInvalido_Retorna401SemDetalharOMotivo(TokenInvalido tipo)
     {
         var contaId = new JsonWebToken(await CadastrarERetornarTokenAsync()).Subject;
-        var agora = DateTime.UtcNow;
-        var tokenExpirado = CriarToken(contaId, ApiFactory.ChaveDeAssinatura, emitidoEm: agora.AddHours(-13), expiraEm: agora.AddHours(-1));
+        var tokenInvalido = CriarTokenInvalido(tipo, contaId);
         using var cliente = NovoCliente(guardarCookies: false);
 
-        var resposta = await ObterContaAtualComTokenAsync(cliente, tokenExpirado);
+        var resposta = await ObterContaAtualComTokenAsync(cliente, tokenInvalido);
 
-        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        Assert.Multiple(() =>
+        {
+            Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(resposta.Headers.WwwAuthenticate.ToString(), Is.EqualTo("Bearer"));
+        });
     }
 
     [Test]
-    public async Task ObterContaAtual_ComTokenAssinadoPorOutraChave_Retorna401()
+    public async Task ObterContaAtual_ComTokenValidoSoNoHeaderAuthorization_Retorna401()
     {
-        var contaId = new JsonWebToken(await CadastrarERetornarTokenAsync()).Subject;
-        var agora = DateTime.UtcNow;
-        var outraChave = Convert.ToBase64String(Guid.NewGuid().ToByteArray()) + Convert.ToBase64String(Guid.NewGuid().ToByteArray());
-        var tokenDeOutraChave = CriarToken(contaId, outraChave, emitidoEm: agora, expiraEm: agora.AddHours(1));
+        var token = await CadastrarERetornarTokenAsync();
         using var cliente = NovoCliente(guardarCookies: false);
+        var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/contas/atual");
+        requisicao.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
-        var resposta = await ObterContaAtualComTokenAsync(cliente, tokenDeOutraChave);
+        var resposta = await cliente.SendAsync(requisicao);
 
         Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
@@ -109,14 +115,48 @@ public sealed partial class SessaoTests : TestBase
         return string.Join('.', partes);
     }
 
-    private static string CriarToken(string contaId, string chave, DateTime emitidoEm, DateTime expiraEm)
+    public enum TokenInvalido
+    {
+        ExpiradoHaCincoSegundos,
+        AssinadoPorOutraChave,
+        SemAssinatura,
+        DeOutroEmissor,
+        ParaOutraAudiencia,
+        SemExpiracao,
+    }
+
+    private static string CriarTokenInvalido(TokenInvalido tipo, string contaId)
     {
         var configuracao = ContasApi.Factory.Services.GetRequiredService<IConfiguration>();
+        var emissor = configuracao["Authentication:Jwt:Issuer"]!;
+        var audiencia = configuracao["Authentication:Jwt:Audience"]!;
+        var chave = Convert.FromBase64String(ApiFactory.ChaveDeAssinatura);
+        var agora = DateTime.UtcNow;
 
+        return tipo switch
+        {
+            TokenInvalido.ExpiradoHaCincoSegundos => CriarToken(contaId, chave, emissor, audiencia, agora.AddHours(-1), agora.AddSeconds(-5)),
+            TokenInvalido.AssinadoPorOutraChave => CriarToken(contaId, System.Security.Cryptography.RandomNumberGenerator.GetBytes(48), emissor, audiencia, agora, agora.AddHours(1)),
+            TokenInvalido.SemAssinatura => SemAssinatura(CriarToken(contaId, chave, emissor, audiencia, agora, agora.AddHours(1))),
+            TokenInvalido.DeOutroEmissor => CriarToken(contaId, chave, "outro-emissor", audiencia, agora, agora.AddHours(1)),
+            TokenInvalido.ParaOutraAudiencia => CriarToken(contaId, chave, emissor, "outra-audiencia", agora, agora.AddHours(1)),
+            TokenInvalido.SemExpiracao => CriarToken(contaId, chave, emissor, audiencia, agora, expiraEm: null),
+            _ => throw new ArgumentOutOfRangeException(nameof(tipo)),
+        };
+    }
+
+    private static string SemAssinatura(string token)
+    {
+        var cabecalho = Base64UrlEncoder.Encode("""{"alg":"none","typ":"JWT"}""");
+        return $"{cabecalho}.{token.Split('.')[1]}.";
+    }
+
+    private static string CriarToken(string contaId, byte[] chave, string emissor, string audiencia, DateTime emitidoEm, DateTime? expiraEm)
+    {
         return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(new SecurityTokenDescriptor
         {
-            Issuer = configuracao["Authentication:Jwt:Issuer"],
-            Audience = configuracao["Authentication:Jwt:Audience"],
+            Issuer = emissor,
+            Audience = audiencia,
             Subject = new ClaimsIdentity(
             [
                 new Claim(JwtRegisteredClaimNames.Sub, contaId),
@@ -127,7 +167,7 @@ public sealed partial class SessaoTests : TestBase
             NotBefore = emitidoEm,
             Expires = expiraEm,
             SigningCredentials = new SigningCredentials(
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(chave)),
+                new SymmetricSecurityKey(chave),
                 SecurityAlgorithms.HmacSha256),
         });
     }

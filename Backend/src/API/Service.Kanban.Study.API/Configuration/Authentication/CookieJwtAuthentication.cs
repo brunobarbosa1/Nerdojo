@@ -13,7 +13,7 @@ internal static class CookieJwtAuthentication
             .BindConfiguration(AccessTokenOptions.SectionName)
             .Validate(
                 options => options.IsValid,
-                $"{AccessTokenOptions.SectionName} needs Issuer, Audience and a SigningKey of at least {AccessTokenOptions.MinimumSigningKeyBytes} bytes.")
+                $"{AccessTokenOptions.SectionName} needs Issuer, Audience and a Base64 SigningKey of at least {AccessTokenOptions.MinimumSigningKeyBytes} random bytes.")
             .ValidateOnStart();
 
         services.AddSingleton(serviceProvider => new AccessTokenSession(
@@ -25,6 +25,7 @@ internal static class CookieJwtAuthentication
             .Configure<IOptions<AccessTokenOptions>>((jwtBearer, accessToken) =>
             {
                 jwtBearer.MapInboundClaims = false;
+                jwtBearer.IncludeErrorDetails = false;
                 jwtBearer.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidIssuer = accessToken.Value.Issuer,

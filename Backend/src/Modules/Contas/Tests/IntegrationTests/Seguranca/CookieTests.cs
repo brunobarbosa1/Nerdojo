@@ -46,6 +46,29 @@ public sealed class CookieTests : TestBase
         });
     }
 
+    [Test]
+    public async Task Sair_ApagaOCookieDeAcessoComOsMesmosAtributos()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        var requisicao = new HttpRequestMessage(HttpMethod.Post, "/api/contas/logout");
+        requisicao.Headers.Add(HeaderNames.Cookie, $"{NomeDoCookie}={token}");
+
+        var resposta = await cliente.SendAsync(requisicao);
+
+        var cookie = CookieDeAcesso(resposta);
+        Assert.That(cookie, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(cookie!.Value.Length, Is.Zero);
+            Assert.That(cookie.Expires, Is.LessThan(DateTimeOffset.UtcNow));
+            Assert.That(cookie.HttpOnly, Is.True);
+            Assert.That(cookie.SameSite, Is.EqualTo(SameSiteMode.Strict));
+            Assert.That(cookie.Secure, Is.True);
+            Assert.That(cookie.Path.ToString(), Is.EqualTo("/"));
+        });
+    }
+
     private static void AssertCookieDeAcessoProtegido(SetCookieHeaderValue? cookie)
     {
         Assert.That(cookie, Is.Not.Null);
@@ -54,6 +77,7 @@ public sealed class CookieTests : TestBase
             Assert.That(cookie!.HttpOnly, Is.True);
             Assert.That(cookie.SameSite, Is.EqualTo(SameSiteMode.Strict));
             Assert.That(cookie.Secure, Is.True);
+            Assert.That(cookie.Path.ToString(), Is.EqualTo("/"));
             Assert.That(cookie.Value.Length, Is.GreaterThan(0));
         });
     }

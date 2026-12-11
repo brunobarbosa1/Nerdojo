@@ -39,11 +39,13 @@ Usar a opção 1.
 - A FK `credenciais.id → contas.id` é `DEFERRABLE INITIALLY DEFERRED`, porque o EF Core não conhece a relação e pode inserir a credencial primeiro.
 - Hash do Identity (PBKDF2). A política de senha do Identity foi alinhada à regra `SenhaDeveTerEntre8E128CaracteresRule` (8 caracteres, sem exigir classes de caracteres). O domínio só conhece a senha pelo value object `Senha`, que valida o tamanho e não é gravado.
 - No login, se o e-mail não existe, o serviço calcula um hash descartável, para o tempo de resposta não revelar se a conta existe.
+- O e-mail tem uma só normalização (`Conta.NormalizarEmail`: sem espaços nas pontas, em minúsculas), usada pelo domínio e pelo Identity (`NormalizadorDeEmail` como `ILookupNormalizer`). Assim a unicidade da conta e a da credencial nunca divergem.
 
 **Token e cookie (API, `Configuration/Authentication`):**
 - `AccessTokenSession` emite o JWT (HS256, `iss`/`aud` de `Authentication:Jwt`, validade de 12 horas) e grava o cookie `access_token` com `HttpOnly`, `SameSite=Strict`, `Path=/` e `Secure` fora de Development. O token nunca vai no corpo da resposta.
-- A chave vem de `Authentication:Jwt:SigningKey`: user-secrets em desenvolvimento e variável de ambiente no deploy, nunca no `appsettings`. A API não sobe se a chave tiver menos de 32 bytes ou se faltar `Issuer` ou `Audience` (`ValidateOnStart`).
+- A chave vem de `Authentication:Jwt:SigningKey`: user-secrets em desenvolvimento e variável de ambiente no deploy, nunca no `appsettings`. Ela é **Base64 de bytes aleatórios** (`openssl rand -base64 48`), e a assinatura usa os bytes decodificados. A API não sobe se a chave não for Base64 sem espaços, se tiver menos de 32 bytes decodificados, ou se faltar `Issuer` ou `Audience` (`ValidateOnStart`). Isso barra o erro comum, que é uma frase legível, mas não mede entropia: 48 letras sem espaço também são Base64 válido.
 - O JwtBearer lê **só** o cookie. Sem cookie, a requisição não é autenticada, mesmo com header `Authorization`. A validação exige assinatura com a chave configurada, `HS256`, emissor, audiência e expiração, com `ClockSkew` zero e sem mapear as claims de entrada.
+- O 401 não explica por que o token foi recusado (`IncludeErrorDetails = false`): o `WWW-Authenticate` é só `Bearer`.
 - O logout apaga o cookie.
 
 **Login e rate limit:**
@@ -68,14 +70,16 @@ Outras limitações aceitas:
 - Trocar a chave de assinatura derruba todas as sessões.
 - O rate limit é por IP. Um ataque distribuído entre muitos IPs não é contido. Não há lockout por conta.
 - O CSRF fica contido por `SameSite=Strict`, front e API no mesmo domínio, sem CORS e corpo JSON.
+- O cadastro responde 409 "Já existe uma conta com este e-mail.", o que permite descobrir se um e-mail está cadastrado, até 5 por hora por IP. É consequência do cadastro aberto, sem confirmação de e-mail, e da regra `EmailNaoPodeEstarEmUsoRule` do plano. O login não tem esse problema.
 
 ## Consequências
 
 - Os testes de segurança da B1 ficam em `Modules/Contas/Tests/IntegrationTests/Seguranca`, contra a API em memória (`WebApplicationFactory<Program>`) e um PostgreSQL do Testcontainers:
-  - toda rota protegida sem cookie, ou com token adulterado, expirado ou de outra chave, devolve 401;
-  - atributos do cookie, e token fora do corpo da resposta;
+  - toda rota protegida sem cookie devolve 401, e também com token adulterado, expirado há segundos, de outra chave, sem assinatura (`alg: none`), de outro emissor, para outra audiência, sem expiração, ou válido mas só no header `Authorization`; o 401 não detalha o motivo;
+  - a API não sobe com chave fora do formato;
+  - atributos do cookie, inclusive no logout, e token fora do corpo da resposta;
   - mesma resposta para e-mail inexistente e senha errada;
-  - 429 no 11º login e no 6º cadastro do mesmo IP;
+  - 429 no 11º login e no 6º cadastro do mesmo IP, sem afetar outro IP;
   - senha ausente, em texto, de todas as tabelas.
 - `SolutionArchitectureTests` ganhou duas regras: toda action tem `[HasPermission]` ou `[AllowAnonymous]`, e nenhuma action combina os dois (o `[AllowAnonymous]` venceria em silêncio).
 - O `ContasController` recebe, além da fachada, o `AccessTokenSession`. É o único controller que mexe na sessão.

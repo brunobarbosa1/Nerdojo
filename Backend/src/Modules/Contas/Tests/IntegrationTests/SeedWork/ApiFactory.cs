@@ -6,18 +6,18 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
 
-public sealed class ApiFactory(string connectionString) : WebApplicationFactory<Program>
+public sealed class ApiFactory(string connectionString, string chaveDeAssinatura) : WebApplicationFactory<Program>
 {
     public const string CabecalhoDeIpDoCliente = "X-Ip-Do-Cliente-Em-Teste";
 
-    public const string ChaveDeAssinatura = "chave-de-assinatura-dos-testes-de-seguranca-com-64-caracteres!!";
+    public static readonly string ChaveDeAssinatura = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Database", connectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
-        builder.UseSetting("Authentication:Jwt:SigningKey", ChaveDeAssinatura);
+        builder.UseSetting("Authentication:Jwt:SigningKey", chaveDeAssinatura);
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, IpDoClienteStartupFilter>());
     }
 

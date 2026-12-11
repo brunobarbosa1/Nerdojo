@@ -30,6 +30,7 @@ public static class ContasStartup
 
         var services = new ServiceCollection();
         services.AddModuleInfrastructure<ContasContext>(module, context);
+        services.AddSingleton<ILookupNormalizer, NormalizadorDeEmail>();
         services.AddIdentityCore<Credencial>(ConfigurarIdentity).AddUserStore<CredencialStore>();
 
         var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions

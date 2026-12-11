@@ -19,7 +19,7 @@ public sealed class ContasApi
     public async Task StartAsync()
     {
         _database = await PostgresTestDatabase.StartAsync([]);
-        _factory = new ApiFactory(_database.ConnectionString);
+        _factory = new ApiFactory(_database.ConnectionString, ApiFactory.ChaveDeAssinatura);
         _factory.CreateClient().Dispose();
     }
 
