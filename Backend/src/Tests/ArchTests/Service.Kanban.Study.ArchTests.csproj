@@ -7,4 +7,8 @@
     <ProjectReference Include="..\..\Modules\Quadro\Infrastructure\Service.Kanban.Study.Modules.Quadro.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
 </Project>
