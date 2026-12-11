@@ -26,7 +26,6 @@ public abstract class TestBase
             ContasDatabase.Database.ConnectionString,
             ExecutionContext,
             NullLoggerFactory.Instance,
-            new EventsBusMock(),
             Substitute.For<IEmailSender>(),
             ModuleProcessingOptions.Disabled));
 

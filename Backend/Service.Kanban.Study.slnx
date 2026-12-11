@@ -22,7 +22,6 @@
     <Project Path="src/Modules/Contas/Application/Service.Kanban.Study.Modules.Contas.Application.csproj" />
     <Project Path="src/Modules/Contas/Domain/Service.Kanban.Study.Modules.Contas.Domain.csproj" />
     <Project Path="src/Modules/Contas/Infrastructure/Service.Kanban.Study.Modules.Contas.Infrastructure.csproj" />
-    <Project Path="src/Modules/Contas/IntegrationEvents/Service.Kanban.Study.Modules.Contas.IntegrationEvents.csproj" />
   </Folder>
   <Folder Name="/Modules/Contas/Tests/">
     <Project Path="src/Modules/Contas/Tests/ArchTests/Service.Kanban.Study.Modules.Contas.ArchTests.csproj" />
@@ -32,7 +31,6 @@
     <Project Path="src/Modules/Quadro/Application/Service.Kanban.Study.Modules.Quadro.Application.csproj" />
     <Project Path="src/Modules/Quadro/Domain/Service.Kanban.Study.Modules.Quadro.Domain.csproj" />
     <Project Path="src/Modules/Quadro/Infrastructure/Service.Kanban.Study.Modules.Quadro.Infrastructure.csproj" />
-    <Project Path="src/Modules/Quadro/IntegrationEvents/Service.Kanban.Study.Modules.Quadro.IntegrationEvents.csproj" />
   </Folder>
   <Folder Name="/Modules/Quadro/Tests/">
     <Project Path="src/Modules/Quadro/Tests/ArchTests/Service.Kanban.Study.Modules.Quadro.ArchTests.csproj" />

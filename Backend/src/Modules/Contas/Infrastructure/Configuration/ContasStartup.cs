@@ -1,5 +1,4 @@
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Database;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Inbox;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -13,10 +12,6 @@ public static class ContasStartup
     public const string Schema = "contas";
 
     public const bool IsTenantScoped = false;
-
-    private static readonly Type[] SubscribedIntegrationEvents =
-    [
-    ];
 
     private static ModuleBackgroundProcessing? _backgroundProcessing;
 
@@ -34,7 +29,7 @@ public static class ContasStartup
             IsTenantScoped);
 
         var services = new ServiceCollection();
-        services.AddModuleInfrastructure<ContasContext>(module, context, SubscribedIntegrationEvents);
+        services.AddModuleInfrastructure<ContasContext>(module, context);
 
         var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {
@@ -43,8 +38,6 @@ public static class ContasStartup
         });
 
         ContasCompositionRoot.Set(serviceProvider);
-
-        IntegrationEventsSubscriber.SubscribeAll(serviceProvider, context.EventsBus, SubscribedIntegrationEvents);
 
         _backgroundProcessing = ModuleBackgroundProcessing.Start(
             serviceProvider,

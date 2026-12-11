@@ -1,6 +1,5 @@
 using Service.Kanban.Study.BuildingBlocks.Application;
 using Service.Kanban.Study.BuildingBlocks.Application.Emails;
-using Service.Kanban.Study.BuildingBlocks.Application.IntegrationEvents;
 using Microsoft.Extensions.Logging;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
@@ -11,6 +10,5 @@ public sealed record ModuleStartupContext(
     string ConnectionString,
     IExecutionContextAccessor ExecutionContextAccessor,
     ILoggerFactory LoggerFactory,
-    IEventsBus EventsBus,
     IEmailSender EmailSender,
     ModuleProcessingOptions ProcessingOptions);

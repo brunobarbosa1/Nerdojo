@@ -1,12 +1,10 @@
 using Service.Kanban.Study.BuildingBlocks.Application.Commands;
 using Service.Kanban.Study.BuildingBlocks.Application.Data;
 using Service.Kanban.Study.BuildingBlocks.Application.Events;
-using Service.Kanban.Study.BuildingBlocks.Application.IntegrationEvents;
 using Service.Kanban.Study.BuildingBlocks.Application.Queries;
 using Service.Kanban.Study.BuildingBlocks.Application.Tenancy;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Data;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.DomainEventsDispatching;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Inbox;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.InternalCommands;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Outbox;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Processing;
@@ -31,15 +29,13 @@ public static class ModuleServiceCollectionExtensions
     public static IServiceCollection AddModuleInfrastructure<TContext>(
         this IServiceCollection services,
         ModuleDescriptor module,
-        ModuleStartupContext context,
-        IReadOnlyCollection<Type> subscribedIntegrationEvents)
+        ModuleStartupContext context)
         where TContext : ModuleDbContext
     {
         services.AddSingleton(module);
         services.AddSingleton(context.ProcessingOptions);
         services.AddSingleton(context.ExecutionContextAccessor);
         services.AddSingleton<ITenantContext, AmbientTenantContext>();
-        services.AddSingleton(context.EventsBus);
         services.AddSingleton(context.EmailSender);
         services.AddSingleton(context.LoggerFactory);
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
@@ -58,10 +54,7 @@ public static class ModuleServiceCollectionExtensions
         services.AddScoped<ICommandsScheduler, CommandsScheduler>();
         services.AddScoped<CommandProcessingPipeline>();
         services.AddSingleton(new DomainNotificationsRegistry(module.ApplicationAssembly));
-        services.AddSingleton(new IntegrationEventsRegistry(subscribedIntegrationEvents));
-        services.AddScoped<InboxWriter>();
         services.AddScoped<OutboxProcessor>();
-        services.AddScoped<InboxProcessor>();
         services.AddScoped<InternalCommandsProcessor>();
 
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(ICommandHandler<>));
@@ -69,7 +62,6 @@ public static class ModuleServiceCollectionExtensions
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(IQueryHandler<,>));
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(IDomainEventHandler<>));
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(INotificationHandler<>));
-        services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(IIntegrationEventHandler<>));
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(IValidator<>));
 
         services.AddImplementationsOfInterfacesDeclaredIn(module.ApplicationAssembly, module.DomainAssembly);

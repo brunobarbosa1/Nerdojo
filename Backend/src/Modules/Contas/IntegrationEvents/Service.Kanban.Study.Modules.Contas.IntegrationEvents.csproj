@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\BuildingBlocks\Application\Service.Kanban.Study.BuildingBlocks.Application.csproj" />
-  </ItemGroup>
-
-</Project>

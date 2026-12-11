@@ -1,4 +1,3 @@
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Inbox;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.InternalCommands;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Outbox;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Tenancy;
@@ -36,7 +35,6 @@ public sealed class ModuleBackgroundProcessing : IAsyncDisposable
         using var noTenant = TenantScope.Begin(null);
         await using var scope = moduleServiceProvider.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessAsync(cancellationToken);
-        await scope.ServiceProvider.GetRequiredService<InboxProcessor>().ProcessAsync(cancellationToken);
         await scope.ServiceProvider.GetRequiredService<InternalCommandsProcessor>().ProcessAsync(cancellationToken);
     }
 

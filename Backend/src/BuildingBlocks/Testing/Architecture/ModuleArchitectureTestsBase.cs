@@ -1,7 +1,6 @@
 using System.Reflection;
 using Service.Kanban.Study.BuildingBlocks.Application.Commands;
 using Service.Kanban.Study.BuildingBlocks.Application.Events;
-using Service.Kanban.Study.BuildingBlocks.Application.IntegrationEvents;
 using Service.Kanban.Study.BuildingBlocks.Application.Queries;
 using Service.Kanban.Study.BuildingBlocks.Domain;
 using FluentValidation;
@@ -90,13 +89,6 @@ public abstract class ModuleArchitectureTestsBase
             [Module.Application],
             FrameworksForbiddenInApplication,
             "Application uses Dapper for reads and repositories for writes; it never touches EF Core or HTTP.");
-
-    [Test]
-    public void IntegrationEvents_DoNotDependOn_ModuleInternals() =>
-        AssertNoDependency(
-            [Module.IntegrationEvents],
-            [Module.Domain.GetName().Name!, Module.Application.GetName().Name!, Module.Infrastructure.GetName().Name!],
-            "IntegrationEvents is the module's published language: primitives only, no Domain/Application/Infrastructure types.");
 
     // ---------------------------------------------------------------- Domain: entities and aggregates (ADR 0011, 0012)
     [Test]
@@ -252,10 +244,6 @@ public abstract class ModuleArchitectureTestsBase
         AssertHandlers([typeof(INotificationHandler<>)], "NotificationHandler");
 
     [Test]
-    public void IntegrationEventHandlers_AreInternalSealedAndNamedIntegrationEventHandler() =>
-        AssertHandlers([typeof(IIntegrationEventHandler<>)], "IntegrationEventHandler");
-
-    [Test]
     public void Validators_AreInternalSealedAndNamedValidator() =>
         AssertHandlers([typeof(IValidator<>)], "Validator");
 
@@ -281,14 +269,6 @@ public abstract class ModuleArchitectureTestsBase
             InfrastructureTypes.Where(type => type.IsClass && ImplementsOpenGeneric(type, typeof(IEntityTypeConfiguration<>))
                 && (IsPublic(type) || !type.IsSealed || !type.Name.EndsWith("EntityTypeConfiguration", StringComparison.Ordinal))),
             "EF Core configurations are internal sealed classes named {Entity}EntityTypeConfiguration.");
-
-    // ---------------------------------------------------------------- Integration events (ADR 0014)
-    [Test]
-    public void IntegrationEvents_AreSealedImmutableAndNamedIntegrationEvent() =>
-        AssertNoFailingTypes(
-            GetTypes(Module.IntegrationEvents).Where(type => type.IsSubclassOf(typeof(IntegrationEvent))
-                && (!type.IsSealed || !IsImmutable(type) || !type.Name.EndsWith("IntegrationEvent", StringComparison.Ordinal))),
-            "Integration events are immutable sealed records named {Fact}IntegrationEvent.");
 
     private void AssertHandlers(Type[] openGenericInterfaces, string suffix) =>
         AssertNoFailingTypes(

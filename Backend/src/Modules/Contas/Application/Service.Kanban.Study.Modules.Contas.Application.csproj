@@ -2,7 +2,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Domain\Service.Kanban.Study.Modules.Contas.Domain.csproj" />
-    <ProjectReference Include="..\IntegrationEvents\Service.Kanban.Study.Modules.Contas.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Application\Service.Kanban.Study.BuildingBlocks.Application.csproj" />
   </ItemGroup>
 

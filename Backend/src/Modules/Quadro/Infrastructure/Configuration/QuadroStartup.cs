@@ -1,5 +1,4 @@
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Database;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Inbox;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -13,10 +12,6 @@ public static class QuadroStartup
     public const string Schema = "quadro";
 
     public const bool IsTenantScoped = true;
-
-    private static readonly Type[] SubscribedIntegrationEvents =
-    [
-    ];
 
     private static ModuleBackgroundProcessing? _backgroundProcessing;
 
@@ -34,7 +29,7 @@ public static class QuadroStartup
             IsTenantScoped);
 
         var services = new ServiceCollection();
-        services.AddModuleInfrastructure<QuadroContext>(module, context, SubscribedIntegrationEvents);
+        services.AddModuleInfrastructure<QuadroContext>(module, context);
 
         var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {
@@ -43,8 +38,6 @@ public static class QuadroStartup
         });
 
         QuadroCompositionRoot.Set(serviceProvider);
-
-        IntegrationEventsSubscriber.SubscribeAll(serviceProvider, context.EventsBus, SubscribedIntegrationEvents);
 
         _backgroundProcessing = ModuleBackgroundProcessing.Start(
             serviceProvider,

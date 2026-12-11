@@ -9,10 +9,9 @@ public sealed record ModuleAssemblies(
     string Namespace,
     Assembly Domain,
     Assembly Application,
-    Assembly Infrastructure,
-    Assembly IntegrationEvents)
+    Assembly Infrastructure)
 {
-    public IReadOnlyList<Assembly> All => [Domain, Application, Infrastructure, IntegrationEvents];
+    public IReadOnlyList<Assembly> All => [Domain, Application, Infrastructure];
 
     public static ModuleAssemblies Load(string rootNamespace, string moduleName)
     {
@@ -23,8 +22,7 @@ public sealed record ModuleAssemblies(
             moduleNamespace,
             LoadAssembly($"{moduleNamespace}.Domain"),
             LoadAssembly($"{moduleNamespace}.Application"),
-            LoadAssembly($"{moduleNamespace}.Infrastructure"),
-            LoadAssembly($"{moduleNamespace}.IntegrationEvents"));
+            LoadAssembly($"{moduleNamespace}.Infrastructure"));
     }
 
     /// For a module test project named "{Root}.Modules.{Module}.ArchTests".
@@ -56,7 +54,7 @@ public sealed record ModuleAssemblies(
         catch (FileNotFoundException exception)
         {
             throw new InvalidOperationException(
-                $"Assembly '{name}' not found. Add a ProjectReference to the module's Infrastructure and IntegrationEvents projects in this test project.",
+                $"Assembly '{name}' not found. Add a ProjectReference to the module's Infrastructure project in this test project.",
                 exception);
         }
     }

@@ -5,9 +5,7 @@
     <ProjectReference Include="..\..\API\Service.Kanban.Study.API\Service.Kanban.Study.API.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Testing\Service.Kanban.Study.BuildingBlocks.Testing.csproj" />
     <ProjectReference Include="..\..\Modules\Contas\Infrastructure\Service.Kanban.Study.Modules.Contas.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Contas\IntegrationEvents\Service.Kanban.Study.Modules.Contas.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\Modules\Quadro\Infrastructure\Service.Kanban.Study.Modules.Quadro.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Quadro\IntegrationEvents\Service.Kanban.Study.Modules.Quadro.IntegrationEvents.csproj" />
   </ItemGroup>
 
 </Project>
