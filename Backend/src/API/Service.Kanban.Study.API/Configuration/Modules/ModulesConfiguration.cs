@@ -6,6 +6,9 @@ using Service.Kanban.Study.Modules.Catalog.Infrastructure.Configuration;
 using Service.Kanban.Study.Modules.Contas.Application.Contracts;
 using Service.Kanban.Study.Modules.Contas.Infrastructure;
 using Service.Kanban.Study.Modules.Contas.Infrastructure.Configuration;
+using Service.Kanban.Study.Modules.Quadro.Application.Contracts;
+using Service.Kanban.Study.Modules.Quadro.Infrastructure;
+using Service.Kanban.Study.Modules.Quadro.Infrastructure.Configuration;
 
 namespace Service.Kanban.Study.API.Configuration.Modules;
 
@@ -17,12 +20,14 @@ internal static class ModulesConfiguration
     [
         .. CatalogStartup.MigrationScripts,
         .. ContasStartup.MigrationScripts,
+        .. QuadroStartup.MigrationScripts,
     ];
 
     public static IServiceCollection AddModules(this IServiceCollection services)
     {
         services.AddSingleton<ICatalogModule, CatalogModule>();
         services.AddSingleton<IContasModule, ContasModule>();
+        services.AddSingleton<IQuadroModule, QuadroModule>();
 
         services.AddHostedService<ModulesHostedService>();
 
@@ -33,12 +38,14 @@ internal static class ModulesConfiguration
     {
         CatalogStartup.Initialize(context);
         ContasStartup.Initialize(context);
+        QuadroStartup.Initialize(context);
     }
 
     public static async Task StopModulesAsync()
     {
         await CatalogStartup.StopAsync();
         await ContasStartup.StopAsync();
+        await QuadroStartup.StopAsync();
     }
 
     public static async Task MigrateDatabaseAsync(

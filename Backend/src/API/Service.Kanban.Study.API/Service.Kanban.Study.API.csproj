@@ -8,6 +8,7 @@
     <ProjectReference Include="..\..\BuildingBlocks\Infrastructure\Service.Kanban.Study.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Catalog\Infrastructure\Service.Kanban.Study.Modules.Catalog.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Contas\Infrastructure\Service.Kanban.Study.Modules.Contas.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Quadro\Infrastructure\Service.Kanban.Study.Modules.Quadro.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
