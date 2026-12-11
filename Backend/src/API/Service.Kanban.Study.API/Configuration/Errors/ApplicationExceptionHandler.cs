@@ -7,9 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Service.Kanban.Study.API.Configuration.Errors;
 
-/// Maps expected exceptions to RFC 9457 problem details:
-/// InvalidCommandException → 400, TenantNotResolvedException → 403, NotFoundException → 404,
-/// BusinessRuleValidationException → 409.
 internal sealed class ApplicationExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)

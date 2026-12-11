@@ -6,8 +6,6 @@ using Service.Kanban.Study.API.Configuration.Tenancy;
 using Service.Kanban.Study.BuildingBlocks.Application;
 using Serilog;
 
-// Thin host (ADR 0005): controllers authenticate, authorize by permission, translate HTTP into commands/queries, return.
-// No application logic here.
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSerilog((_, logger) => logger
@@ -49,7 +47,6 @@ app.EnsureEveryEndpointRequiresPermission();
 
 await app.RunAsync();
 
-// Exposed for WebApplicationFactory-based tests.
 public partial class Program
 {
 }

@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 
 namespace Service.Kanban.Study.API.Configuration.Authorization;
 
-/// Builds "Permission:{name}" policies on demand: authenticated user + permission claim.
 internal sealed class PermissionPolicyProvider(IOptions<AuthorizationOptions> options)
     : DefaultAuthorizationPolicyProvider(options)
 {

@@ -9,8 +9,6 @@ using Service.Kanban.Study.Modules.Quadro.Infrastructure.Configuration;
 
 namespace Service.Kanban.Study.API.Configuration.Modules;
 
-/// THE single place where the host knows the modules. Adding a module = one line in each member below
-/// (the /new-module skill does it). Controllers are discovered automatically; they only use the module facade.
 internal static class ModulesConfiguration
 {
     public static IReadOnlyList<MigrationScript> MigrationScripts { get; } =

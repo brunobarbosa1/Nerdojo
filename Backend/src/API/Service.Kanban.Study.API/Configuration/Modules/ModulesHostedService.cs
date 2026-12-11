@@ -3,8 +3,6 @@ using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 
 namespace Service.Kanban.Study.API.Configuration.Modules;
 
-/// Migrates (when configured) and initializes every module before the server accepts requests;
-/// stops background processing on shutdown.
 internal sealed class ModulesHostedService(
     IConfiguration configuration,
     IExecutionContextAccessor executionContextAccessor,
