@@ -4,7 +4,7 @@ Origem: README original §3.4 (mediator) e §3.6 (decorators de logging, valida�
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Contexto
 
@@ -33,3 +33,7 @@ Consultas passam por `ModuleRequestExecutor` direto para o `IQueryHandler`. Hand
 - Zero dependências de mediator; o fluxo inteiro cabe em um arquivo legível.
 - Handlers nunca chamam `SaveChanges`, nunca validam formato, nunca logam entrada/saída: o pipeline faz.
 - Um novo comportamento transversal entra no pipeline (com ADR), não em decorators espalhados.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): o pipeline não marca mais internal commands; o unit of work despacha eventos de domínio só para os handlers síncronos e chama `SaveChanges`.

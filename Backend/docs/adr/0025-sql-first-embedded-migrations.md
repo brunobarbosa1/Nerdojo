@@ -4,7 +4,7 @@ Origem: README original §3.16 (DbUp + projeto SSDT). **Modernizada.**
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Contexto
 
@@ -23,3 +23,7 @@ O read model depende de views e SQL escrito à mão; migrações do EF Core gera
 - O SQL é revisado como código; views versionadas junto com tabelas.
 - O mapeamento EF precisa bater com o SQL (os testes de integração pegam divergências).
 - Não usar `dotnet ef migrations`.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): o script `0001` de cada módulo cria só o schema (`0001_criar_schema.sql`, nome em português pelo [ADR 0035](0035-portuguese-domain-language-no-comments-and-security-tests.md)).

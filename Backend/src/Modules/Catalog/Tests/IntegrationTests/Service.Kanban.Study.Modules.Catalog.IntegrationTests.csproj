@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <!-- Um caso de uso por teste, contra PostgreSQL real via Testcontainers (precisa de Docker). -->
-  <ItemGroup>
-    <ProjectReference Include="..\..\Infrastructure\Service.Kanban.Study.Modules.Catalog.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\..\..\BuildingBlocks\Testing\Service.Kanban.Study.BuildingBlocks.Testing.csproj" />
-  </ItemGroup>
-
-</Project>

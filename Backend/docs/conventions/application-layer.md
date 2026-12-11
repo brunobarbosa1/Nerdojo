@@ -1,71 +1,65 @@
 # Convenções: camada de aplicação
 
-Referência viva: `src/Modules/Catalog/Application`.
+Referência viva: `src/Modules/{Contas,Quadro}/Application` (o primeiro caso de uso chega na B1). Nomes seguem o ADR 0035, e o código não tem comentários.
 
 ## Pastas: uma por caso de uso
 
 ```
 Application/
   AssemblyReference.cs
-  Contracts/I{Module}Module.cs                  fachada (público)
-  {Aggregate}s/
-    {UseCase}/                                  ex.: CreateProduct/
-      {UseCase}Command.cs                       público
-      {UseCase}CommandHandler.cs                internal sealed
-      {UseCase}CommandValidator.cs              internal sealed
-    Get{Something}/
-      Get{Something}Query.cs                    público
-      Get{Something}QueryHandler.cs             internal sealed
-      {Something}Dto.cs                         público
-    {Fact}/                                     ex.: ProductCreated/ (efeitos de um evento)
-      {Fact}Notification.cs                     internal sealed record
-      {Fact}NotificationHandler.cs              internal sealed
-    {InternalUseCase}/                          ex.: SendProductCreatedEmail/
-      {InternalUseCase}Command.cs               internal sealed record : InternalCommandBase
-      {InternalUseCase}CommandHandler.cs
-    {DomainServiceImplementation}.cs            ex.: SkuUniquenessChecker (internal sealed)
-  IntegrationEventHandlers/                     reações a eventos de outros módulos
-    {Event}IntegrationEventHandler.cs
+  Contracts/I{Modulo}Module.cs                 fachada (público)
+  {Agregado}s/                                 ex.: Tags/
+    {CasoDeUso}/                               ex.: CriarTag/
+      {CasoDeUso}Command.cs                    público
+      {CasoDeUso}CommandHandler.cs             internal sealed
+      {CasoDeUso}CommandValidator.cs           internal sealed
+    Obter{Algo}/                               ex.: ObterTags/
+      Obter{Algo}Query.cs                      público
+      Obter{Algo}QueryHandler.cs               internal sealed
+      {Algo}Dto.cs                             público
+    {Fato}/                                    ex.: TagExcluida/ (efeito de um evento, mesma transação)
+      {Fato}DomainEventHandler.cs              internal sealed
+    {ImplementacaoDeServicoDeDominio}.cs       ex.: VerificadorDeNomeDeTag (internal sealed)
 ```
 
 ## Comando e handler
 
 ```csharp
-public sealed record CreateProductCommand(string Sku, string Name, decimal PriceAmount, string PriceCurrency)
-    : CommandBase<Guid>;
+public sealed record CriarTagCommand(string Nome, string Cor) : CommandBase<Guid>;
 
-internal sealed class CreateProductCommandHandler(
-    IProductRepository productRepository,
-    ISkuUniquenessChecker skuUniquenessChecker) : ICommandHandler<CreateProductCommand, Guid>
+internal sealed class CriarTagCommandHandler(
+    ITagRepository tagRepository,
+    IVerificadorDeNomeDeTag verificador) : ICommandHandler<CriarTagCommand, Guid>
 {
-    public async Task<Guid> Handle(CreateProductCommand command, CancellationToken cancellationToken)
+    public async Task<Guid> Handle(CriarTagCommand command, CancellationToken cancellationToken)
     {
-        var product = Product.Create(Sku.Of(command.Sku), command.Name, Money.Of(...), skuUniquenessChecker);
-        await productRepository.AddAsync(product, cancellationToken);
-        return product.Id.Value;
+        var tag = Tag.Criar(command.Nome, Cor.Criar(command.Cor), verificador);
+        await tagRepository.AdicionarAsync(tag, cancellationToken);
+        return tag.Id.Value;
     }
 }
 ```
 
-O handler **só orquestra**: converte primitivos em tipos de domínio, carrega o agregado, chama **um** método, adiciona se for novo. Proibido no handler:
+O handler **só orquestra**: converte primitivos em tipos de domínio, carrega o agregado, chama **um** método e adiciona o agregado se for novo. Proibido no handler:
 
 - `if` com regra de negócio (vai para o agregado como `Rule`);
-- `SaveChanges`, transações, log de entrada/saída, validação de formato (o pipeline faz);
-- alterar mais de um agregado (use evento + internal command);
-- chamar outro módulo (use integration event).
+- `SaveChanges`, transações, log de entrada e saída, validação de formato (o pipeline faz);
+- alterar mais de um agregado. Se a mudança em um agregado precisa refletir em outro, o primeiro emite um evento de domínio e um `IDomainEventHandler` faz o resto na mesma transação (ADR 0021, 0034);
+- chamar outro módulo. Módulos não se conhecem (ADR 0034).
+- Comandos, queries e requests nunca recebem `tenantId` (ADR 0033).
 
 Primary constructors em handlers e serviços: nunca reatribua os parâmetros.
 
 ## Validator
 
-Valida **formato** (obrigatório, tamanho, faixa). Invariantes de negócio continuam no domínio.
+Valida **formato** (obrigatório, tamanho, faixa), com os mesmos limites do domínio e das colunas. Invariantes de negócio continuam no domínio. Mensagens em português.
 
 ```csharp
-internal sealed class CreateProductCommandValidator : AbstractValidator<CreateProductCommand>
+internal sealed class CriarTagCommandValidator : AbstractValidator<CriarTagCommand>
 {
-    public CreateProductCommandValidator()
+    public CriarTagCommandValidator()
     {
-        RuleFor(command => command.Sku).NotEmpty().WithMessage("SKU is required.");
+        RuleFor(command => command.Nome).NotEmpty().MaximumLength(30).WithMessage("O nome da tag deve ter de 1 a 30 caracteres.");
     }
 }
 ```
@@ -73,65 +67,49 @@ internal sealed class CreateProductCommandValidator : AbstractValidator<CreatePr
 ## Consulta
 
 ```csharp
-public sealed record GetProductDetailsQuery(Guid ProductId) : IQuery<ProductDetailsDto?>;
+public sealed record ObterTagsQuery : IQuery<IReadOnlyList<TagDto>>;
 
-internal sealed class GetProductDetailsQueryHandler(ISqlConnectionFactory sqlConnectionFactory)
-    : IQueryHandler<GetProductDetailsQuery, ProductDetailsDto?>
+internal sealed class ObterTagsQueryHandler(ISqlConnectionFactory sqlConnectionFactory)
+    : IQueryHandler<ObterTagsQuery, IReadOnlyList<TagDto>>
 {
-    public async Task<ProductDetailsDto?> Handle(GetProductDetailsQuery query, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TagDto>> Handle(ObterTagsQuery query, CancellationToken cancellationToken)
     {
         const string sql = $"""
-            SELECT product.id AS "{nameof(ProductDetailsDto.Id)}",
-                   ...
-            FROM catalog.v_products AS product
-            WHERE product.id = @ProductId
+            SELECT tag.id AS "{nameof(TagDto.Id)}",
+                   tag.nome AS "{nameof(TagDto.Nome)}",
+                   tag.cor AS "{nameof(TagDto.Cor)}"
+            FROM quadro.v_tags AS tag
+            ORDER BY tag.nome
             """;
-        var connection = sqlConnectionFactory.GetOpenConnection();   // não dê Dispose
-        return await connection.QuerySingleOrDefaultAsync<ProductDetailsDto>(
-            new CommandDefinition(sql, new { query.ProductId }, cancellationToken: cancellationToken));
+        var connection = sqlConnectionFactory.GetOpenConnection();
+        var tags = await connection.QueryAsync<TagDto>(new CommandDefinition(sql, cancellationToken: cancellationToken));
+        return tags.ToList();
     }
 }
 ```
 
-- Sempre `FROM {schema}.v_*` (views), nunca tabelas diretamente.
-- Alias com `nameof` entre aspas duplas. Parâmetros Dapper, nunca concatenação.
+- Sempre `FROM {schema}.v_*` (views), nunca tabelas diretamente: é a view que filtra por tenant.
+- Alias com `nameof` entre aspas duplas. Parâmetros Dapper, nunca concatenação nem interpolação de entrada.
+- A conexão é do escopo da requisição: não dê `Dispose` nela.
 - Retorno nulo para "não encontrado" (a API transforma em 404). Listas: `IReadOnlyList<T>`.
 - DTO: `public sealed class` com `init`; strings `required`.
 
-## Efeitos de eventos (notificações)
+## Efeito de um evento de domínio
 
 ```csharp
-internal sealed record ProductCreatedNotification(ProductCreatedDomainEvent DomainEvent, Guid Id)
-    : DomainNotificationBase<ProductCreatedDomainEvent>(DomainEvent, Id);
-```
-
-Criar a notificação é o que faz o evento ir para o outbox. Handlers de notificação podem:
-
-- publicar integration event (`IEventsBus.Publish`) usando `notification.Id` como id do evento;
-- agendar internal command (`ICommandsScheduler.EnqueueAsync`).
-
-E nada mais. Um handler por responsabilidade (ex.: `ProductCreatedNotificationHandler` publica; `ProductCreatedEmailNotificationHandler` agenda o e-mail).
-
-## Internal command
-
-```csharp
-internal sealed record SendProductCreatedEmailCommand(Guid Id, Guid ProductId, string Sku, string Name)
-    : InternalCommandBase(Id);
-```
-
-Carrega todos os dados que o handler precisa (não há usuário logado no background). Agende com `Guid.NewGuid()` como id. O handler passa pelo mesmo pipeline (validação, unit of work).
-
-## Reagir a evento de outro módulo
-
-1. Referencie o projeto `IntegrationEvents` do outro módulo em `Application`.
-2. Adicione o tipo em `SubscribedIntegrationEvents` do `{Module}Startup`.
-3. Handler:
-
-```csharp
-internal sealed class OrderPlacedIntegrationEventHandler(ICommandsScheduler commandsScheduler)
-    : IIntegrationEventHandler<OrderPlacedIntegrationEvent>
+internal sealed class TagExcluidaDomainEventHandler(ICartaoRepository cartaoRepository)
+    : IDomainEventHandler<TagExcluidaDomainEvent>
 {
-    public Task Handle(OrderPlacedIntegrationEvent integrationEvent, CancellationToken cancellationToken) =>
-        commandsScheduler.EnqueueAsync(new ReserveStockCommand(Guid.NewGuid(), integrationEvent.OrderId), cancellationToken);
+    public async Task Handle(TagExcluidaDomainEvent domainEvent, CancellationToken cancellationToken)
+    {
+        foreach (var cartao in await cartaoRepository.ObterComTagAsync(domainEvent.TagId, cancellationToken))
+        {
+            cartao.RemoverTag(domainEvent.TagId);
+        }
+    }
 }
 ```
+
+- Roda dentro do unit of work do comando que levantou o evento, antes do `SaveChanges`: ou tudo é gravado, ou nada.
+- Nome: `{Fato}DomainEventHandler`, `internal sealed`.
+- Só consistência dentro do módulo. Efeitos fora da transação (e-mail, outro sistema) exigem reintroduzir o outbox (ADR 0034, "Como reintroduzir").

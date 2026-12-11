@@ -4,7 +4,7 @@ Origem: README original §3.7 (Quartz.NET). **Modernizada.**
 
 ## Status
 
-Aceito
+Substituído por [ADR 0034](0034-no-asynchronous-messaging.md)
 
 ## Decisão
 

@@ -4,8 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 
-/// Convention-based registration, so a new handler, validator, repository or domain service
-/// works without touching any composition code.
 internal static class AssemblyScanning
 {
     public static void AddClosedGenericImplementations(
@@ -25,10 +23,6 @@ internal static class AssemblyScanning
         }
     }
 
-    /// Registers every class in <paramref name="implementationsAssembly"/> that implements a non-generic
-    /// interface declared in one of <paramref name="interfacesAssemblies"/>: repositories (Domain interface,
-    /// Infrastructure implementation), domain services (Domain interface, Application implementation) and ports.
-    /// Module facades (interfaces in a ".Contracts" namespace) are skipped: the host registers them.
     public static void AddImplementationsOfInterfacesDeclaredIn(
         this IServiceCollection services,
         Assembly implementationsAssembly,

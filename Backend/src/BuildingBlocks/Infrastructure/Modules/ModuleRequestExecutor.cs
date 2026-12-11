@@ -7,9 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 
-/// Used by each module facade (e.g. CatalogModule). Every request runs in its own DI scope,
-/// so it gets its own DbContext, connection and unit of work (ADR 0006, 0016).
-/// Tenant-scoped modules refuse requests without a tenant before anything runs (ADR 0033).
 public static class ModuleRequestExecutor
 {
     public static async Task ExecuteCommandAsync(

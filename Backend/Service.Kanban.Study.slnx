@@ -6,7 +6,7 @@
     <File Path="Directory.Packages.props" />
     <File Path=".editorconfig" />
     <File Path="global.json" />
-    <File Path="docker-compose.yml" />
+    <File Path="../docker-compose.yml" />
   </Folder>
   <Folder Name="/API/">
     <Project Path="src/API/Service.Kanban.Study.API/Service.Kanban.Study.API.csproj" />
@@ -18,16 +18,23 @@
     <Project Path="src/BuildingBlocks/Testing/Service.Kanban.Study.BuildingBlocks.Testing.csproj" />
   </Folder>
   <Folder Name="/Modules/" />
-  <Folder Name="/Modules/Catalog/">
-    <Project Path="src/Modules/Catalog/Domain/Service.Kanban.Study.Modules.Catalog.Domain.csproj" />
-    <Project Path="src/Modules/Catalog/Application/Service.Kanban.Study.Modules.Catalog.Application.csproj" />
-    <Project Path="src/Modules/Catalog/Infrastructure/Service.Kanban.Study.Modules.Catalog.Infrastructure.csproj" />
-    <Project Path="src/Modules/Catalog/IntegrationEvents/Service.Kanban.Study.Modules.Catalog.IntegrationEvents.csproj" />
+  <Folder Name="/Modules/Contas/">
+    <Project Path="src/Modules/Contas/Application/Service.Kanban.Study.Modules.Contas.Application.csproj" />
+    <Project Path="src/Modules/Contas/Domain/Service.Kanban.Study.Modules.Contas.Domain.csproj" />
+    <Project Path="src/Modules/Contas/Infrastructure/Service.Kanban.Study.Modules.Contas.Infrastructure.csproj" />
   </Folder>
-  <Folder Name="/Modules/Catalog/Tests/">
-    <Project Path="src/Modules/Catalog/Tests/UnitTests/Service.Kanban.Study.Modules.Catalog.UnitTests.csproj" />
-    <Project Path="src/Modules/Catalog/Tests/ArchTests/Service.Kanban.Study.Modules.Catalog.ArchTests.csproj" />
-    <Project Path="src/Modules/Catalog/Tests/IntegrationTests/Service.Kanban.Study.Modules.Catalog.IntegrationTests.csproj" />
+  <Folder Name="/Modules/Contas/Tests/">
+    <Project Path="src/Modules/Contas/Tests/ArchTests/Service.Kanban.Study.Modules.Contas.ArchTests.csproj" />
+    <Project Path="src/Modules/Contas/Tests/IntegrationTests/Service.Kanban.Study.Modules.Contas.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Quadro/">
+    <Project Path="src/Modules/Quadro/Application/Service.Kanban.Study.Modules.Quadro.Application.csproj" />
+    <Project Path="src/Modules/Quadro/Domain/Service.Kanban.Study.Modules.Quadro.Domain.csproj" />
+    <Project Path="src/Modules/Quadro/Infrastructure/Service.Kanban.Study.Modules.Quadro.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Quadro/Tests/">
+    <Project Path="src/Modules/Quadro/Tests/ArchTests/Service.Kanban.Study.Modules.Quadro.ArchTests.csproj" />
+    <Project Path="src/Modules/Quadro/Tests/IntegrationTests/Service.Kanban.Study.Modules.Quadro.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="src/Tests/ArchTests/Service.Kanban.Study.ArchTests.csproj" />

@@ -1,12 +1,9 @@
 # Domínio do projeto
 
-> Preenchido pela skill `/kickoff` no início do projeto e mantido a cada mudança de modelo.
-> Enquanto estiver vazio, o único domínio existente é o módulo de exemplo **Catalog**.
+O domínio do Kanban de Estudos está decidido no plano do monorepo (`PLANO-KANBAN-ESTUDOS.md`, seção 4). Esta pasta guarda a linguagem ubíqua e o detalhe de cada módulo, e é atualizada a cada mudança de modelo.
 
 | Arquivo | Conteúdo |
 |---|---|
-| [vision.md](vision.md) | Problema, usuários, objetivos, o que está fora de escopo |
-| [glossary.md](glossary.md) | Linguagem ubíqua: termo, definição, contexto onde vale |
-| [context-map.md](context-map.md) | Bounded contexts, tipo de subdomínio (core/supporting/generic), relações entre eles |
-| [event-storming.md](event-storming.md) | Processos de negócio: comandos, eventos, políticas, agregados (em texto/Mermaid) |
-| `modules/{module}.md` | Por módulo: agregados, invariantes, eventos publicados e consumidos |
+| [glossary.md](glossary.md) | Linguagem ubíqua: termo, definição, módulo onde vale |
+| `modules/contas.md` | Módulo Contas: agregado, invariantes, eventos (escrito ao fim do backend, fase B5) |
+| `modules/quadro.md` | Módulo Quadro: agregados, invariantes, eventos (escrito ao fim do backend, fase B5) |

@@ -1,66 +1,63 @@
 ---
 name: new-module
-description: Cria um novo módulo (bounded context) completo - 4 projetos, testes, schema, migração inicial e registro no host. Use quando o usuário pedir um novo módulo, contexto ou área do sistema.
-argument-hint: <NomeDoModulo em PascalCase, singular ou plural conforme o negócio>
+description: Cria um novo módulo (bounded context) completo - 3 projetos de código, testes de arquitetura e de segurança, schema, migração inicial e registro no host. Use quando o usuário pedir um novo módulo, contexto ou área do sistema.
+argument-hint: <NomeDoModulo em PascalCase, termo do negócio em português>
 ---
 
 # Novo módulo
 
-Nome: PascalCase, termo do negócio (ex.: `Billing`, `Inventory`). Schema = nome em minúsculas.
+Caminhos relativos a `Backend/`. Nome: PascalCase, termo do negócio em português e sem acento (ex.: `Contas`, `Quadro`). Schema = nome em minúsculas.
 
-**Tenant-scoped?** (ADR 0033) Se os dados do módulo pertencem a uma conta de cliente, gere com `--tenantScoped`. Módulos globais (contas, usuários, planos) ficam sem a opção. Na dúvida, pergunte.
+**Por tenant?** (ADR 0033) Se os dados do módulo pertencem a uma conta, o módulo é tenant-scoped: copie o **Quadro**. Módulos globais (como Contas) copiam o **Contas**. Na dúvida, pergunte.
 
-## 1. Gerar a partir do template
+Lembre: módulos não se conhecem (ADR 0034). Se o módulo novo precisa de dados de outro, pare e discuta com o usuário antes de criar.
 
-```bash
-dotnet new mmddd-module -n {Module} --rootNamespace Service.Kanban.Study -o src/Modules/{Module}
-# por tenant:
-dotnet new mmddd-module -n {Module} --rootNamespace Service.Kanban.Study --tenantScoped -o src/Modules/{Module}
-```
+## 1. Copiar o esqueleto
 
-Se o template `mmddd-module` não estiver instalado (`dotnet new list mmddd`), copie a estrutura de `src/Modules/Catalog` sem os arquivos de `Products/` e `SharedKernel/`, renomeando `Catalog` → `{Module}` e `catalog` → `{module}` em nomes de arquivos, namespaces, SQL e strings.
+Copie `src/Modules/Quadro` (ou `src/Modules/Contas`) para `src/Modules/{Modulo}`, **sem** agregados, casos de uso, migrações além da `0001` e testes de segurança. Renomeie `Quadro` → `{Modulo}` e `quadro` → `{modulo}` em nomes de arquivo, namespaces, SQL e strings. Ajuste `IsTenantScoped` no `{Modulo}Startup`.
 
 Resultado esperado:
 
 ```
-src/Modules/{Module}/
+src/Modules/{Modulo}/
   Domain/            AssemblyReference.cs
-  Application/       AssemblyReference.cs, Contracts/I{Module}Module.cs
-  Infrastructure/    {Module}Module.cs, {Module}Context.cs, Configuration/{Module}Startup.cs, Configuration/{Module}CompositionRoot.cs,
-                     Database/Migrations/0001_create_module_infrastructure.sql
-  IntegrationEvents/
-  Tests/UnitTests | Tests/ArchTests ({Module}ArchitectureTests.cs) | Tests/IntegrationTests (SetUpFixture + SeedWork/TestBase.cs)
+  Application/       AssemblyReference.cs, Contracts/I{Modulo}Module.cs
+  Infrastructure/    {Modulo}Module.cs, {Modulo}Context.cs, Configuration/{Modulo}Startup.cs, Configuration/{Modulo}CompositionRoot.cs,
+                     Database/Migrations/0001_criar_schema.sql
+  Tests/ArchTests        {Modulo}ArchitectureTests.cs
+  Tests/IntegrationTests {Modulo}Database.cs (SetUpFixture) e SeedWork/TestBase.cs
 ```
+
+Não crie projeto `UnitTests` nem `IntegrationEvents` (ADR 0034, 0035). Sem comentários nos arquivos copiados.
 
 ## 2. Registrar na solução
 
 ```bash
-for p in $(find src/Modules/{Module} -name "*.csproj"); do dotnet sln Service.Kanban.Study.slnx add "$p" --solution-folder Modules/{Module}; done
+for p in $(find src/Modules/{Modulo} -name "*.csproj" -not -path "*/Tests/*"); do dotnet sln Service.Kanban.Study.slnx add "$p" --solution-folder Modules/{Modulo}; done
+for p in $(find src/Modules/{Modulo}/Tests -name "*.csproj"); do dotnet sln Service.Kanban.Study.slnx add "$p" --solution-folder Modules/{Modulo}/Tests; done
 ```
 
-(Os projetos de teste podem ficar na pasta de solução `Modules/{Module}/Tests`.)
+## 3. Registrar no host
 
-## 3. Registrar no host — `src/API/Service.Kanban.Study.API/Configuration/Modules/ModulesConfiguration.cs`
+Em `src/API/Service.Kanban.Study.API/Configuration/Modules/ModulesConfiguration.cs`, uma linha em cada membro, como o Quadro:
 
-Adicione uma linha em cada membro, seguindo o Catalog:
+- `MigrationScripts`: `.. {Modulo}Startup.MigrationScripts,`
+- `AddModules`: `services.AddSingleton<I{Modulo}Module, {Modulo}Module>();`
+- `InitializeModules`: `{Modulo}Startup.Initialize(context);`
+- `StopModulesAsync`: `await {Modulo}Startup.StopAsync();`
 
-- `MigrationScripts`: `.. {Module}Startup.MigrationScripts,`
-- `AddModules`: `services.AddSingleton<I{Module}Module, {Module}Module>();`
-- `InitializeModules`: `{Module}Startup.Initialize(context);`
-- `StopModulesAsync`: `await {Module}Startup.StopAsync();`
+E `ProjectReference` para `src/Modules/{Modulo}/Infrastructure/...Infrastructure.csproj` em `src/API/Service.Kanban.Study.API/Service.Kanban.Study.API.csproj`.
 
-Controllers não precisam de registro: quando houver o primeiro caso de uso, crie `API/Modules/{Module}/{Module}Permissions.cs` e `API/Modules/{Module}/{Aggregate}s/{Aggregate}sController.cs` (veja `/new-command`).
-
-E `ProjectReference` para `src/Modules/{Module}/Infrastructure/...Infrastructure.csproj` em `src/API/.../API.csproj`.
+Controllers não precisam de registro: quando houver o primeiro caso de uso, crie `API/Modules/{Modulo}/{Modulo}Permissions.cs` e o controller do recurso (veja `/new-command`).
 
 ## 4. Testes de arquitetura globais
 
-Adicione em `src/Tests/ArchTests/Service.Kanban.Study.ArchTests.csproj` as referências a `Infrastructure` e `IntegrationEvents` do módulo. (O teste descobre o módulo pela pasta e falha com mensagem clara se faltar a referência.)
+Adicione em `src/Tests/ArchTests/Service.Kanban.Study.ArchTests.csproj` a referência à `Infrastructure` do módulo. O teste descobre o módulo pela pasta e falha com mensagem clara se faltar a referência.
 
 ## 5. Documentar
 
-- `docs/domain/modules/{module}.md` (copie o formato de `catalog.md`).
-- Se o módulo não estava no mapa de contextos, atualize `docs/domain/context-map.md`.
+- `docs/domain/modules/{modulo}.md`: agregados, invariantes, eventos.
+- Termos novos em `docs/domain/glossary.md`.
 
 ## 6. Verificar
 

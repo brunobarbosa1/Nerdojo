@@ -3,8 +3,6 @@ using System.Runtime.ExceptionServices;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Processing;
 
-/// Calls Handle(request, cancellationToken) on a handler resolved through its closed generic interface.
-/// Reflection is used instead of a mediator library (ADR 0019); exceptions keep their original stack trace.
 internal static class HandlerInvoker
 {
     private const string HandleMethodName = "Handle";

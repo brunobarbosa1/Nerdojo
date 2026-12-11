@@ -2,8 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Service.Kanban.Study.API.Configuration.Authorization;
 
-/// Fails at startup if any endpoint (controller action or mapped route) has neither [HasPermission(...)]
-/// nor [AllowAnonymous] (replaces the original AuthorizationChecker.CheckAllEndpoints).
 internal static class EndpointsPermissionGuard
 {
     public static void EnsureEveryEndpointRequiresPermission(this IEndpointRouteBuilder endpoints)

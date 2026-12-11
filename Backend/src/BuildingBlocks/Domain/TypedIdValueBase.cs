@@ -1,7 +1,5 @@
 namespace Service.Kanban.Study.BuildingBlocks.Domain;
 
-/// Base for strongly typed identifiers (avoids primitive obsession).
-/// Concrete ids: <c>public sealed record ProductId : TypedIdValueBase { public ProductId(Guid value) : base(value) { } }</c>.
 public abstract record TypedIdValueBase
 {
     protected TypedIdValueBase(Guid value)

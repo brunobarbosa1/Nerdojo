@@ -4,14 +4,8 @@ using Service.Kanban.Study.API.Configuration.ExecutionContext;
 using Service.Kanban.Study.API.Configuration.Modules;
 using Service.Kanban.Study.API.Configuration.Tenancy;
 using Service.Kanban.Study.BuildingBlocks.Application;
-using Service.Kanban.Study.BuildingBlocks.Application.Emails;
-using Service.Kanban.Study.BuildingBlocks.Application.IntegrationEvents;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Emails;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.EventBus;
 using Serilog;
 
-// Thin host (ADR 0005): controllers authenticate, authorize by permission, translate HTTP into commands/queries, return.
-// No application logic here.
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSerilog((_, logger) => logger
@@ -27,8 +21,6 @@ builder.Services.AddHealthChecks();
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>();
-builder.Services.AddSingleton<IEventsBus, InMemoryEventsBus>();
-builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
 
 builder.Services.AddPermissionBasedAuthorization();
 builder.Services.AddModules();
@@ -55,7 +47,6 @@ app.EnsureEveryEndpointRequiresPermission();
 
 await app.RunAsync();
 
-// Exposed for WebApplicationFactory-based tests.
 public partial class Program
 {
 }

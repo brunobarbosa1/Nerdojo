@@ -4,7 +4,7 @@ Origem: nova (o original usava classes com igualdade por reflexão em `ValueObje
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Decisão
 
@@ -26,3 +26,7 @@ Imutável = campos readonly e setters ausentes ou `init` (verificado por teste d
 
 - Igualdade estrutural sem reflexão; muito menos código.
 - Cuidado: records com coleções comparam a referência da coleção. Value objects com listas precisam sobrescrever `Equals`.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): as linhas de internal command, notificação e integration event deixam de se aplicar.

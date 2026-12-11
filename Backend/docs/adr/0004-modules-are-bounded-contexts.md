@@ -4,7 +4,7 @@ Origem: ADR 4 do repositório original ("dividir em 4 módulos"). **Mantida e ge
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Contexto
 
@@ -28,3 +28,7 @@ O módulo `Catalog` é um exemplo de referência e pode ser removido (skill `/ki
 - Mais projetos e código de infraestrutura (mitigado pelos BuildingBlocks e pelo template `mmddd-module`).
 - Cada módulo evolui de forma independente; dados também são separados (ADR 0018).
 - Subdomínios genéricos (ex.: identidade) podem ser delegados a produtos prontos em vez de virar módulo.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): os módulos têm três projetos (`Domain`, `Application`, `Infrastructure`); o projeto `IntegrationEvents` saiu, e nenhum módulo referencia outro. O exemplo Catalog e o skill `/kickoff` foram removidos, e o template `mmddd-module` não é mais usado: o skill `/new-module` copia o esqueleto do módulo Quadro.

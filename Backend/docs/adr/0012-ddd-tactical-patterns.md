@@ -4,7 +4,7 @@ Origem: ADR 12 do repositório original. **Mantida.**
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Decisão
 
@@ -27,3 +27,7 @@ Agregados referenciam outros agregados **somente por id tipado**.
 
 - Fronteiras de consistência explícitas: uma transação altera um agregado (preferencialmente).
 - Exige familiaridade com DDD tático; a skill `/new-aggregate` e o módulo Catalog servem de referência.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): o módulo Catalog foi removido; a referência de estilo passa a ser os módulos Contas e Quadro.

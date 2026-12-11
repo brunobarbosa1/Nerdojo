@@ -1,11 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Regras entre módulos. Ao criar um módulo, adicione as referências dele aqui (skill /new-module). -->
   <ItemGroup>
     <ProjectReference Include="..\..\API\Service.Kanban.Study.API\Service.Kanban.Study.API.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Testing\Service.Kanban.Study.BuildingBlocks.Testing.csproj" />
-    <ProjectReference Include="..\..\Modules\Catalog\Infrastructure\Service.Kanban.Study.Modules.Catalog.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Catalog\IntegrationEvents\Service.Kanban.Study.Modules.Catalog.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\Modules\Contas\Infrastructure\Service.Kanban.Study.Modules.Contas.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Quadro\Infrastructure\Service.Kanban.Study.Modules.Quadro.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
 
 </Project>

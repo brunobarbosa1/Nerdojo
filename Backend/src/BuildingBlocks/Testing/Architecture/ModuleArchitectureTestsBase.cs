@@ -1,7 +1,6 @@
 using System.Reflection;
 using Service.Kanban.Study.BuildingBlocks.Application.Commands;
 using Service.Kanban.Study.BuildingBlocks.Application.Events;
-using Service.Kanban.Study.BuildingBlocks.Application.IntegrationEvents;
 using Service.Kanban.Study.BuildingBlocks.Application.Queries;
 using Service.Kanban.Study.BuildingBlocks.Domain;
 using FluentValidation;
@@ -11,11 +10,6 @@ using static Service.Kanban.Study.BuildingBlocks.Testing.Architecture.Architectu
 
 namespace Service.Kanban.Study.BuildingBlocks.Testing.Architecture;
 
-/// Every architecture and class-style rule of a module (ADR 0017, docs/conventions).
-/// A module's ArchTests project only needs:
-/// <c>public sealed class CatalogArchitectureTests : ModuleArchitectureTestsBase { }</c>
-/// The module is discovered from the test assembly name. When a rule fails, the message names the rule
-/// and the offending types: fix the code, never the rule (changing a rule requires an ADR).
 public abstract class ModuleArchitectureTestsBase
 {
     private static readonly string[] FrameworksForbiddenInDomain =
@@ -62,7 +56,6 @@ public abstract class ModuleArchitectureTestsBase
     private IEnumerable<Type> QueryTypes =>
         ApplicationTypes.Where(type => type is { IsClass: true, IsAbstract: false } && ImplementsOpenGeneric(type, typeof(IQuery<>)));
 
-    // ---------------------------------------------------------------- Layers (ADR 0010)
     [Test]
     public void Domain_DoesNotDependOn_ApplicationOrInfrastructure() =>
         AssertNoDependency(
@@ -91,14 +84,6 @@ public abstract class ModuleArchitectureTestsBase
             FrameworksForbiddenInApplication,
             "Application uses Dapper for reads and repositories for writes; it never touches EF Core or HTTP.");
 
-    [Test]
-    public void IntegrationEvents_DoNotDependOn_ModuleInternals() =>
-        AssertNoDependency(
-            [Module.IntegrationEvents],
-            [Module.Domain.GetName().Name!, Module.Application.GetName().Name!, Module.Infrastructure.GetName().Name!],
-            "IntegrationEvents is the module's published language: primitives only, no Domain/Application/Infrastructure types.");
-
-    // ---------------------------------------------------------------- Domain: entities and aggregates (ADR 0011, 0012)
     [Test]
     public void Entities_AreSealed() =>
         AssertNoFailingTypes(
@@ -165,7 +150,6 @@ public abstract class ModuleArchitectureTestsBase
             "Repositories are interfaces named I{AggregateRoot}Repository, declared in Domain.");
     }
 
-    // ---------------------------------------------------------------- Domain: value objects, ids, events, rules
     [Test]
     public void ValueObjects_AreSealedAndImmutable() =>
         AssertNoFailingTypes(
@@ -216,18 +200,11 @@ public abstract class ModuleArchitectureTestsBase
                     || type.GetConstructors(BindingFlags.Instance | BindingFlags.Public).Length > 0)),
             "Business rules are sealed classes named {Invariant}Rule with an internal constructor.");
 
-    // ---------------------------------------------------------------- Application (ADR 0007, 0019, 0020, 0021)
     [Test]
     public void Commands_AreSealedImmutableAndNamedCommand() =>
         AssertNoFailingTypes(
             CommandTypes.Where(type => !type.IsSealed || !IsImmutable(type) || !type.Name.EndsWith("Command", StringComparison.Ordinal)),
             "Commands are immutable sealed records named {Action}Command.");
-
-    [Test]
-    public void InternalCommands_AreNotPublic() =>
-        AssertNoFailingTypes(
-            CommandTypes.Where(type => type.IsSubclassOf(typeof(InternalCommandBase)) && IsPublic(type)),
-            "Internal commands are internal: only the module itself schedules them.");
 
     [Test]
     public void Queries_AreSealedImmutableAndNamedQuery() =>
@@ -248,26 +225,9 @@ public abstract class ModuleArchitectureTestsBase
         AssertHandlers([typeof(IDomainEventHandler<>)], "DomainEventHandler");
 
     [Test]
-    public void NotificationHandlers_AreInternalSealedAndNamedNotificationHandler() =>
-        AssertHandlers([typeof(INotificationHandler<>)], "NotificationHandler");
-
-    [Test]
-    public void IntegrationEventHandlers_AreInternalSealedAndNamedIntegrationEventHandler() =>
-        AssertHandlers([typeof(IIntegrationEventHandler<>)], "IntegrationEventHandler");
-
-    [Test]
     public void Validators_AreInternalSealedAndNamedValidator() =>
         AssertHandlers([typeof(IValidator<>)], "Validator");
 
-    [Test]
-    public void Notifications_AreInternalSealedAndNamedNotification() =>
-        AssertNoFailingTypes(
-            ApplicationTypes.Where(type => type is { IsClass: true, IsAbstract: false }
-                && ImplementsOpenGeneric(type, typeof(IDomainEventNotification<>))
-                && (IsPublic(type) || !type.IsSealed || !type.Name.EndsWith("Notification", StringComparison.Ordinal))),
-            "Notifications are internal sealed records named {DomainEvent without suffix}Notification.");
-
-    // ---------------------------------------------------------------- Infrastructure
     [Test]
     public void Repositories_AreInternalSealed() =>
         AssertNoFailingTypes(
@@ -281,14 +241,6 @@ public abstract class ModuleArchitectureTestsBase
             InfrastructureTypes.Where(type => type.IsClass && ImplementsOpenGeneric(type, typeof(IEntityTypeConfiguration<>))
                 && (IsPublic(type) || !type.IsSealed || !type.Name.EndsWith("EntityTypeConfiguration", StringComparison.Ordinal))),
             "EF Core configurations are internal sealed classes named {Entity}EntityTypeConfiguration.");
-
-    // ---------------------------------------------------------------- Integration events (ADR 0014)
-    [Test]
-    public void IntegrationEvents_AreSealedImmutableAndNamedIntegrationEvent() =>
-        AssertNoFailingTypes(
-            GetTypes(Module.IntegrationEvents).Where(type => type.IsSubclassOf(typeof(IntegrationEvent))
-                && (!type.IsSealed || !IsImmutable(type) || !type.Name.EndsWith("IntegrationEvent", StringComparison.Ordinal))),
-            "Integration events are immutable sealed records named {Fact}IntegrationEvent.");
 
     private void AssertHandlers(Type[] openGenericInterfaces, string suffix) =>
         AssertNoFailingTypes(

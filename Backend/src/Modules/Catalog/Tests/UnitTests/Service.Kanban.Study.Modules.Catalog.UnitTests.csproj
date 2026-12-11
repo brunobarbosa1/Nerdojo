@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <!-- Testes do modelo de domínio: só API pública, sem InternalsVisibleTo (README original §3.10). -->
-  <ItemGroup>
-    <ProjectReference Include="..\..\Domain\Service.Kanban.Study.Modules.Catalog.Domain.csproj" />
-    <ProjectReference Include="..\..\..\..\BuildingBlocks\Testing\Service.Kanban.Study.BuildingBlocks.Testing.csproj" />
-  </ItemGroup>
-
-</Project>

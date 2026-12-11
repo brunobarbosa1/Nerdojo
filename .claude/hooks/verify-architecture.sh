@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# Stop hook (ADR 0031): when the agent finishes a task that touched code, build and run the
-# architecture tests. On failure, exit 2 so Claude Code shows the errors to the agent and it keeps working.
-# Gives up after 3 consecutive failed attempts in the same session to avoid infinite loops.
 
 set -uo pipefail
 
 project_dir="${CLAUDE_PROJECT_DIR:-$(pwd)}"
-# Monorepo: the .NET solution lives in Backend/.
 backend_dir="$project_dir/Backend"
 cd "$backend_dir" || exit 0
 
@@ -16,7 +12,6 @@ state_dir="$project_dir/.claude/.verify-state"
 attempts_file="$state_dir/${session_id:-default}.attempts"
 mkdir -p "$state_dir"
 
-# Only verify when code, projects or SQL changed (works only inside a git repository).
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   if ! git status --porcelain | grep -Eq '\.(cs|csproj|props|sql|slnx)$'; then
     rm -f "$attempts_file"

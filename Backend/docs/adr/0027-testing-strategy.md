@@ -4,7 +4,7 @@ Origem: README original §3.10 (unit), §3.13 (integration), §3.14 (system inte
 
 ## Status
 
-Aceito
+Substituído por [ADR 0035](0035-portuguese-domain-language-no-comments-and-security-tests.md)
 
 ## Decisão
 

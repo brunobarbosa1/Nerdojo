@@ -4,8 +4,6 @@ using static Service.Kanban.Study.BuildingBlocks.Testing.Architecture.Architectu
 
 namespace Service.Kanban.Study.ArchTests;
 
-/// Rules between modules (ADR 0002, 0004, 0005, 0014). Modules are discovered from the src/Modules folders,
-/// so a new module is checked automatically as soon as its folder exists.
 [TestFixture]
 public sealed class SolutionArchitectureTests
 {
@@ -24,28 +22,22 @@ public sealed class SolutionArchitectureTests
     [Test]
     public void EveryModuleFolder_IsReferencedByThisTestProject()
     {
-        // Loading throws with an explicit message when a module's projects are not referenced here.
         Assert.That(Modules, Is.Not.Empty, "No modules found under src/Modules.");
     }
 
     [Test]
-    public void Modules_DoNotDependOn_OtherModulesInternals()
+    public void Modules_DoNotDependOn_OtherModules()
     {
         foreach (var module in Modules)
         {
-            var otherModulesInternals = Modules
+            var otherModules = Modules
                 .Where(other => other.Name != module.Name)
-                .SelectMany(other => new[]
-                {
-                    $"{other.Namespace}.Domain",
-                    $"{other.Namespace}.Application",
-                    $"{other.Namespace}.Infrastructure",
-                });
+                .Select(other => other.Namespace);
 
             AssertNoDependency(
                 module.All,
-                otherModulesInternals,
-                $"Module {module.Name} may only reference other modules' IntegrationEvents (asynchronous integration).");
+                otherModules,
+                $"Module {module.Name} must not depend on any other module: modules share only the tenant id (ADR 0034).");
         }
     }
 

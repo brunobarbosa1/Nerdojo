@@ -14,7 +14,7 @@ internal static class SolutionLayout
             .ToList();
     }
 
-    private static string FindSolutionRoot()
+    public static string FindSolutionRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)

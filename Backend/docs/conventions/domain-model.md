@@ -1,163 +1,183 @@
 # Convenções: modelo de domínio
 
-Referência viva: `src/Modules/Catalog/Domain`. Regras com ✅ são verificadas por testes de arquitetura.
+Referência viva: `src/Modules/{Contas,Quadro}/Domain` (o primeiro agregado chega na B1). Nomes seguem o ADR 0035: negócio em português, sufixos de padrão em inglês, sem comentários no código. Regras marcadas com ✅ são verificadas por testes de arquitetura.
 
 ## Pastas
 
 ```
 Domain/
   AssemblyReference.cs
-  {Aggregate}s/                 ex.: Products/
-    {Aggregate}.cs              aggregate root
-    {Aggregate}Id.cs            id tipado
-    {Child}.cs, {Child}Id.cs    entidades filhas
-    {ValueObject}.cs            VOs específicos do agregado
-    I{Aggregate}Repository.cs
-    I{Something}Checker.cs      serviços de domínio (interfaces)
-    Events/{Fact}DomainEvent.cs
-    Rules/{Invariant}Rule.cs
-  SharedKernel/                 VOs usados por vários agregados do módulo (ex.: Money)
+  {Agregado}s/                  ex.: Tags/, Cartoes/
+    {Agregado}.cs               aggregate root
+    {Agregado}Id.cs             id tipado
+    {Filha}.cs, {Filha}Id.cs    entidades filhas
+    {ValueObject}.cs            VOs do agregado, ex.: Cor, Posicao
+    I{Agregado}Repository.cs
+    I{Servico}.cs               serviços de domínio (interfaces), ex.: IVerificadorDeNomeDeTag
+    Events/{Fato}DomainEvent.cs
+    Rules/{Invariante}Rule.cs
+  SharedKernel/                 VOs usados por vários agregados do módulo
 ```
 
 ## Aggregate root
 
 ```csharp
-public sealed class Product : Entity, IAggregateRoot              // ✅ sealed
+public sealed class Tag : Entity, IAggregateRoot
 {
-    private readonly List<PriceChange> _priceChanges = [];          // coleções: readonly
-    private Sku _sku;                                               // estado: campos privados _camelCase
-    private Money _price;
-    private ProductStatus _status;
+    private string _nome;
+    private Cor _cor;
 
-    private Product()                                               // ✅ ctor privado sem parâmetros (EF Core)
+    private Tag()
     {
-        // Only for EF Core.
     }
 
-    private Product(Sku sku, string name, Money price)             // ✅ só construtores privados
+    private Tag(string nome, Cor cor)
     {
-        Id = new ProductId(Guid.NewGuid());
-        // ...atribui estado...
-        AddDomainEvent(new ProductCreatedDomainEvent(Id, ...));     // evento no fim
+        Id = new TagId(Guid.NewGuid());
+        _nome = nome;
+        _cor = cor;
+        AddDomainEvent(new TagCriadaDomainEvent(Id));
     }
 
-    public ProductId Id { get; private set; }                       // ✅ setters só privados
+    public TagId Id { get; private set; }
 
-    public static Product Create(Sku sku, string name, Money price, ISkuUniquenessChecker checker)
+    public static Tag Criar(string nome, Cor cor, IVerificadorDeNomeDeTag verificador)
     {
-        CheckRule(new ProductNameCannotBeEmptyRule(name));          // 1. regras
-        CheckRule(new ProductSkuMustBeUniqueRule(checker, sku));
-        return new Product(sku, name.Trim(), price);                // 2. estado + 3. evento
+        CheckRule(new NomeDaTagNaoPodeSerVazioRule(nome));
+        CheckRule(new NomeDaTagDeveSerUnicoNoQuadroRule(verificador, nome));
+        return new Tag(nome.Trim(), cor);
     }
 
-    public void ChangePrice(Money newPrice)                         // comportamento, nome do negócio
+    public void Renomear(string novoNome, IVerificadorDeNomeDeTag verificador)
     {
-        CheckRule(new DiscontinuedProductCannotBeChangedRule(_status));
-        // muda estado
-        AddDomainEvent(new ProductPriceChangedDomainEvent(Id, ...));
+        CheckRule(new NomeDaTagNaoPodeSerVazioRule(novoNome));
+        CheckRule(new NomeDaTagDeveSerUnicoNoQuadroRule(verificador, novoNome));
+        _nome = novoNome.Trim();
+        AddDomainEvent(new TagRenomeadaDomainEvent(Id, _nome));
     }
 }
 ```
 
-Regras:
-
-- Fábricas estáticas com nome da linguagem ubíqua (`Create`, `Register`, `ProposeNew`, `Buy`), nunca `new` fora da classe.
-- Métodos públicos = comandos do agregado. Sequência fixa: **regras → mudança de estado → evento**.
-- Nada de propriedades públicas de estado além do `Id`. Quem precisa ler estado usa o read model (SQL). Se um handler precisar de uma informação do agregado para decidir algo, essa decisão provavelmente pertence ao agregado.
-- Referência a outro agregado **somente por id tipado** ✅. Nunca navegação.
-- Nenhuma dependência de infraestrutura ✅. Datas via `SystemClock.Now`.
-- Perguntas que o agregado não responde sozinho (unicidade, contagens) → interface de serviço de domínio passada como parâmetro do método.
+- ✅ `sealed`.
+- ✅ Construtor privado sem parâmetros, só para o EF Core, e nenhum construtor que não seja privado.
+- ✅ Setters só privados. Estado em campos privados `_camelCase`; coleções `readonly`.
+- Fábricas estáticas com nome da linguagem ubíqua (`Criar`, `Cadastrar`), nunca `new` fora da classe.
+- Métodos públicos são os comandos do agregado, verbos no infinitivo (`Renomear`, `MoverPara`, `Excluir`). Sequência fixa: **regras → mudança de estado → evento**.
+- Nada de propriedades públicas de estado além do `Id`. Quem precisa ler estado usa o read model (SQL). Se um handler precisa de uma informação do agregado para decidir algo, essa decisão provavelmente pertence ao agregado.
+- ✅ Referência a outro agregado **somente por id tipado**. Nunca navegação.
+- ✅ Nenhuma dependência de infraestrutura. Datas via `SystemClock.Now`.
+- Perguntas que o agregado não responde sozinho (unicidade, contagens) viram interface de serviço de domínio, passada como parâmetro do método.
+- O agregado não conhece o tenant (ADR 0033).
 
 ## Entidade filha
 
 ```csharp
-public sealed class PriceChange : Entity                            // ✅ sem membros públicos
+public sealed class Filha : Entity
 {
-    private PriceChange() { }
-    private PriceChange(Money oldPrice, Money newPrice) { ... }
-    internal PriceChangeId Id { get; private set; }
-    internal static PriceChange Create(Money oldPrice, Money newPrice) => new(oldPrice, newPrice);
+    private string _valor;
+
+    private Filha()
+    {
+    }
+
+    private Filha(string valor)
+    {
+        Id = new FilhaId(Guid.NewGuid());
+        _valor = valor;
+    }
+
+    internal FilhaId Id { get; private set; }
+
+    internal static Filha Criar(string valor) => new(valor);
 }
 ```
 
-Só o agregado cria e altera filhas. Eventos podem ser levantados na filha (são coletados pelo unit of work).
+- ✅ Sem membros públicos.
+- Só o agregado cria e altera filhas. Eventos podem ser levantados na filha: o unit of work coleta de todas as entidades rastreadas.
 
 ## Value object
 
 ```csharp
-public sealed record Money : ValueObject                             // ✅ sealed, imutável
+public sealed record Cor : ValueObject
 {
-    private Money(decimal amount, string currency)                  // ✅ ctor privado com params = propriedades
+    private Cor(string valor)
     {
-        Amount = amount;
-        Currency = currency;
+        Valor = valor;
     }
 
-    public decimal Amount { get; }
-    public string Currency { get; }
+    public string Valor { get; }
 
-    public static Money Of(decimal amount, string currency)         // fábrica valida regras
+    public static Cor Criar(string valor)
     {
-        CheckRule(new MoneyAmountCannotBeNegativeRule(amount));
-        return new Money(decimal.Round(amount, 2), currency.ToUpperInvariant());
+        CheckRule(new CorDeveSerDaPaletaRule(valor));
+        return new Cor(valor);
     }
 }
 ```
 
-Enumerações de negócio (status) são VOs com `Value` string e instâncias estáticas `internal` (ver `ProductStatus`).
+- ✅ `sealed record`, imutável.
+- ✅ Só construtores privados, com parâmetros que casam com as propriedades públicas (o EF Core usa esse construtor).
+- A fábrica estática valida as regras.
+- Enumerações de negócio com comportamento ou validação são VOs com `Valor` string e instâncias estáticas.
 
 ## Id tipado
 
 ```csharp
-public sealed record ProductId : TypedIdValueBase                    // ✅ sealed, termina em Id
+public sealed record TagId : TypedIdValueBase
 {
-    public ProductId(Guid value)
+    public TagId(Guid value)
         : base(value)
     {
     }
 }
 ```
 
-Conversão para `uuid` é automática no EF (`ModuleDbContext`).
+- ✅ `sealed`, nome termina em `Id`. A conversão para `uuid` é automática no EF (`ModuleDbContext`).
 
 ## Evento de domínio
 
 ```csharp
-public sealed record ProductCreatedDomainEvent(                     // ✅ sealed, imutável, sufixo DomainEvent
-    ProductId ProductId, string Sku, string Name, decimal PriceAmount, string PriceCurrency) : DomainEventBase;
+public sealed record TagExcluidaDomainEvent(TagId TagId) : DomainEventBase;
 ```
 
-Nome no passado, fato de negócio. Pode conter ids tipados; prefira primitivos para o resto.
+- ✅ `sealed`, imutável, sufixo `DomainEvent`.
+- Nome no particípio passado, fato de negócio (`CartaoMovido`, `TagExcluida`). Pode conter ids tipados; prefira primitivos para o resto.
+- Quem reage é um `IDomainEventHandler<T>` na mesma transação (ADR 0021, 0034).
 
 ## Regra de negócio
 
 ```csharp
-public sealed class ProductSkuMustBeUniqueRule : IBusinessRule      // ✅ sealed, sufixo Rule
+public sealed class NomeDaTagDeveSerUnicoNoQuadroRule : IBusinessRule
 {
-    private readonly ISkuUniquenessChecker _checker;
-    private readonly Sku _sku;
+    private readonly IVerificadorDeNomeDeTag _verificador;
+    private readonly string _nome;
 
-    internal ProductSkuMustBeUniqueRule(ISkuUniquenessChecker checker, Sku sku)  // ✅ ctor não público
+    internal NomeDaTagDeveSerUnicoNoQuadroRule(IVerificadorDeNomeDeTag verificador, string nome)
     {
-        _checker = checker;
-        _sku = sku;
+        _verificador = verificador;
+        _nome = nome;
     }
 
-    public string Message => $"A product with SKU '{_sku.Value}' already exists.";
-    public bool IsBroken() => !_checker.IsUnique(_sku);
+    public string Message => $"Já existe uma tag chamada '{_nome}' neste quadro.";
+
+    public bool IsBroken() => _verificador.EstaEmUso(_nome);
 }
 ```
 
-Nome = a invariante em afirmação positiva ("...Must...", "...Cannot..."). Uma regra, um motivo.
+- ✅ `sealed`, sufixo `Rule`, construtor não público.
+- Nome = a invariante em afirmação (`...DeveSer...`, `...NaoPodeSer...`). Uma regra, um motivo. Mensagem em português, pronta para o usuário.
 
 ## Repositório
 
 ```csharp
-public interface IProductRepository                                 // ✅ interface, só para aggregate root
+public interface ITagRepository
 {
-    Task AddAsync(Product product, CancellationToken cancellationToken);
-    Task<Product> GetByIdAsync(ProductId productId, CancellationToken cancellationToken); // lança NotFoundException
+    Task AdicionarAsync(Tag tag, CancellationToken cancellationToken);
+
+    Task<Tag> ObterPorIdAsync(TagId tagId, CancellationToken cancellationToken);
 }
 ```
 
-Sem `Update`, `Delete`, `SaveChanges`, `IQueryable` ou métodos de consulta para tela.
+- ✅ Interface, só para aggregate root, nome `I{Agregado}Repository`.
+- `ObterPorIdAsync` lança `NotFoundException` quando não acha (a API devolve 404, inclusive para id de outra conta).
+- Sem `Update`, `Delete`, `SaveChanges`, `IQueryable` ou métodos de consulta para tela.

@@ -1,42 +1,27 @@
 ---
 name: new-domain-event
-description: Cria um evento de domínio e decide e implementa seus efeitos - handler na mesma transação, notificação via outbox, integration event e/ou internal command. Use quando algo que aconteceu no domínio precisa disparar outra ação.
-argument-hint: <Module> <Aggregate><Fact>
+description: Cria um evento de domínio e, se precisar, o handler que aplica seu efeito em outro agregado do mesmo módulo, na mesma transação. Use quando algo que aconteceu no domínio precisa disparar outra mudança.
+argument-hint: <Modulo> <Agregado><Fato>
 ---
 
 # Novo evento de domínio e seus efeitos
 
-Leia antes: ADR 0020 e 0021, `docs/conventions/application-layer.md` (seções Efeitos de eventos e Internal command).
+Caminhos relativos a `Backend/`. Leia antes: ADR 0021 e 0034, `docs/conventions/application-layer.md` (seção Efeito de um evento de domínio).
 
 ## 1. O evento
 
-`src/Modules/{Module}/Domain/{Aggregate}s/Events/{Aggregate}{Fact}DomainEvent.cs` — modelo `ProductCreatedDomainEvent.cs`. Nome no passado. Levantado no fim do método do agregado com `AddDomainEvent(...)`. Teste unitário com `AssertPublishedDomainEvent<T>`.
+`src/Modules/{Modulo}/Domain/{Agregado}s/Events/{Agregado}{Fato}DomainEvent.cs`, como o `TagExcluidaDomainEvent` de `domain-model.md`. Nome no particípio passado, em português. Levantado no fim do método do agregado com `AddDomainEvent(...)`.
 
-## 2. Escolha o efeito
+## 2. Efeito
 
 | Necessidade | Mecanismo |
 |---|---|
-| Algo **no mesmo módulo** que precisa ser consistente **na mesma transação** (raro) | `IDomainEventHandler<T>`: `internal sealed class {Fact}DomainEventHandler` em `Application/{Aggregate}s/{Fact}/` |
-| Algo no mesmo módulo que pode ser **eventual** (outro agregado, e-mail, cálculo) | Notificação + handler que agenda **internal command** |
-| **Outros módulos** precisam saber | Notificação + handler que publica **integration event** (`/new-integration-event`) |
+| Nenhum efeito por enquanto | Só o evento |
+| Outro agregado **do mesmo módulo** precisa mudar junto | `IDomainEventHandler<T>`: `internal sealed class {Fato}DomainEventHandler` em `Application/{Agregado}s/{Fato}/` |
+| Outro módulo, e-mail ou sistema externo | Não existe mecanismo (ADR 0034). Pare e discuta com o usuário: exige reintroduzir o outbox ("Como reintroduzir" no ADR 0034) e um ADR novo |
 
-## 3. Notificação (para os dois últimos casos)
+O handler roda dentro do unit of work do comando, antes do `SaveChanges`: carrega os agregados pelo repositório e chama um método de cada um. Sem `SaveChanges`, sem regra de negócio no handler.
 
-`Application/{Aggregate}s/{Fact}/{Fact}Notification.cs` — modelo `ProductCreated/ProductCreatedNotification.cs`. Uma por evento.
-
-Handlers (um por responsabilidade), modelo `ProductCreatedNotificationHandler.cs` (publica) e `ProductCreatedEmailNotificationHandler.cs` (agenda):
-
-- publicar: `eventsBus.Publish(new XIntegrationEvent(notification.Id, domainEvent.OccurredOn, ...))`
-- agendar: `commandsScheduler.EnqueueAsync(new XCommand(Guid.NewGuid(), ...))`
-
-## 4. Internal command (se agendou)
-
-`Application/{Aggregate}s/{InternalUseCase}/` — modelo `SendProductCreatedEmail/`. `internal sealed record ...Command(Guid Id, ...) : InternalCommandBase(Id)` com todos os dados necessários + handler normal (pode carregar e alterar um agregado).
-
-## 5. Teste de integração
-
-Execute o comando que gera o evento, `await ProcessBackgroundWorkAsync();`, verifique o efeito (`EventsBus.GetLastPublished<T>()`, estado via query, mock). Modelo: `CreateProduct_AfterBackgroundProcessing_PublishesIntegrationEventAndSendsEmail`.
-
-## 6. Verificar
+## 3. Verificar
 
 `/verify`.

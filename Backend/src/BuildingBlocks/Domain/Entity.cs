@@ -1,7 +1,5 @@
 namespace Service.Kanban.Study.BuildingBlocks.Domain;
 
-/// Base for every entity (aggregate roots included). Holds the domain events raised by the entity
-/// and the CheckRule guard used to protect invariants (ADR 0013).
 public abstract class Entity
 {
     private List<IDomainEvent>? _domainEvents;

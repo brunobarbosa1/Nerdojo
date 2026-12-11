@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Domain\Service.Kanban.Study.Modules.Quadro.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Application\Service.Kanban.Study.BuildingBlocks.Application.csproj" />
+  </ItemGroup>
+
+</Project>

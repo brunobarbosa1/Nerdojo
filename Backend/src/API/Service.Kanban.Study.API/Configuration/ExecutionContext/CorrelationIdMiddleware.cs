@@ -1,6 +1,5 @@
 namespace Service.Kanban.Study.API.Configuration.ExecutionContext;
 
-/// Reads X-Correlation-ID (or creates one), keeps it for the request and returns it in the response.
 internal sealed class CorrelationIdMiddleware(RequestDelegate next)
 {
     public const string HeaderName = "X-Correlation-ID";

@@ -2,7 +2,6 @@ using System.Reflection;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Database;
 
-/// Loads the scripts embedded with LogicalName "migrations/{file}.sql" (see the module Infrastructure .csproj).
 public static class MigrationScriptsLoader
 {
     public const string ResourcePrefix = "migrations/";

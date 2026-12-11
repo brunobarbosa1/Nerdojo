@@ -48,8 +48,6 @@ public static class ArchitectureAssertions
         type.GetInterfaces().Any(@interface =>
             @interface.IsGenericType && @interface.GetGenericTypeDefinition() == openGenericInterface);
 
-    /// Immutable = every instance field is readonly and every property setter is absent or init-only,
-    /// across the whole inheritance chain.
     public static bool IsImmutable(Type type)
     {
         for (var current = type; current is not null && current != typeof(object); current = current.BaseType)

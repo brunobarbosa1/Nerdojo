@@ -4,7 +4,7 @@ Origem: ADR 16 do repositório original. **Modernizada**: Autofac substituído p
 
 ## Status
 
-Aceito
+Aceito (ajustado por ADR 0034)
 
 ## Contexto
 
@@ -22,3 +22,7 @@ Um container único acopla o host a todas as dependências de todos os módulos.
 - Autonomia de módulo; adicionar dependência a um módulo não afeta os outros.
 - Classes registradas precisam de construtor público (a classe pode ser `internal`).
 - O host registra apenas a fachada `I{Module}Module`.
+
+## Ajustes posteriores
+
+- [ADR 0034](0034-no-asynchronous-messaging.md): o registro por convenção não inclui mais notificações nem integration event handlers.
