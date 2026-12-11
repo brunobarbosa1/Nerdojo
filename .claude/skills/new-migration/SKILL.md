@@ -17,7 +17,7 @@ Caminhos relativos a `Backend/`. Leia antes: ADR 0018, 0025, 0033, `docs/convent
    - FKs só dentro do mesmo schema;
    - índice único para cada unicidade de negócio; índices para FKs e filtros de consulta;
    - mudou coluna usada por consulta → `CREATE OR REPLACE VIEW {modulo}.v_...` no mesmo script (ou `DROP VIEW` + `CREATE VIEW` se mudar colunas da view);
-   - módulo por tenant (`{Modulo}Startup.IsTenantScoped`, ADR 0033): toda tabela de agregado ou de entidade filha não owned tem `tenant_id uuid NOT NULL` + índice; índices únicos começam por `tenant_id`; toda view termina com `WHERE tenant_id = current_setting('app.tenant_id')::uuid`. Não mapeie `tenant_id` no `EntityTypeConfiguration`: o `ModuleDbContext` faz isso;
+   - módulo por tenant (`{Modulo}Startup.IsTenantScoped`, ADR 0033): toda tabela tem `tenant_id uuid NOT NULL` + índice, sem exceção (coleções de ids em coluna `uuid[]`, sem tabela owned); índices únicos começam por `tenant_id`; toda view termina com `WHERE tenant_id = current_setting('app.tenant_id')::uuid`. Não mapeie `tenant_id` no `EntityTypeConfiguration`: o `ModuleDbContext` faz isso;
    - coluna nova `NOT NULL` em tabela existente: adicione com `DEFAULT` ou em 3 passos (add null → update → set not null).
 4. Atualize o `EntityTypeConfiguration` correspondente.
 5. Aplique localmente: `dotnet run --project src/API/Service.Kanban.Study.API -- migrate` (com o `docker compose up -d` da raiz). Os testes de segurança aplicam todos os scripts num banco novo.

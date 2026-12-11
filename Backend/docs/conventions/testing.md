@@ -27,7 +27,7 @@ Veja o ADR 0035. O projeto só tem **testes de segurança** e **testes de arquit
   - referência a um agregado de outra conta (tag num cartão, vizinho ao mover) lança `NotFoundException`;
   - unicidade vale por conta;
   - chamada sem tenant lança `TenantNotResolvedException`;
-  - toda view filtra por tenant: `TenantIsolationAssertions.AssertEveryViewFiltersByTenantAsync`.
+  - toda view filtra por tenant, toda tabela tem `tenant_id` e todo índice único começa por `tenant_id`: `TenantIsolationAssertions` (`AssertEveryViewFiltersByTenantAsync`, `AssertEveryTableHasTenantIdAsync`, `AssertEveryUniqueIndexStartsWithTenantIdAsync`). No Quadro, estão em `Seguranca/IsolamentoPorTenantTests`.
 
 ### API
 

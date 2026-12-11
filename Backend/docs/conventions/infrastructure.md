@@ -38,7 +38,7 @@ Dentro de `...Infrastructure` existe o namespace `...Infrastructure.Domain`; por
 - Tabela no plural, snake_case; colunas snake_case; o schema vem do `ModuleDbContext`.
 - Campos privados mapeados por nome: `builder.Property<string>("_nome").HasColumnName("nome");`
 - Value objects: `OwnsOne<Cor>("_cor", ...)`. Com uma propriedade só, a coluna leva o nome do campo (`cor`); com várias, `{campo}_{propriedade}`.
-- Entidades filhas: `OwnsMany<Filha>("_filhas", ...)` com tabela própria, FK `{agregado}_id`, chave `"Id"` mapeada por nome, `ValueGeneratedNever()`.
+- Entidades filhas com tabela própria (`OwnsMany`) não são usadas em módulo tenant-scoped (ADR 0033, ajuste de 2026-12-11). Em módulo global: `OwnsMany<Filha>("_filhas", ...)`, FK `{agregado}_id`, chave `"Id"` mapeada por nome, `ValueGeneratedNever()`.
 - Ids tipados: nada a configurar (conversão automática); sempre `ValueGeneratedNever()` na chave.
 - Nada de lazy loading, navegação entre agregados ou `Include` de outro agregado.
 
@@ -71,11 +71,12 @@ internal sealed class TagRepository(QuadroContext context) : ITagRepository
 Vale para módulos com `{Modulo}Startup.IsTenantScoped = true` (hoje, o Quadro).
 
 - **Domínio e aplicação não mencionam o tenant.** Não existe `TenantId` em agregado, comando, query nem DTO de entrada. O EF Core grava e filtra a coluna sozinho. Se um handler precisar do valor (raro), injete `ITenantContext`.
-- **Toda tabela de agregado e de entidade filha não owned** tem `tenant_id uuid NOT NULL` e um índice em `tenant_id`.
-- **Toda view `v_*`** termina com `WHERE tenant_id = current_setting('app.tenant_id')::uuid`. Se a view ler uma tabela owned sem `tenant_id`, faça join com a tabela do dono e filtre por ela.
+- **Toda tabela** do schema tem `tenant_id uuid NOT NULL` e um índice em `tenant_id`, inclusive as que seriam de entidades owned. Coleções pequenas de ids vão numa coluna `uuid[]` da tabela do dono, sem `OwnsMany` com tabela própria. O `ModuleDbContext` só mapeia `tenant_id` em entidades não owned.
+- **Toda view `v_*`** termina com `WHERE tenant_id = current_setting('app.tenant_id')::uuid`.
 - **Índices únicos de negócio** começam por `tenant_id`, como em `ux_tags_tenant_id_nome (tenant_id, lower(nome))`.
 - **Query Dapper só lê views**, nunca tabelas. É o que garante o filtro na leitura.
 - **Não use `IgnoreQueryFilters()`**, a não ser em código de plataforma revisado e com ADR.
+- ✅ `Seguranca/IsolamentoPorTenantTests` falha se uma tabela não tiver `tenant_id`, se um índice único não começar por `tenant_id` ou se uma view não filtrar por tenant.
 
 Exemplo de tabela e view:
 

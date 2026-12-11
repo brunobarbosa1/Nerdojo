@@ -33,3 +33,4 @@ Produtos SaaS atendem várias contas de cliente (tenants) na mesma instalação.
 ## Ajustes posteriores
 
 - [ADR 0034](0034-no-asynchronous-messaging.md): não há mais processamento em background nem barramento. O tenant é definido só no middleware da API e nos testes. O módulo Quadro é tenant-scoped e o Contas é global; o template `mmddd-module` não é mais usado.
+- Decisão de 2026-12-11 (fase B1): **toda tabela de módulo tenant-scoped tem `tenant_id uuid NOT NULL`, sem exceção para tabelas owned.** Isso substitui a dispensa da seção Consequências. Coleções pequenas de ids (como os `TagIds` do cartão) ficam numa coluna `uuid[]` da tabela do dono, sem tabela owned. Os testes `Tabelas_DoSchemaQuadro_TemTenantId` e `IndicesUnicos_DoSchemaQuadro_ComecamPorTenantId` (`TenantIsolationAssertions`) garantem a regra.
