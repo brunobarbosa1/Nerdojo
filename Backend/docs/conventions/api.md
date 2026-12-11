@@ -1,48 +1,48 @@
 # Convenções: API
 
-Referência viva: `src/API/Service.Kanban.Study.API/Modules/Catalog`.
+Referência viva: `src/API/Service.Kanban.Study.API/Modules/{Contas,Quadro}` (criados na B1 e na B2). Rotas e nomes em português (ADR 0035), sem comentários no código.
 
 ## Estrutura
 
 ```
-API/Modules/{Module}/
-  {Module}Permissions.cs                 constantes "{Module}.{Action}"
-  {Aggregate}s/                          ex.: Products/
-    {Aggregate}sController.cs            ex.: ProductsController
-    {UseCase}Request.cs                  um arquivo por request (public sealed record)
+API/Modules/{Modulo}/
+  {Modulo}Permissions.cs                 constantes "{Modulo}.{Acao}", ex.: "Quadro.Gerenciar"
+  {Agregado}s/                           ex.: Tags/
+    {Recurso}Controller.cs               ex.: TagsController, CartoesController
+    {CasoDeUso}Request.cs                um arquivo por request (public sealed record)
 ```
 
 ## Controller
 
 ```csharp
 [ApiController]
-[Route("api/catalog/products")]
-public sealed class ProductsController(ICatalogModule catalogModule) : ControllerBase
+[Route("api/tags")]
+public sealed class TagsController(IQuadroModule quadroModule) : ControllerBase
 {
     [HttpPost]
-    [HasPermission(CatalogPermissions.CreateProduct)]
+    [HasPermission(QuadroPermissions.Gerenciar)]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
-    public async Task<IActionResult> CreateProduct(CreateProductRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> CriarTag(CriarTagRequest request, CancellationToken cancellationToken)
     {
-        var productId = await catalogModule.ExecuteCommandAsync(
-            new CreateProductCommand(request.Sku, request.Name, request.PriceAmount, request.PriceCurrency),
+        var tagId = await quadroModule.ExecuteCommandAsync(
+            new CriarTagCommand(request.Nome, request.Cor),
             cancellationToken);
 
-        return CreatedAtAction(nameof(GetProductDetails), new { productId }, productId);
+        return Created($"api/tags/{tagId}", tagId);
     }
 }
 ```
 
 Regras:
 
-- Um controller por agregado/recurso; `public sealed class ...Controller : ControllerBase` com `[ApiController]`.
-- Construtor primário recebendo **só** a fachada `I{Module}Module`.
-- Rota na classe: `api/{module}/{recurso-no-plural}` em kebab-case. Ids na rota com constraint: `{productId:guid}`.
-- Verbos: `POST` cria (`CreatedAtAction` + id), `PUT {id}/algo` altera um aspecto (`NoContent`), `POST {id}/{ação}` para ações de negócio que não são CRUD (`discontinue`), `GET` lê (`ActionResult<T>`; `NotFound()` quando a query devolve null).
-- **Toda** action: `[HasPermission({Module}Permissions.X)]` ou `[AllowAnonymous]`. O host não sobe sem isso.
+- Um controller por recurso; `public sealed class ...Controller : ControllerBase` com `[ApiController]`.
+- Construtor primário recebendo **só** a fachada `I{Modulo}Module`.
+- Rotas em português, como na tabela da seção 4 do plano: `api/contas/...`, `api/quadro`, `api/cartoes`, `api/tags`. Ids na rota com constraint: `{id:guid}`.
+- Verbos: `POST` cria (`201` com o id), `PUT {id}` altera (`204`), `POST {id}/{acao}` para ações de negócio que não são CRUD (`mover`), `DELETE {id}` exclui (`204`), `GET` lê (`ActionResult<T>`; `NotFound()` quando a query devolve null).
+- **Toda** action: `[HasPermission({Modulo}Permissions.X)]` ou `[AllowAnonymous]`. O host não sobe sem isso (`EndpointsPermissionGuard`). Anônimo só em cadastro, login, health e OpenAPI de Development.
 - Documente respostas com `[ProducesResponseType<T>(...)]`.
 - `CancellationToken cancellationToken` como último parâmetro, repassado à fachada.
-- Requests: `public sealed record {UseCase}Request(...)` sem os ids que vêm da rota.
-- Action não contém `if` de negócio, não acessa banco, não referencia Domain nem Infrastructure de módulo (✅ teste de arquitetura).
-- Erros: deixe as exceções subirem; `ApplicationExceptionHandler` mapeia 400/404/409 em Problem Details.
-- Registro do módulo no host: `API/Configuration/Modules/ModulesConfiguration.cs` (único arquivo que conhece Infrastructure dos módulos). Controllers não precisam de registro.
+- Requests: `public sealed record {CasoDeUso}Request(...)` sem os ids que vêm da rota e **sem `tenantId`**: o tenant vem só da claim `tenant_id` (ADR 0033).
+- A action não contém `if` de negócio, não acessa banco e não referencia Domain nem Infrastructure de módulo (✅ teste de arquitetura).
+- Erros: deixe as exceções subirem. `ApplicationExceptionHandler` mapeia validação → 400, `TenantNotResolvedException` → 403, `NotFoundException` → 404 e regra de negócio → 409, em Problem Details.
+- Registro do módulo no host: `API/Configuration/Modules/ModulesConfiguration.cs`, o único arquivo que conhece a Infrastructure dos módulos. Controllers não precisam de registro.

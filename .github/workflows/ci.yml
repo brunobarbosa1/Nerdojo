@@ -26,10 +26,10 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build --no-restore -c Release
 
-      - name: Unit and architecture tests
-        run: dotnet test --no-build -c Release --filter "FullyQualifiedName~UnitTests|FullyQualifiedName~ArchTests"
+      - name: Architecture tests
+        run: dotnet test --no-build -c Release --filter "FullyQualifiedName~ArchTests"
 
-      - name: Integration tests (Testcontainers / Docker)
+      - name: Security tests (Testcontainers / Docker)
         run: dotnet test --no-build -c Release --filter "FullyQualifiedName~IntegrationTests"
 
   # frontend: job adicionado na fase F1 (lint, test, build em Frontend/)

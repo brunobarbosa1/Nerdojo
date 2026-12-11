@@ -1,35 +1,34 @@
 # Convenções: testes
 
-Veja ADR 0027. Referências vivas: `src/Modules/Catalog/Tests/*`.
-
-## Unitários (domínio)
-
-- Classe `{Aggregate}Tests : DomainTestBase`, `[TestFixture]`, `sealed`.
-- Nome `{Método}_{Cenário}_{Resultado}`; comentários `// Arrange`, `// Act`, `// Assert`.
-- Monte agregados com um SUT factory (`SeedWork/{Aggregate}Factory.cs`) usando **só** métodos públicos do domínio. Use `CreateWithoutDomainEvents` para isolar o evento do ato testado.
-- Asserções: `AssertPublishedDomainEvent<T>`, `AssertDomainEventNotPublished<T>`, `AssertBrokenRule<TRule>`.
-- Serviços de domínio: stub com NSubstitute (`Substitute.For<ISkuUniquenessChecker>()`). Evite verificar chamadas (`Received`) em domínio.
-- Tempo: `SystemClock.Set(...)`; a base reseta.
-- Toda regra (`...Rule`) tem pelo menos um teste que a quebra; todo método público tem pelo menos um teste de sucesso.
+Veja o ADR 0035. O projeto só tem **testes de segurança** e **testes de arquitetura**. Não há testes unitários nem testes de integração de funcionalidade, e os módulos não têm projeto `UnitTests`.
 
 ## Arquitetura
 
-- `{Root}.Modules.{Module}.ArchTests` com uma classe vazia herdando `ModuleArchitectureTestsBase`. Não adicione exceções.
+- `{Root}.Modules.{Modulo}.ArchTests`: uma classe vazia herdando `ModuleArchitectureTestsBase`. Não adicione exceções.
+- `src/Tests/ArchTests`: regras entre módulos e da API, e a guarda `SourceFiles_HaveNoComments`.
+- Os nomes dos testes de arquitetura ficam em inglês, como os da base: eles testam regras de arquitetura.
+- Mudar ou remover uma regra exige ADR. Nunca enfraqueça uma regra para o build passar.
 
-## Integração (por módulo)
+## Segurança
 
-- `TestBase` reinicia o módulo e limpa o schema antes de cada teste; processamento em background desligado.
-- Um caso de uso por teste, via fachada (`CatalogModule.ExecuteCommandAsync/ExecuteQueryAsync`).
-- Efeitos assíncronos: `await ProcessBackgroundWorkAsync();` e então verifique `EventsBus.GetLastPublished<T>()` ou o mock de e-mail.
-- Regras: `BusinessRuleAssertions.AssertBrokenRuleAsync<TRule>(() => ...)`.
-- Validação: `Assert.ThrowsAsync<InvalidCommandException>(...)`.
+- Ficam em `Modules/{Modulo}/Tests/IntegrationTests/Seguranca/`. A lista do que cobrir está na seção 4 do plano ("Testes de segurança"), e cada fase acrescenta os da sua parte.
+- Nome em português: `Metodo_Cenario_ResultadoEsperado`, como em `ObterQuadro_DeOutraConta_NaoRetornaCartoes`. Corpo em Arrange / Act / Assert, separados por linha em branco e sem comentários.
+- Rodam contra PostgreSQL real (Testcontainers, precisa de Docker), migrado com os scripts do módulo. Sem mocks.
+- `TestBase` (em `SeedWork/`) limpa o schema e reinicia o módulo antes de cada teste.
+- Asserções com `Assert.That` (NUnit 4).
 
 ### Módulo tenant-scoped (ADR 0033)
 
 - O `TestBase` embrulha a fachada com `TenantScopedFacade`. Cada teste roda como um tenant novo (`TenantId`), e `SwitchToTenant(Guid.NewGuid())` troca de conta no meio do teste.
-- `Tenancy/TenantIsolationTests` é obrigatório. Para cada agregado, cubra: leitura por outro tenant não retorna nada; alteração por outro tenant lança `NotFoundException`; unicidade vale por tenant. Cubra também chamada sem tenant (`TenantNotResolvedException`) e `TenantIsolationAssertions.AssertEveryViewFiltersByTenantAsync`.
+- `QuadroModuleWithoutTenant()` devolve a fachada sem tenant, como chegaria uma requisição anônima.
+- Para cada agregado, cubra:
+  - leitura por outra conta não retorna nada;
+  - alteração ou exclusão por outra conta lança `NotFoundException` (404);
+  - referência a um agregado de outra conta (tag num cartão, vizinho ao mover) lança `NotFoundException`;
+  - unicidade vale por conta;
+  - chamada sem tenant lança `TenantNotResolvedException`;
+  - toda view filtra por tenant: `TenantIsolationAssertions.AssertEveryViewFiltersByTenantAsync`.
 
-## Integração de sistema (2+ módulos)
+### API
 
-- Projeto `src/Tests/SystemIntegrationTests`, todos os módulos inicializados com o `InMemoryEventsBus` real e processamento ligado (intervalo curto).
-- Verifique efeitos com `IProbe` + `Poller.AssertEventuallyAsync(probe, TimeSpan.FromSeconds(10))`.
+Os testes de sessão, cookie, rate limit e headers de proxy sobem a API em memória (`WebApplicationFactory<Program>`) contra o PostgreSQL do Testcontainers. Eles chegam na B1 e na B5.
