@@ -1,23 +1,16 @@
-using System.Text.Json;
 using Service.Kanban.Study.BuildingBlocks.Application.Events;
 using Service.Kanban.Study.BuildingBlocks.Domain;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Outbox;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Processing;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Serialization;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.DomainEventsDispatching;
 
-/// Runs inside the unit of work, before SaveChanges (ADR 0021):
-/// - in-process IDomainEventHandler&lt;T&gt; handlers run in the same transaction;
-/// - events that have a notification type are stored in the outbox, in the same transaction.
+/// Runs inside the unit of work, before SaveChanges (ADR 0021): in-process IDomainEventHandler&lt;T&gt; handlers
+/// run in the same transaction.
 /// Handlers may raise new events; dispatching repeats until no events remain.
 internal sealed class DomainEventsDispatcher(
     IDomainEventsAccessor domainEventsAccessor,
-    IServiceProvider serviceProvider,
-    IOutbox outbox,
-    DomainNotificationsRegistry notificationsRegistry) : IDomainEventsDispatcher
+    IServiceProvider serviceProvider) : IDomainEventsDispatcher
 {
     private const int MaxDispatchRounds = 10;
 
@@ -36,7 +29,6 @@ internal sealed class DomainEventsDispatcher(
             foreach (var domainEvent in domainEvents)
             {
                 await PublishToDomainEventHandlersAsync(domainEvent, cancellationToken);
-                AddNotificationToOutbox(domainEvent);
             }
         }
 
@@ -52,24 +44,5 @@ internal sealed class DomainEventsDispatcher(
         {
             await HandlerInvoker.InvokeAsync(handlerInterface, handler, domainEvent, cancellationToken);
         }
-    }
-
-    private void AddNotificationToOutbox(IDomainEvent domainEvent)
-    {
-        var notificationType = notificationsRegistry.FindNotificationType(domainEvent.GetType());
-        if (notificationType is null)
-        {
-            return;
-        }
-
-        var notification = Activator.CreateInstance(notificationType, domainEvent, domainEvent.Id)
-            ?? throw new InvalidOperationException($"Could not create {notificationType.Name}.");
-
-        outbox.Add(new OutboxMessage(
-            domainEvent.Id,
-            domainEvent.OccurredOn,
-            notificationsRegistry.GetName(notificationType),
-            JsonSerializer.Serialize(notification, notificationType, JsonSerialization.Options),
-            TenantScope.Current));
     }
 }

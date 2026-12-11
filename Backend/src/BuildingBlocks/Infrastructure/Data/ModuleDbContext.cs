@@ -1,9 +1,7 @@
 using System.Linq.Expressions;
 using Service.Kanban.Study.BuildingBlocks.Application.Tenancy;
 using Service.Kanban.Study.BuildingBlocks.Domain;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.InternalCommands;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Outbox;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +10,6 @@ namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Data;
 /// Base DbContext of every module (write model only, ADR 0010/0018):
 /// - every table lives in the module schema;
 /// - typed ids are converted to uuid automatically;
-/// - outbox and internal command tables are mapped;
 /// - IEntityTypeConfiguration classes of the module's Infrastructure assembly are applied;
 /// - tenant-scoped modules (ADR 0033): every entity that is not owned gets a "TenantId" shadow property
 ///   (column tenant_id), a query filter on the current tenant, and the tenant stamped on insert.
@@ -63,8 +60,6 @@ public abstract class ModuleDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(_module.Schema);
-        modelBuilder.ApplyConfiguration(new OutboxMessageEntityTypeConfiguration());
-        modelBuilder.ApplyConfiguration(new InternalCommandEntityTypeConfiguration());
         modelBuilder.ApplyConfigurationsFromAssembly(GetType().Assembly);
 
         if (_module.IsTenantScoped)
@@ -73,13 +68,10 @@ public abstract class ModuleDbContext : DbContext
         }
     }
 
-    private static bool IsInfrastructureTable(Type clrType) =>
-        clrType == typeof(OutboxMessage) || clrType == typeof(InternalCommand);
-
     private void ApplyTenantScoping(ModelBuilder modelBuilder)
     {
         var tenantEntityTypes = modelBuilder.Model.GetEntityTypes()
-            .Where(entityType => entityType.BaseType is null && !entityType.IsOwned() && !IsInfrastructureTable(entityType.ClrType))
+            .Where(entityType => entityType.BaseType is null && !entityType.IsOwned())
             .ToList();
 
         foreach (var entityType in tenantEntityTypes)

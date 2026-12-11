@@ -1,7 +1,6 @@
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Database;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace Service.Kanban.Study.Modules.Contas.Infrastructure.Configuration;
 
@@ -12,8 +11,6 @@ public static class ContasStartup
     public const string Schema = "contas";
 
     public const bool IsTenantScoped = false;
-
-    private static ModuleBackgroundProcessing? _backgroundProcessing;
 
     public static IReadOnlyList<MigrationScript> MigrationScripts { get; } =
         MigrationScriptsLoader.Load(typeof(ContasStartup).Assembly, Name);
@@ -38,24 +35,10 @@ public static class ContasStartup
         });
 
         ContasCompositionRoot.Set(serviceProvider);
-
-        _backgroundProcessing = ModuleBackgroundProcessing.Start(
-            serviceProvider,
-            context.ProcessingOptions,
-            context.LoggerFactory.CreateLogger($"{Name}.BackgroundProcessing"));
     }
-
-    public static Task RunProcessingCycleAsync(CancellationToken cancellationToken = default) =>
-        ModuleBackgroundProcessing.RunCycleAsync(ContasCompositionRoot.ServiceProvider, cancellationToken);
 
     public static async Task StopAsync()
     {
-        if (_backgroundProcessing is not null)
-        {
-            await _backgroundProcessing.DisposeAsync();
-            _backgroundProcessing = null;
-        }
-
         var serviceProvider = ContasCompositionRoot.Reset();
         if (serviceProvider is not null)
         {

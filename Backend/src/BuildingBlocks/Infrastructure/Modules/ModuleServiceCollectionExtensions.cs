@@ -5,8 +5,6 @@ using Service.Kanban.Study.BuildingBlocks.Application.Queries;
 using Service.Kanban.Study.BuildingBlocks.Application.Tenancy;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Data;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.DomainEventsDispatching;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.InternalCommands;
-using Service.Kanban.Study.BuildingBlocks.Infrastructure.Outbox;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Processing;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Tenancy;
 using FluentValidation;
@@ -33,7 +31,6 @@ public static class ModuleServiceCollectionExtensions
         where TContext : ModuleDbContext
     {
         services.AddSingleton(module);
-        services.AddSingleton(context.ProcessingOptions);
         services.AddSingleton(context.ExecutionContextAccessor);
         services.AddSingleton<ITenantContext, AmbientTenantContext>();
         services.AddSingleton(context.LoggerFactory);
@@ -48,13 +45,9 @@ public static class ModuleServiceCollectionExtensions
 
         services.AddScoped<IDomainEventsAccessor, DomainEventsAccessor>();
         services.AddScoped<IDomainEventsDispatcher, DomainEventsDispatcher>();
-        services.AddScoped<IOutbox, OutboxAccessor>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<ICommandsScheduler, CommandsScheduler>();
         services.AddScoped<CommandProcessingPipeline>();
         services.AddSingleton(new DomainNotificationsRegistry(module.ApplicationAssembly));
-        services.AddScoped<OutboxProcessor>();
-        services.AddScoped<InternalCommandsProcessor>();
 
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(ICommandHandler<>));
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(ICommandHandler<,>));

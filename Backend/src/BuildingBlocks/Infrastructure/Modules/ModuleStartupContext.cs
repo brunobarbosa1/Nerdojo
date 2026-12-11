@@ -8,5 +8,4 @@ namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 public sealed record ModuleStartupContext(
     string ConnectionString,
     IExecutionContextAccessor ExecutionContextAccessor,
-    ILoggerFactory LoggerFactory,
-    ModuleProcessingOptions ProcessingOptions);
+    ILoggerFactory LoggerFactory);

@@ -26,8 +26,7 @@ public abstract class TestBase
         QuadroStartup.Initialize(new ModuleStartupContext(
             QuadroDatabase.Database.ConnectionString,
             ExecutionContext,
-            NullLoggerFactory.Instance,
-            ModuleProcessingOptions.Disabled));
+            NullLoggerFactory.Instance));
 
         TenantId = Guid.NewGuid();
         QuadroModule = TenantScopedFacade.Create<IQuadroModule>(new QuadroModuleFacade(), () => TenantId);

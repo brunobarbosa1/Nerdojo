@@ -24,8 +24,7 @@ public abstract class TestBase
         ContasStartup.Initialize(new ModuleStartupContext(
             ContasDatabase.Database.ConnectionString,
             ExecutionContext,
-            NullLoggerFactory.Instance,
-            ModuleProcessingOptions.Disabled));
+            NullLoggerFactory.Instance));
 
         ContasModule = new ContasModuleFacade();
     }

@@ -20,8 +20,7 @@ internal sealed class ModulesHostedService(
         ModulesConfiguration.InitializeModules(new ModuleStartupContext(
             ModulesConfiguration.GetConnectionString(configuration),
             executionContextAccessor,
-            loggerFactory,
-            ModuleProcessingOptions.Default));
+            loggerFactory));
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => ModulesConfiguration.StopModulesAsync();

@@ -216,12 +216,6 @@ public abstract class ModuleArchitectureTestsBase
             "Commands are immutable sealed records named {Action}Command.");
 
     [Test]
-    public void InternalCommands_AreNotPublic() =>
-        AssertNoFailingTypes(
-            CommandTypes.Where(type => type.IsSubclassOf(typeof(InternalCommandBase)) && IsPublic(type)),
-            "Internal commands are internal: only the module itself schedules them.");
-
-    [Test]
     public void Queries_AreSealedImmutableAndNamedQuery() =>
         AssertNoFailingTypes(
             QueryTypes.Where(type => !type.IsSealed || !IsImmutable(type) || !type.Name.EndsWith("Query", StringComparison.Ordinal)),
