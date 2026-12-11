@@ -1,0 +1,60 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Service.Kanban.Study.API.Configuration.Authentication;
+
+internal static class CookieJwtAuthentication
+{
+    public static IServiceCollection AddCookieJwtAuthentication(this IServiceCollection services)
+    {
+        services.AddOptions<AccessTokenOptions>()
+            .BindConfiguration(AccessTokenOptions.SectionName)
+            .Validate(
+                options => options.IsValid,
+                $"{AccessTokenOptions.SectionName} needs Issuer, Audience and a SigningKey of at least {AccessTokenOptions.MinimumSigningKeyBytes} bytes.")
+            .ValidateOnStart();
+
+        services.AddSingleton(serviceProvider => new AccessTokenSession(
+            serviceProvider.GetRequiredService<IOptions<AccessTokenOptions>>(),
+            serviceProvider.GetRequiredService<IWebHostEnvironment>()));
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<AccessTokenOptions>>((jwtBearer, accessToken) =>
+            {
+                jwtBearer.MapInboundClaims = false;
+                jwtBearer.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidIssuer = accessToken.Value.Issuer,
+                    ValidAudience = accessToken.Value.Audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(accessToken.Value.SigningKeyBytes),
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidateLifetime = true,
+                    RequireExpirationTime = true,
+                    RequireSignedTokens = true,
+                    ClockSkew = TimeSpan.Zero,
+                    NameClaimType = JwtRegisteredClaimNames.Sub,
+                };
+                jwtBearer.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        context.Token = context.Request.Cookies[AccessTokenSession.CookieName];
+                        if (string.IsNullOrEmpty(context.Token))
+                        {
+                            context.NoResult();
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
+            });
+
+        return services;
+    }
+}

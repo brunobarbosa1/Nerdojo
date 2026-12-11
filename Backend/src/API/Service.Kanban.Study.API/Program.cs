@@ -1,7 +1,9 @@
+using Service.Kanban.Study.API.Configuration.Authentication;
 using Service.Kanban.Study.API.Configuration.Authorization;
 using Service.Kanban.Study.API.Configuration.Errors;
 using Service.Kanban.Study.API.Configuration.ExecutionContext;
 using Service.Kanban.Study.API.Configuration.Modules;
+using Service.Kanban.Study.API.Configuration.RateLimiting;
 using Service.Kanban.Study.API.Configuration.Tenancy;
 using Service.Kanban.Study.BuildingBlocks.Application;
 using Serilog;
@@ -22,7 +24,9 @@ builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>();
 
+builder.Services.AddCookieJwtAuthentication();
 builder.Services.AddPermissionBasedAuthorization();
+builder.Services.AddRateLimitPolicies();
 builder.Services.AddModules();
 
 var app = builder.Build();
@@ -35,6 +39,7 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
 
 app.UseExceptionHandler();
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();

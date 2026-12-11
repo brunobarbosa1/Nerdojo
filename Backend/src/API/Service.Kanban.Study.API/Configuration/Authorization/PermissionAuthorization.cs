@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Service.Kanban.Study.API.Configuration.Authorization;
@@ -11,7 +10,6 @@ internal static class PermissionAuthorization
 
     public static IServiceCollection AddPermissionBasedAuthorization(this IServiceCollection services)
     {
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddAuthorization();
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
 
