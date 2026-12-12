@@ -1,7 +1,10 @@
 import { NerdojoLogo } from '@/components/marca/NerdojoLogo';
+import { useTitulo } from '@/hooks/useTitulo';
 import { PainelDoAcesso } from './PainelDoAcesso';
 
-export function LayoutDeAcesso({ children }: { children: React.ReactNode }) {
+export function LayoutDeAcesso({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  useTitulo(titulo);
+
   return (
     <div className="flex min-h-dvh">
       <main className="flex min-w-0 flex-[1_1_520px] flex-col px-5 py-6 sm:px-12 sm:py-8">

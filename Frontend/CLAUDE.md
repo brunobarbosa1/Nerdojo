@@ -24,9 +24,10 @@ Não invente tela, texto, cor ou comportamento.
 - Nada da conta nem do quadro em `localStorage` ou `sessionStorage`. Só preferências do aparelho, como o tema.
 - HTML bruto (`dangerouslySetInnerHTML`, `innerHTML`) é proibido pelo lint: título, descrição e nome de tag são texto de pessoas.
 - `conta` e `token` dos links de e-mail são lidos do `#`, ficam só em memória e saem da barra de endereço ao abrir (`lib/linkDoEmail.ts`). Abrir o link não chama a API.
+- `?voltar=` só aceita `/` e `/cartoes/<id>`, com a query (`lib/rotas.ts`); qualquer outro valor leva para `/`. Nenhum outro destino de navegação vem da URL.
 - Mensagens de acesso são genéricas: a interface nunca diz se um e-mail tem conta.
 - Ao sair, perder a sessão ou mudar de conta, a página recarrega (`api/sessao.ts`). A partir daí nenhuma chamada sai da página antiga (`abandonarPagina`). Isso derruba cache, fila de alterações, esperas e respostas em voo da conta anterior. As outras abas são avisadas por `BroadcastChannel`, sem dado da conta na mensagem.
-- Tudo que começa com `VITE_` é público.
+- Tudo que começa com `VITE_` é público. `APP_URL_PUBLICA` também entra no HTML no build (Open Graph), então mudar o endereço exige gerar a imagem do `web` de novo.
 
 ## Pastas
 
@@ -48,6 +49,7 @@ public/tema.js       aplica o tema antes da primeira pintura
 - Toda alteração do quadro é uma `Alteracao` enviada por `useAlterar` (`api/alteracoes.ts`): o que enviar, como aplicar na tela e o aviso da falha. A tela é o cache mais as alterações pendentes, em ordem, então uma falha se desfaz sozinha. `aplicar` precisa poder rodar duas vezes sem mudar o resultado.
 - Elas vão uma por vez. `429` espera o `Retry-After` e tenta mais uma vez; sem internet, a fila espera a conexão voltar.
 - Item criado ganha um id provisório, estável na tela; a troca pelo id real só acontece ao montar a chamada ou a URL (`api/identidades.ts`).
+- O cartão aberto vem da URL (`/cartoes/:id`, `hooks/useCartaoAberto.ts`), nunca de um estado à parte.
 - Ao mover, a API recebe a coluna e os vizinhos do cartão, nunca a posição: quem calcula é o backend.
 
 ## Comandos

@@ -3,7 +3,7 @@ import { LayoutDeAcesso } from '@/components/conta/LayoutDeAcesso';
 
 export function CriarConta() {
   return (
-    <LayoutDeAcesso>
+    <LayoutDeAcesso titulo="Criar conta">
       <FormularioDeCadastro />
     </LayoutDeAcesso>
   );

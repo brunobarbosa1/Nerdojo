@@ -78,6 +78,8 @@ fi
 
 conferir "página inicial" 200 "$(status "$site/")"
 conferir "rota do front" 200 "$(status "$site/entrar")"
+conferir "prévia do link com URL absoluta" 1 "$(pedir "$site/" | grep -c 'property="og:image" content="https://ensaio.invalid/og.png"')"
+conferir "imagem da prévia" "200 image/png" "$(pedir --output /dev/null --write-out '%{http_code} %{content_type}' "$site/og.png")"
 conferir "arquivo que não existe mais" 404 "$(status "$site/assets/antigo.js")"
 conferir "API sem sessão" 401 "$(status "$site/api/v1/quadro")"
 conferir "corpo acima de 64 KB" 413 "$(head -c 70000 /dev/zero | status --data-binary @- "$site/api/v1/contas/login")"

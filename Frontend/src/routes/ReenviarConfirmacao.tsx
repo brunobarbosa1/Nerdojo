@@ -14,7 +14,7 @@ export function ReenviarConfirmacao() {
   );
 
   return (
-    <LayoutDeAcesso>
+    <LayoutDeAcesso titulo="Reenviar link">
       {enviadoPara ? (
         <AvisoDeEmailEnviado
           titulo={<TituloConfirmeSeuEmail />}

@@ -10,7 +10,7 @@ import {
   type DragStartEvent,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { moverCartao } from '@/api/cartoes';
 import type { Cartao, CartoesPorColuna } from '@/api/quadro';
 import { rotuloDaColuna } from '@/lib/colunas';
@@ -33,11 +33,13 @@ export interface Arrasto {
   origem: Lugar;
   destino: Lugar;
   porTeclado: boolean;
+  porToque: boolean;
 }
 
 const TECLAS = { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter', 'Tab'] };
 const SETAS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const INSTRUCOES = 'Para mover o cartão, aperte Espaço, use as setas e aperte Espaço de novo. Esc cancela.';
+const SEM_ATUALIZAR_PUXANDO = 'overscroll-y-contain';
 const DESVIO_DO_TECLADO = { x: 8, y: 6 };
 
 const menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -53,6 +55,15 @@ export function AreaDeArrasto({ visiveis, somenteNaColuna, children }: AreaDeArr
   const [arrasto, setArrasto] = useState<Arrasto | null>(null);
   const emCurso = useRef<Arrasto | null>(null);
   const anunciado = useRef<Lugar | null>(null);
+
+  const porToque = arrasto?.porToque ?? false;
+
+  useEffect(() => {
+    document.documentElement.classList.toggle(SEM_ATUALIZAR_PUXANDO, porToque);
+    return () => {
+      document.documentElement.classList.remove(SEM_ATUALIZAR_PUXANDO);
+    };
+  }, [porToque]);
 
   const atualizar = (novo: Arrasto) => {
     emCurso.current = novo;
@@ -93,6 +104,7 @@ export function AreaDeArrasto({ visiveis, somenteNaColuna, children }: AreaDeArr
       origem,
       destino: origem,
       porTeclado: activatorEvent instanceof KeyboardEvent,
+      porToque: 'touches' in activatorEvent,
     });
   };
 
@@ -168,7 +180,7 @@ export function AreaDeArrasto({ visiveis, somenteNaColuna, children }: AreaDeArr
     <DndContext
       sensors={sensors}
       collisionDetection={collisionDetection}
-      autoScroll={{ threshold: { x: 0, y: 0.15 } }}
+      autoScroll={{ threshold: { x: 0, y: somenteNaColuna ? 0.3 : 0.25 } }}
       accessibility={{ announcements, screenReaderInstructions: { draggable: INSTRUCOES } }}
       onDragStart={aoPegar}
       onDragMove={({ collisions }) => {

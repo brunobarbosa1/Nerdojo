@@ -12,6 +12,7 @@ import { Entrar } from '@/routes/Entrar';
 import { EsqueciASenha } from '@/routes/EsqueciASenha';
 import { FalhaInesperada } from '@/routes/FalhaInesperada';
 import { RotaDeVisitante, RotaProtegida } from '@/routes/guardas';
+import { ROTA_DO_CARTAO } from '@/lib/rotas';
 import { RedefinirSenha } from '@/routes/RedefinirSenha';
 import { ReenviarConfirmacao } from '@/routes/ReenviarConfirmacao';
 
@@ -24,7 +25,6 @@ const rotas = createBrowserRouter([
     errorElement: <FalhaInesperada />,
     children: [
       {
-        path: '/',
         element: (
           <RotaProtegida>
             {(conta) => (
@@ -34,6 +34,7 @@ const rotas = createBrowserRouter([
             )}
           </RotaProtegida>
         ),
+        children: ['/', ROTA_DO_CARTAO].map((path) => ({ path, element: null })),
       },
       {
         element: <RotaDeVisitante />,

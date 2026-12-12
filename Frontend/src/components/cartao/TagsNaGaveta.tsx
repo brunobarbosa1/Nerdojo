@@ -1,20 +1,14 @@
 import { Plus, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { Tag } from '@/api/quadro';
 import { TagChip } from '@/components/TagChip';
 import { Command, CommandInput, CommandList } from '@/components/ui/command';
 import { Dialog, DialogCloseButton, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { SugestoesDeTag } from './SugestoesDeTag';
 import { TAMANHO_MAXIMO_DO_NOME_DA_TAG, MAXIMO_DE_TAGS_NO_CARTAO } from '@/lib/limites';
-import { useSeletorDeTags } from './useSeletorDeTags';
+import { ListaDeTags } from './ListaDeTags';
+import { useSeletorDeTags, type EscolhaDeTags } from './useSeletorDeTags';
 
-interface TagsNaGavetaProps {
-  aplicadas: Tag[];
-  aoMudar: (tagIds: string[]) => void;
-}
-
-function BuscaDeTags({ campo, aplicadas, aoMudar }: TagsNaGavetaProps & { campo: React.Ref<HTMLInputElement> }) {
-  const { texto, setTexto, sugestoes } = useSeletorDeTags(aplicadas, aoMudar);
+function BuscaDeTags({ campo, ...escolha }: EscolhaDeTags & { campo: React.Ref<HTMLInputElement> }) {
+  const { texto, setTexto, lista } = useSeletorDeTags(escolha);
 
   return (
     <Command shouldFilter={false} label="Adicionar tag" className="min-h-0 flex-1">
@@ -27,14 +21,15 @@ function BuscaDeTags({ campo, aplicadas, aoMudar }: TagsNaGavetaProps & { campo:
         className="h-14 border-t [&_input]:text-base"
         onValueChange={setTexto}
       />
-      <CommandList label="Tags" className="min-h-0 flex-1">
-        <SugestoesDeTag {...sugestoes} />
+      <CommandList label="Tags da conta" aria-multiselectable className="min-h-0 flex-1">
+        <ListaDeTags {...lista} />
       </CommandList>
     </Command>
   );
 }
 
-export function TagsNaGaveta({ aplicadas, aoMudar }: TagsNaGavetaProps) {
+export function TagsNaGaveta(escolha: EscolhaDeTags) {
+  const { aplicadas, aoMudar } = escolha;
   const [adicionando, setAdicionando] = useState(false);
   const campoDeBusca = useRef<HTMLInputElement>(null);
 
@@ -81,14 +76,7 @@ export function TagsNaGaveta({ aplicadas, aoMudar }: TagsNaGavetaProps) {
             <DialogTitle className="text-base font-medium tracking-normal">Adicionar tag</DialogTitle>
             <DialogCloseButton className="size-11" />
           </div>
-          <BuscaDeTags
-            campo={campoDeBusca}
-            aplicadas={aplicadas}
-            aoMudar={(tagIds) => {
-              aoMudar(tagIds);
-              setAdicionando(false);
-            }}
-          />
+          <BuscaDeTags campo={campoDeBusca} {...escolha} />
         </DialogContent>
       </Dialog>
     </div>

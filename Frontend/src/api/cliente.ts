@@ -37,6 +37,11 @@ const pagina = { abandonada: false };
 
 export function abandonarPagina(destino: string) {
   pagina.abandonada = true;
+  window.addEventListener('pageshow', ({ persisted }) => {
+    if (persisted) {
+      window.location.reload();
+    }
+  });
   window.location.replace(destino);
 }
 

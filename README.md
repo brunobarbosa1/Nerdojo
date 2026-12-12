@@ -110,7 +110,7 @@ Precisa de um servidor Linux com Docker, as portas 80 e 443 abertas, um domínio
 | `COMPOSE_FILE` | `docker-compose.yml` (tire o `#`) |
 | `POSTGRES_PASSWORD`, `POSTGRES_API_PASSWORD` | `openssl rand -hex 32`, uma para cada |
 | `JWT_SIGNING_KEY` | `openssl rand -base64 48` |
-| `APP_URL_PUBLICA` | `https://` e o seu domínio |
+| `APP_URL_PUBLICA` | `https://` e o seu domínio. Se mudar, refaça o build (`--build`): o endereço entra na prévia de links do site |
 | `EMAIL_*` | os dados do provedor, com `EMAIL_SEGURANCA=Tls` ou `StartTls` |
 
 **2. Emita o certificado**, com a porta 80 livre:

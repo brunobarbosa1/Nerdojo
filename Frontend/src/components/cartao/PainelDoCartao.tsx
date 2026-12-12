@@ -1,67 +1,125 @@
-import { X } from 'lucide-react';
-import { Dialog as DialogPrimitive } from 'radix-ui';
+import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { excluirCartao, moverCartao } from '@/api/cartoes';
 import type { Cartao } from '@/api/quadro';
+import { criarTag } from '@/api/tags';
 import { Kbd } from '@/components/Kbd';
-import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
-import { rotuloDaColuna } from '@/lib/colunas';
+import { useQuadro } from '@/components/quadro/contexto';
 import { focarCartao } from '@/components/quadro/idsDosCampos';
-import { CorpoDoCartao } from './CorpoDoCartao';
+import { rotuloDaColuna } from '@/lib/colunas';
+import { emDiaEMes } from '@/lib/datas';
+import { CampoDaColuna, CampoDaDescricao, CampoDeTags, CampoDoTitulo, contagem } from './CamposDoCartao';
+import { ExcluirCartao } from './ExcluirCartao';
+import { CabecalhoDoPainel, MioloDoPainel, MolduraDoPainel, RodapeDoPainel } from './MolduraDoPainel';
+import { useRascunhoDoCartao } from './useRascunhoDoCartao';
 
-export interface PainelProps {
+interface PainelDoCartaoProps {
   cartao: Cartao;
   aberto: boolean;
   aoFechar: () => void;
 }
 
-const listaDeTagsAberta = (alvo: EventTarget | null) =>
-  alvo instanceof Element && alvo.closest('[data-lista-aberta="true"]') !== null;
+function datasDoCartao({ criadoEm, movidoEm, coluna }: Cartao) {
+  const criacao = `Criado em ${emDiaEMes(criadoEm)}`;
+  return criadoEm === movidoEm
+    ? criacao
+    : `${criacao} · movido para ${rotuloDaColuna(coluna)} em ${emDiaEMes(movidoEm)}`;
+}
 
-export function PainelDoCartao({ cartao, aberto, aoFechar }: PainelProps) {
+function SituacaoDoSalvamento({ salvando }: { salvando: boolean }) {
   return (
-    <Sheet open={aberto} onOpenChange={aoFechar}>
-      <SheetContent
-        tabIndex={-1}
-        aria-describedby={undefined}
-        onOpenAutoFocus={(evento) => {
-          evento.preventDefault();
-          (evento.currentTarget as HTMLElement).focus();
-        }}
-        onCloseAutoFocus={(evento) => {
-          evento.preventDefault();
-          focarCartao(cartao.id);
-        }}
-        onEscapeKeyDown={(evento) => {
-          if (listaDeTagsAberta(evento.target)) {
-            evento.preventDefault();
-          }
-        }}
+    <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      {!salvando && <Check size={14} strokeWidth={1.5} className="max-md:hidden" aria-hidden />}
+      {salvando ? 'Salvando…' : 'Salvo'}
+    </span>
+  );
+}
+
+function EdicaoDoCartao({ cartao, aoFechar }: Omit<PainelDoCartaoProps, 'aberto'>) {
+  const { tags, alterar, salvando, tagsDoCartao } = useQuadro();
+  const { titulo, descricao, porSalvar, mudar, concluir, mudarTags, descartar } = useRascunhoDoCartao(cartao);
+  const [excluindo, setExcluindo] = useState(false);
+  const situacao = <SituacaoDoSalvamento salvando={salvando || porSalvar} />;
+
+  return (
+    <>
+      <CabecalhoDoPainel
+        titulo={
+          <>
+            Cartão<span className="max-md:hidden"> · {rotuloDaColuna(cartao.coluna)}</span>
+          </>
+        }
       >
-        <CorpoDoCartao cartao={cartao} aoExcluir={aoFechar}>
-          {({ corpo, situacao, exclusao }) => (
-            <>
-              <div className="flex h-[57px] shrink-0 items-center gap-2.5 border-b border-border pr-4 pl-7">
-                <DialogPrimitive.Title className="font-mono text-xs font-normal text-muted-foreground">
-                  Cartão · {rotuloDaColuna(cartao.coluna)}
-                </DialogPrimitive.Title>
-                <div className="ml-auto">{situacao(true)}</div>
-                <DialogPrimitive.Close asChild>
-                  <Button variant="ghost" size="icon" aria-label="Fechar painel">
-                    <X size={16} strokeWidth={1.5} aria-hidden />
-                  </Button>
-                </DialogPrimitive.Close>
-              </div>
-              <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-7 py-6">{corpo}</div>
-              <div className="flex shrink-0 items-center gap-2.5 border-t border-border py-3.5 pr-5 pl-[18px]">
-                {exclusao}
-                <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Kbd>Esc</Kbd> fecha
-                </span>
-              </div>
-            </>
-          )}
-        </CorpoDoCartao>
-      </SheetContent>
-    </Sheet>
+        {situacao}
+      </CabecalhoDoPainel>
+      <MioloDoPainel>
+        <CampoDoTitulo
+          titulo={titulo}
+          invalido={titulo.trim() === ''}
+          efeitoDoEnter="salva"
+          aoMudar={(novo) => {
+            mudar({ titulo: novo });
+          }}
+          aoTeclarEnter={(campo) => {
+            campo.blur();
+          }}
+          aoSair={concluir}
+        />
+        <CampoDaColuna
+          coluna={cartao.coluna}
+          aoMudar={(coluna) => {
+            alterar(moverCartao(cartao.id, { coluna, depoisDe: null, antesDe: null }));
+          }}
+        />
+        <CampoDeTags
+          tags={tags}
+          aplicadas={tagsDoCartao(cartao)}
+          aoMudar={mudarTags}
+          aoCriar={(dados) => {
+            const criacao = criarTag(dados);
+            alterar(criacao);
+            return criacao.tag.id;
+          }}
+        />
+        <CampoDaDescricao
+          descricao={descricao}
+          aoMudar={(nova) => {
+            mudar({ descricao: nova });
+          }}
+          aoSair={concluir}
+        />
+        <span className={contagem}>{datasDoCartao(cartao)}</span>
+      </MioloDoPainel>
+      <RodapeDoPainel>
+        <ExcluirCartao
+          titulo={cartao.titulo}
+          aberto={excluindo}
+          aoMudar={setExcluindo}
+          aoExcluir={() => {
+            descartar();
+            aoFechar();
+            alterar(excluirCartao(cartao.id));
+          }}
+        />
+        <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground max-md:hidden">
+          <Kbd>Esc</Kbd> fecha
+        </span>
+        <div className="ml-auto pr-2 md:hidden">{situacao}</div>
+      </RodapeDoPainel>
+    </>
+  );
+}
+
+export function PainelDoCartao({ cartao, aberto, aoFechar }: PainelDoCartaoProps) {
+  return (
+    <MolduraDoPainel
+      aberto={aberto}
+      aoFechar={aoFechar}
+      aoDevolverFoco={() => {
+        focarCartao(cartao.id);
+      }}
+    >
+      <EdicaoDoCartao cartao={cartao} aoFechar={aoFechar} />
+    </MolduraDoPainel>
   );
 }

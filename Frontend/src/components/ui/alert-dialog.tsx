@@ -47,12 +47,18 @@ function AlertDialogDescription({
   );
 }
 
-function AlertDialogActions({ acao, onConfirm }: { acao: string; onConfirm: () => void }) {
+interface AlertDialogActionsProps {
+  acao: React.ReactNode;
+  recusa?: string;
+  onConfirm: () => void;
+}
+
+function AlertDialogActions({ acao, recusa = 'Cancelar', onConfirm }: AlertDialogActionsProps) {
   return (
     <div className="mt-3 flex justify-end gap-2">
       <AlertDialogPrimitive.Cancel asChild>
         <Button variant="outline" className="h-9 px-3.5 max-md:h-11">
-          Cancelar
+          {recusa}
         </Button>
       </AlertDialogPrimitive.Cancel>
       <AlertDialogPrimitive.Action asChild>

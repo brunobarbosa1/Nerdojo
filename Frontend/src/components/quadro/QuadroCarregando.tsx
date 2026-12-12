@@ -1,8 +1,8 @@
 import { cn } from 'cn';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTitulo } from '@/hooks/useTitulo';
 import { COLUNAS, type Coluna } from '@/lib/colunas';
 import { CabecalhoDaColuna } from './Coluna';
-import { LinhaDeProgresso } from './LinhaDeProgresso';
 
 const LARGURAS_DOS_TITULOS: Record<Coluna, string[]> = {
   QueroAprender: ['72%', '58%', '80%'],
@@ -25,27 +25,26 @@ function CartaoEsqueleto({ larguraDoTitulo }: { larguraDoTitulo: string }) {
 }
 
 export function QuadroCarregando() {
+  useTitulo('Quadro');
+
   return (
-    <>
-      <LinhaDeProgresso dominados={0} total={0} carregando />
-      <main aria-busy className="grid flex-1 items-start gap-6 px-4 py-6 md:grid-cols-3 md:px-8 md:pt-8 md:pb-7">
-        {COLUNAS.map(({ id, rotulo }, indice) => (
-          <section
-            key={id}
-            aria-label={rotulo}
-            className={cn('flex min-w-0 flex-col gap-4', indice > 0 && 'max-md:hidden')}
-          >
-            <CabecalhoDaColuna rotulo={rotulo}>
-              <Skeleton className="h-3 w-[18px]" />
-            </CabecalhoDaColuna>
-            <div aria-hidden className="flex flex-col gap-2.5">
-              {LARGURAS_DOS_TITULOS[id].map((largura) => (
-                <CartaoEsqueleto key={largura} larguraDoTitulo={largura} />
-              ))}
-            </div>
-          </section>
-        ))}
-      </main>
-    </>
+    <main aria-busy className="grid flex-1 items-start gap-6 px-4 py-6 md:grid-cols-3 md:px-8 md:pt-5 md:pb-7">
+      {COLUNAS.map(({ id, rotulo }, indice) => (
+        <section
+          key={id}
+          aria-label={rotulo}
+          className={cn('flex min-w-0 flex-col gap-4', indice > 0 && 'max-md:hidden')}
+        >
+          <CabecalhoDaColuna rotulo={rotulo}>
+            <Skeleton className="h-3 w-[18px]" />
+          </CabecalhoDaColuna>
+          <div aria-hidden className="flex flex-col gap-2.5">
+            {LARGURAS_DOS_TITULOS[id].map((largura) => (
+              <CartaoEsqueleto key={largura} larguraDoTitulo={largura} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </main>
   );
 }

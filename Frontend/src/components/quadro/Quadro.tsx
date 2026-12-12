@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { cadaColuna, type Cartao, type Tag } from '@/api/quadro';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { COLUNAS, type Coluna as IdDaColuna } from '@/lib/colunas';
@@ -12,20 +11,22 @@ import { QuadroEmAbas } from './QuadroEmAbas';
 interface QuadroProps {
   selecionadas: Tag[];
   compositorEm: IdDaColuna | null;
+  criados: string[];
+  lugarDasAbas: HTMLElement | null;
   aoCompor: (coluna: IdDaColuna | null) => void;
+  aoCriar: (cartaoId: string) => void;
+  aoDetalhar: (coluna: IdDaColuna, titulo: string) => void;
   aoAbrir: (cartaoId: string) => void;
   aoLimparFiltro: () => void;
 }
 
-export function Quadro({ selecionadas, compositorEm, aoCompor, aoAbrir, aoLimparFiltro }: QuadroProps) {
+export function Quadro(props: QuadroProps) {
+  const { selecionadas, compositorEm, criados, lugarDasAbas, aoLimparFiltro, ...acoes } = props;
   const { cartoes } = useQuadro();
   const isMobile = useIsMobile();
-  const [criados, setCriados] = useState({ filtro: '', ids: [] as string[] });
-  const filtro = selecionadas.map(({ id }) => id).join();
-  const filtrado = filtro !== '';
-  const criadosComEsteFiltro = criados.filtro === filtro ? criados.ids : [];
+  const filtrado = selecionadas.length > 0;
   const aparece = ({ id, tagIds }: Cartao) =>
-    !filtrado || selecionadas.some((tag) => tagIds.includes(tag.id)) || criadosComEsteFiltro.includes(id);
+    !filtrado || selecionadas.some((tag) => tagIds.includes(tag.id)) || criados.includes(id);
   const visiveis = cadaColuna((coluna) => cartoes[coluna].filter(aparece));
   const semResultado = filtrado &&
     !compositorEm &&
@@ -41,25 +42,25 @@ export function Quadro({ selecionadas, compositorEm, aoCompor, aoAbrir, aoLimpar
     arrasto,
     compondo: compositorEm === coluna,
     somenteCabecalho: Boolean(semResultado),
-    aoCompor,
-    aoAbrir,
-    aoCriar: (cartaoId: string) => {
-      setCriados({ filtro, ids: [...criadosComEsteFiltro, cartaoId] });
-    },
+    ...acoes,
   });
 
   return (
     <AreaDeArrasto visiveis={visiveis} somenteNaColuna={isMobile}>
       {(arrasto) =>
         isMobile ? (
-          <main id={ID_DO_QUADRO} tabIndex={-1} className="outline-none flex min-h-0 flex-1 flex-col">
-            <QuadroEmAbas colunaCom={(coluna) => propriedadesDa(coluna, arrasto)} semResultado={semResultado} />
+          <main id={ID_DO_QUADRO} tabIndex={-1} className="absolute inset-0 flex flex-col outline-none">
+            <QuadroEmAbas
+              colunaCom={(coluna) => propriedadesDa(coluna, arrasto)}
+              semResultado={semResultado}
+              lugarDasAbas={lugarDasAbas}
+            />
           </main>
         ) : (
           <main
             id={ID_DO_QUADRO}
             tabIndex={-1}
-            className="outline-none grid flex-1 grid-cols-3 content-start items-start gap-6 px-8 pt-8 pb-7"
+            className="outline-none grid flex-1 grid-cols-3 content-start items-start gap-6 px-8 pt-5 pb-7"
           >
             {COLUNAS.map(({ id }) => (
               <Coluna key={id} {...propriedadesDa(id, arrasto)} />

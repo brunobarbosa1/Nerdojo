@@ -74,7 +74,7 @@ export function ConfirmarEmail() {
   const [linkUsado, setLinkUsado] = useState<LinkDoEmail>();
 
   return (
-    <LayoutDeAcesso>
+    <LayoutDeAcesso titulo="Confirme seu e-mail">
       {link && link === linkUsado ? (
         <LinkUsadoComSucesso titulo="E-mail confirmado">Agora é só entrar e montar o seu quadro.</LinkUsadoComSucesso>
       ) : link ? (

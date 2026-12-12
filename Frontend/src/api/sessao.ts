@@ -1,11 +1,10 @@
 import { MutationCache, notifyManager, QueryCache, QueryClient, useQuery } from '@tanstack/react-query';
+import { enderecoDeEntrada } from '@/lib/rotas';
 import { abandonarPagina, ErroDaApi, temStatus } from './cliente';
 import { obterContaAtual, type Conta } from './contas';
 
 const CHAVE_DA_SESSAO = ['sessao'];
 const LIMITE_DE_TENTATIVAS = 2;
-
-export const PARAMETRO_DE_SESSAO_ENCERRADA = 'sessao-encerrada';
 
 const ENTROU = 'entrou';
 const SAIU = 'saiu';
@@ -15,7 +14,7 @@ const outrasAbas = new BroadcastChannel('sessao');
 const lerConta = (cliente: QueryClient) => cliente.getQueryData<Conta | null>(CHAVE_DA_SESSAO);
 
 const encerrarSessao = () => {
-  abandonarPagina(`/entrar?${PARAMETRO_DE_SESSAO_ENCERRADA}`);
+  abandonarPagina(enderecoDeEntrada(window.location, true));
 };
 
 async function obterSessao(cliente: QueryClient) {

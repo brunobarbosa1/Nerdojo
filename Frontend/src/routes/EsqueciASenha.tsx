@@ -14,7 +14,7 @@ export function EsqueciASenha() {
   );
 
   return (
-    <LayoutDeAcesso>
+    <LayoutDeAcesso titulo="Esqueceu a senha?">
       {enviadoPara ? (
         <AvisoDeEmailEnviado
           titulo="Confira seu e-mail"

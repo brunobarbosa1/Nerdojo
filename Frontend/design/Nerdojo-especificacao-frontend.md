@@ -174,12 +174,16 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 
 ### 4.2 Quadro (tela principal)
 
-**Topo (altura ≈ 62 px, padding 14/32, borda inferior):**
+**Topo fixo:** o cabeçalho e a linha de progresso ficam **presos no topo** (`sticky`) ao rolar. Com a página parada no início, o bloco tem fundo `background` liso. **Só depois que a página rolou**, ele ganha uma borda inferior de 1 px e fica translúcido, com um leve desfoque (`backdrop-blur`) do que passa por baixo. Nada focado pelo teclado fica escondido embaixo dele (`scroll-padding-top`).
+
+**Cabeçalho (altura ≈ 62 px, padding 14/32, borda inferior):**
 - Esquerda: logo.
 - Centro: botão **"Filtrar"** (outline, ícone `ListFilter` e `kbd` "F" quando não há seleção). Quando há tags selecionadas: borda `foreground`, um badge mono com a quantidade, os **chips das tags selecionadas** (cada um com botão "x", `aria-label="Remover filtro <Tag>"`) e o botão ghost **"Limpar"**. **Nunca mostre todas as tags no topo.**
 - Direita: botão primário **"Novo cartão"** (ícone `Plus` e `kbd` "N" dentro do botão) e o avatar com iniciais (28 px) + `ChevronDown`, que abre o **menu da conta**.
 
 **Menu da conta (DropdownMenu):** nome e e-mail no cabeçalho, depois **Tema** com 3 opções em ícones (`Sun` "Claro", `Moon` "Escuro", `Monitor` "Sistema"; o padrão é Sistema), **"Gerenciar tags"**, **"Trocar senha"** (seção 4.12) e **"Sair"**. Sair encerra a sessão em **todos os aparelhos**: abaixo de "Sair", uma linha em 12 px `muted-foreground` diz "Em todos os aparelhos".
+
+**Confirmação ao sair (AlertDialog):** "Sair" não encerra a sessão direto. Abre um `AlertDialog` do app (nunca o `confirm()` do navegador) com o título **"Sair da conta?"**, o texto "Você vai precisar entrar de novo para ver o seu quadro." e os botões **"Cancelar"** (outline, com o foco inicial) e **"Sair"** (destrutivo, ícone `LogOut`).
 
 **Linha de progresso** logo abaixo do topo: à esquerda "Progresso do quadro"; à direita, em mono, "**12** de 30 dominados · 40%". Embaixo, uma barra de 2 px (trilho `border`, preenchimento `foreground`) com `role="progressbar"`. O valor é `cartões em Dominei / total de cartões`.
 
@@ -187,10 +191,14 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 - Cabeçalho da coluna: título grande (28/300) + contador mono. **Não há "+" no cabeçalho.**
 - Cartões empilhados com gap de 10. Cada cartão é um `<button>`/`Card` (padding 14/16) com título, descrição de 2 linhas (se existir) e chips das tags.
 - Na coluna "Dominei", cada cartão tem um **pequeno check** (círculo de 16 px em `foreground` com `Check` de 10 px na cor `background`) antes do título, e o título fica em peso 400. Sem confete nem animação de conquista.
-- **No fim de cada coluna:** botão ghost discreto **"+ Novo cartão"** (36 px de altura, texto `muted-foreground`; no hover, fundo `muted` e texto `foreground`). Ao clicar, ele vira o **compositor inline** naquele lugar:
-  - Caixa com borda `border-strong` e halo de foco, input sem borda com o título (autofocus, máx. 100) e uma linha com o botão primário pequeno **"Adicionar"**, o ghost **"Cancelar"** e o contador mono "n/100" à direita.
+- **No fim de cada coluna**, em uma linha de 36 px de altura, dois botões ghost discretos (texto `muted-foreground`; no hover, fundo `muted` e texto `foreground`):
+  - à esquerda, **"+ Novo cartão"**, que abre o **painel de criação** (seção 4.14) com aquela coluna já escolhida;
+  - à direita, **"Só o título"**, o atalho rápido: a linha vira o **compositor inline** naquele lugar.
+- **Compositor inline:**
+  - Caixa com borda `border-strong` e halo de foco, input sem borda com o título (autofocus, máx. 100) e uma linha com o botão primário pequeno **"Adicionar"**, o ghost **"Cancelar"**, o link **"Mais detalhes"** e o contador mono "n/100" à direita.
   - `Enter` cria o cartão no fim da coluna e mantém o compositor aberto e vazio para o próximo. `Esc` ou "Cancelar" fecham. Título vazio não cria nada.
-- Clicar num cartão abre o **painel do cartão** (seção 4.4).
+  - **"Mais detalhes"** fecha o compositor e abre o painel de criação com o título já digitado e a mesma coluna.
+- Clicar num cartão abre o **painel do cartão** (seção 4.4) e muda a URL para `/cartoes/<id>` (seção 7).
 
 **Rodapé (borda superior, 12/32, texto 12 `muted-foreground`):** à esquerda, os atalhos `N` Novo cartão · `F` Filtrar · `?` Atalhos; à direita, a dica "`Espaço` para pegar, `←` `→` `↑` `↓` para mover".
 
@@ -214,11 +222,13 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 - **Corpo (padding 24/28, gap 24):**
   1. **Título editável inline**: textarea que cresce com o texto, 28/400, tracking −0.035em, máx. 100. Embaixo, à direita, em mono: "n/100 · Enter salva". `Enter` salva e tira o foco; `Shift+Enter` não quebra linha.
   2. **Coluna:** `ToggleGroup` segmentado de 3 opções (fundo `muted`, item ativo `card` com sombra mínima), com "Quero aprender", "Estudando" e "Dominei". Trocar a opção move o cartão para o **fim** da coluna escolhida.
-  3. **Tags:** rótulo + contador mono "n/10". O campo funciona como um combobox com os chips já aplicados (cada um com "x") e um input. Ao digitar, abre logo abaixo uma lista **Command**:
-     - tags existentes que combinam com o texto (ponto + nome + "n cartões");
-     - se não existir tag com aquele nome exato (sem diferenciar maiúsculas), aparece o item destacado **"Criar tag" + prévia do chip "Espanhol"** com `kbd` `↵` e, logo abaixo dele, o **seletor de cor**: 8 círculos de 22 px. O selecionado tem anel duplo (`0 0 0 2px card, 0 0 0 4px foreground`). `Tab` alterna a cor.
-     - A cor sugerida para uma tag nova é a da paleta **menos usada** até ali.
-     - Ao chegar em 10 tags, o input fica desabilitado com a dica "Máximo de 10 tags".
+  3. **Tags:** rótulo + contador mono "n/10". O campo funciona como um combobox com os chips já aplicados (cada um com "x") e um input. **Ao focar ou clicar no campo**, antes de digitar, abre logo abaixo uma lista **Command** com **todas as tags da conta**:
+     - cada item tem ponto colorido, nome e "n cartões"; as já aplicadas aparecem marcadas com `Check`. As mais usadas vêm primeiro e, no empate, em ordem alfabética. A ordem não muda enquanto a lista está aberta;
+     - digitar **só filtra** a lista. Se não existir tag com aquele nome exato (sem diferenciar maiúsculas), aparece depois das encontradas o item **"Criar tag" + prévia do chip "Espanhol"** com `kbd` `↵` e, logo abaixo dele, o **seletor de cor**: 8 círculos de 22 px. O selecionado tem anel duplo (`0 0 0 2px card, 0 0 0 4px foreground`). Com "Criar tag" em destaque, `Tab` alterna a cor;
+     - `↑` `↓` navegam e `Enter` aplica o item em destaque, ou tira a tag se ela já estava aplicada. **A lista não fecha ao aplicar.** `Esc` fecha só a lista;
+     - sem nenhuma tag na conta: "Você ainda não tem tags. Digite um nome para criar a primeira.";
+     - a cor sugerida para uma tag nova é a da paleta **menos usada** até ali;
+     - ao chegar em 10 tags, o campo mostra a dica "Máximo de 10 tags" e só dá para tirar as aplicadas.
   4. **Descrição:** `Textarea` ampla (mín. 200 px, redimensionável na vertical), 14/1.6, contador mono "n/2000".
   5. Uma linha em mono 11 `muted-foreground`: "Criado em 28 nov · movido para Estudando em 3 dez", a partir de `criadoEm` e `movidoEm` do cartão (datas em pt-BR com `Intl.DateTimeFormat`, fuso do navegador). Se `movidoEm` for igual a `criadoEm`, mostre só "Criado em 28 nov".
 - **Rodapé (borda superior):** à esquerda, o botão ghost **"Excluir cartão"** com `Trash2`, texto `destructive`; à direita, "`Esc` fecha".
@@ -291,7 +301,7 @@ Use **@dnd-kit**: um `DndContext` com `closestCorners`, um `SortableContext` por
 
 | Tecla | Ação |
 |---|---|
-| `N` | abre o compositor inline em "Quero aprender" |
+| `N` | abre o painel de criação em "Quero aprender" |
 | `F` | abre o filtro |
 | `?` | abre o Dialog "Atalhos" com esta tabela |
 | `Esc` | fecha o que estiver aberto (popover, sheet, dialog, compositor) |
@@ -301,13 +311,16 @@ Atalhos de uma letra **não disparam** quando o foco está em input, textarea ou
 
 ### 4.11 Mobile (390 px)
 
-- **Topo de 60 px:** logo (símbolo de 22 px), botão de filtro (44×44, ícone) e avatar de 32 px dentro de uma área de toque de 44×44.
+- **Topo fixo:** cabeçalho, progresso e abas das colunas ficam presos no topo. A lista passa por baixo, com a mesma borda e o mesmo desfoque da seção 4.2, só depois de rolar.
+- **Cabeçalho de 60 px:** logo (símbolo de 22 px), botão de filtro (44×44, ícone) e avatar de 32 px dentro de uma área de toque de 44×44.
 - **Progresso:** "Progresso" à esquerda e "12 de 30 dominados" em mono à direita, com a barra de 2 px.
 - **Colunas viram abas** (`Tabs`, 48 px de altura, rolagem horizontal se não couberem): "Quero aprender **11**", "Estudando **7**", "Dominei **12**", com o contador em mono. A aba ativa tem sublinhado de 2 px `foreground`; as inativas ficam em `muted-foreground`.
 - Dá para **trocar de coluna com swipe horizontal** sobre a lista, usando scroll-snap (`overflow-x: auto; scroll-snap-type: x mandatory`, um painel por coluna), sincronizado com as abas. Embaixo da lista ficam o indicador de página (3 pontos, o ativo vira uma pílula de 18×6) e o texto "Deslize para trocar de coluna", que aparece só nas 3 primeiras visitas.
 - Cartões com título de 15 px, descrição de 13.5 px e raio 10.
-- **Botão flutuante "+"** de 56 px, redondo, fundo `primary`, a 20 px da direita e 28 px do fundo + `env(safe-area-inset-bottom)`, com `aria-label="Novo cartão em <coluna ativa>"`. Ele cria o cartão na coluna ativa.
-- **O painel do cartão abre de baixo para cima** (`Drawer` do shadcn/vaul) com ≈ 85% da altura, raio superior de 18 px e alça de 40×4. O conteúdo é o mesmo do Sheet: título 24/400, coluna em segmentado de 38 px, tags (chips + botão tracejado "+ Adicionar tag", que abre o Command em tela cheia), descrição e o rodapé com "Excluir cartão" e "Salvo".
+- **Botão flutuante "+"** de 56 px, redondo, fundo `primary`, a 20 px da direita e 28 px do fundo + `env(safe-area-inset-bottom)`, com `aria-label="Novo cartão em <coluna ativa>"`. Ele abre a criação de cartão (seção 4.14) com a coluna ativa já escolhida. No fim da lista, o botão discreto **"Só o título"** abre o compositor inline.
+- **O painel do cartão abre de baixo para cima** (`Drawer` do shadcn/vaul) com ≈ 85% da altura, raio superior de 18 px e alça de 40×4. O conteúdo é o mesmo do Sheet: título 24/400, coluna em segmentado de 38 px, tags (chips + botão tracejado "+ Adicionar tag", que abre o Command em tela cheia, com todas as tags já na lista e sem fechar ao aplicar), descrição e o rodapé com "Excluir cartão" e "Salvo".
+- **De baixo para cima (`Drawer`)** também: o **filtro de tags**, o **menu da conta** e a **criação de cartão**. Todos têm alça de 40×4, itens com área de toque de pelo menos 44 px, raio superior de 18 px, altura máxima de 85% da tela e **fecham ao arrastar para baixo**. O filtro abre sem focar a busca, para o teclado não cobrir a lista. O conteúdo é o mesmo do Popover e do DropdownMenu.
+- **Atualizar puxando para baixo** é o gesto nativo do navegador: a página não o bloqueia nem o imita. Só enquanto um cartão é arrastado no toque vale `overscroll-behavior-y: contain`, para o gesto não recarregar a página no meio do arrasto. Voltar para a aba busca o quadro de novo (`refetchOnWindowFocus`).
 - No toque, arrastar entre colunas acontece **dentro da coluna** (reordenar). Para mudar de coluna, o caminho principal é o seletor "Coluna" do painel.
 - Áreas de toque de no mínimo **44×44** em tudo.
 
@@ -356,6 +369,22 @@ Use este conjunto em toda prévia, placeholder e exemplo (painel do login, prév
 
 - Nas prévias, use no máximo 2 cartões de Programação no meio dos outros.
 - Nenhum texto da interface pressupõe que a pessoa programa (nada de "stack", "deploy", "commit" nos textos visíveis).
+
+### 4.14 Criar cartão (painel em modo criação)
+
+- **Abre por:** botão "Novo cartão" do topo, tecla `N`, "+ Novo cartão" da coluna, "Mais detalhes" do compositor e o botão "+" do celular. É o mesmo painel da seção 4.4 (Sheet no desktop, Drawer no celular), com os mesmos campos: **título** (com o foco inicial e o placeholder "Título do cartão"), **coluna**, **tags** e **descrição**. A coluna já vem escolhida: a de onde a pessoa veio ou, pelo topo e pela tecla `N`, "Quero aprender".
+- Cabeçalho: "Novo cartão" em mono 12 e o botão fechar. Não há status de salvamento, datas nem "Excluir cartão".
+- **Nada é salvo até "Criar cartão".** Uma tag nova criada ali também só é enviada junto com o cartão. Rodapé: **"Cancelar"** (outline) e **"Criar cartão"** (primário). `Enter` no título também cria.
+- Título vazio ao criar: o campo fica em erro com "O título do cartão deve ter entre 1 e 100 caracteres." e recebe o foco.
+- O cartão entra no fim da coluna escolhida, o painel fecha e o foco vai para o cartão novo, que aparece mesmo com um filtro que não o inclua.
+- **Cancelar, `Esc`, o "X", clicar fora ou arrastar para baixo** com título, descrição ou tag preenchidos abrem um `AlertDialog`: **"Descartar cartão?"**, "O que você preencheu será perdido.", com os botões **"Continuar editando"** (outline, foco inicial) e **"Descartar cartão"** (destrutivo). Sem nada preenchido, fecha direto.
+
+### 4.15 Título da aba e prévia do link
+
+- **Título da aba:** "<tela> · Nerdojo". As telas são "Entrar", "Criar conta", "Confirme seu e-mail", "Reenviar link", "Esqueceu a senha?", "Nova senha" e "Quadro". Com o painel de um cartão aberto, o título do cartão: "Verbos irregulares · Nerdojo".
+- **Open Graph** no `index.html`, igual para qualquer link: `og:title` "Nerdojo", `og:description` "O dojo onde você treina até dominar cada assunto.", `og:type` "website", `og:locale` "pt_BR", `og:image` e `twitter:card` "summary_large_image". Nenhum dado de cartão nem de conta aparece na prévia.
+- **`public/og.png`** (1200×630): fundo claro com a grade de pontos, o logo no canto superior esquerdo e a headline riscada "Quero aprender / Estudando / Dominei.".
+- A `og:image` precisa de URL absoluta. O build usa `APP_URL_PUBLICA`, a mesma variável que define a `App:UrlPublica` da API.
 
 ---
 
@@ -428,7 +457,11 @@ export const COLUNAS = [
 ] as const;
 ```
 
-Rotas públicas: `/entrar`, `/criar-conta`, `/confirme-seu-email`, `/confirmar-email`, `/confirmar-email/reenviar`, `/esqueci-a-senha` e `/redefinir-senha`. Rota protegida: `/` (quadro). Sem sessão (`401` em `GET /api/v1/contas/atual`), redirecione para `/entrar`. Logado, `/entrar`, `/criar-conta` e `/confirme-seu-email` redirecionam para `/`. As telas abertas por link do e-mail funcionam mesmo com sessão aberta.
+Rotas públicas: `/entrar`, `/criar-conta`, `/confirme-seu-email`, `/confirmar-email`, `/confirmar-email/reenviar`, `/esqueci-a-senha` e `/redefinir-senha`. Rotas protegidas: `/` (quadro) e `/cartoes/:id` (quadro com o painel daquele cartão aberto). As telas abertas por link do e-mail funcionam mesmo com sessão aberta.
+
+**Link de cartão:** abrir ou fechar o painel muda a URL entre `/` e `/cartoes/:id`, sem recarregar o quadro e mantendo o filtro (`?tags=`). Voltar no navegador fecha o painel. Cartão que não existe ou é de outra conta (o front não sabe a diferença): o quadro abre em `/` com o toast **"Cartão não encontrado."**.
+
+**Voltar para onde estava:** sem sessão (`401` em `GET /api/v1/contas/atual`), ou quando ela termina, vá para `/entrar?voltar=<caminho>`, com o caminho e o filtro de onde a pessoa estava (sem `voltar` quando era `/`). Quem escolhe sair vai para `/entrar`, sem `voltar`. Depois de entrar, ou se já houver sessão, `/entrar`, `/criar-conta` e `/confirme-seu-email` levam para esse caminho ou, sem ele, para `/`. Contra redirecionamento aberto, só vale endereço do quadro: `/` ou `/cartoes/<id>`, com a query opcional, sem `://`, `\`, `#` nem caractere de controle. Qualquer outro valor leva para `/`.
 
 ## 8. Modelo de dados (igual ao JSON da API, camelCase)
 
@@ -491,7 +524,7 @@ Todo dado é **isolado por conta** no backend. O front **nunca** envia id de con
 | Status | Quando | O que o front faz |
 |---|---|---|
 | `400` | validação | `errors` é um objeto **por campo** (`{ "titulo": ["..."] }`): mostre embaixo de cada campo, com `aria-invalid`. Link recusado não traz `errors`: mostre o `detail` |
-| `401` | sem sessão ou sessão expirada | limpe o cache e vá para `/entrar` |
+| `401` | sem sessão ou sessão expirada | limpe o cache e vá para `/entrar` (com `?voltar=`, seção 7) |
 | `403` | conta sem acesso | toast genérico |
 | `404` | registro não existe (inclusive de outra conta) | toast e invalide as queries |
 | `409` | regra de negócio, duplicado, cota ou alteração simultânea | mostre o `detail` |
@@ -532,14 +565,20 @@ Esta ordem detalha as fases F1 e F2 do plano. **Pare ao fim de cada etapa** para
 - [ ] O topo do quadro mostra só "Filtrar" + as tags selecionadas + "Limpar", nunca a lista de todas as tags.
 - [ ] O filtro funciona com 20+ tags (busca, rolagem, selecionadas primeiro) e com a regra OU.
 - [ ] Os contadores ficam em Geist Mono, e com filtro mostram "n de total".
-- [ ] "+ Novo cartão" aparece no fim de cada coluna e cria o cartão ali, com Enter (cria) e Esc (fecha).
+- [ ] "+ Novo cartão" aparece no fim de cada coluna e abre a criação com aquela coluna; "Só o título" abre o compositor, com Enter (cria), Esc (fecha) e "Mais detalhes".
+- [ ] Na criação, nada é salvo até "Criar cartão", e fechar com algo preenchido pergunta "Descartar cartão?".
+- [ ] Focar o campo de tags mostra todas as tags, as mais usadas primeiro, e aplicar não fecha a lista.
+- [ ] "Sair" pede confirmação.
+- [ ] O topo fica preso ao rolar, e a borda e o desfoque só aparecem depois de rolar.
+- [ ] Abrir um cartão muda a URL, voltar fecha o painel, e um link de cartão inexistente avisa "Cartão não encontrado.".
+- [ ] `?voltar=` só aceita endereço do quadro.
 - [ ] O arrasto mostra o cartão girado 2°, a coluna de destino destacada, a linha de 2 px e o espaço vazio, e não cobre o texto de outros cartões.
 - [ ] O arrasto por teclado funciona e é anunciado em pt-BR.
 - [ ] Erro ao mover: o cartão volta e aparece o toast "Não foi possível mover o cartão. Tente de novo."
 - [ ] O painel do cartão tem título inline (100), coluna, tags com "Criar tag" e as 8 cores, descrição (2000) e "Excluir cartão".
 - [ ] A exclusão de tag diz "A tag X será removida de N cartões." com o plural certo.
 - [ ] Todos os estados vazios, o carregando e o "sem resultado" estão implementados como especificado.
-- [ ] No mobile há abas com contadores, swipe, FAB e o painel de baixo para cima, com áreas de toque de 44 px ou mais.
+- [ ] No mobile há abas com contadores, swipe, FAB e o painel de baixo para cima, com áreas de toque de 44 px ou mais. Filtro, menu da conta e criação também abrem de baixo para cima e fecham ao arrastar.
 - [ ] Contraste AA, foco visível com 2 px, `aria-label` nos botões de ícone e `prefers-reduced-motion` respeitado.
 - [ ] O erro de login é sempre "E-mail ou senha inválidos." (inclusive para conta não confirmada), com o atalho "Reenviar link".
 - [ ] Cadastro, reenviar confirmação e esqueci a senha mostram sempre a mesma mensagem, exista o e-mail ou não.
