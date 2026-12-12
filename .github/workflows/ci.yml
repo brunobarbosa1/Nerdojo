@@ -41,6 +41,7 @@ jobs:
           COMPOSE_FILE: docker-compose.yml
           POSTGRES_PASSWORD: ci
           POSTGRES_API_PASSWORD: ci
+          CERTIFICADO_DAS_CHAVES: ci
           JWT_SIGNING_KEY: ci
           APP_URL_PUBLICA: https://ci.invalid
           EMAIL_SERVIDOR: ci.invalid

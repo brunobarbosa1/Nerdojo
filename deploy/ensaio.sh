@@ -11,6 +11,7 @@ export POSTGRES_API_PASSWORD="$(openssl rand -hex 32)"
 export POSTGRES_DB=app
 export POSTGRES_USER=postgres
 export JWT_SIGNING_KEY="$(openssl rand -base64 48)"
+export CERTIFICADO_DAS_CHAVES="$(openssl req -x509 -newkey rsa:3072 -nodes -days 36500 -subj /CN=chaves -keyout - -out - 2>/dev/null | base64 | tr -d '\n')"
 export APP_URL_PUBLICA=https://ensaio.invalid
 export EMAIL_SERVIDOR=mailpit
 export EMAIL_PORTA=1025
@@ -70,6 +71,8 @@ docker compose run --rm --no-deps --entrypoint sh certbot -c '
         -out /etc/letsencrypt/live/nerdojo/fullchain.pem' >/dev/null 2>&1
 sem_senha="$(POSTGRES_API_PASSWORD= docker compose run --rm acesso 2>&1 || true)"
 conferir "sem a senha da API, nada sobe" 1 "$(echo "$sem_senha" | grep -c 'defina POSTGRES_API_PASSWORD no .env' || true)"
+sem_certificado="$(CERTIFICADO_DAS_CHAVES= docker compose run --rm acesso 2>&1 || true)"
+conferir "sem o certificado das chaves, nada sobe" 1 "$(echo "$sem_certificado" | grep -c 'defina CERTIFICADO_DAS_CHAVES no .env' || true)"
 
 if ! docker compose up --detach --wait --wait-timeout 120; then
     docker compose logs
@@ -116,9 +119,21 @@ conferir "a API confia no Nginx" 0 "$(docker compose logs api | grep -c 'shares 
 conferir "banco e API sem porta publicada" "" "$(docker compose ps --format '{{.Service}} {{.Ports}}' | grep -E '^(database|api) .*->' || true)"
 conferir "cadastro grava com o usuário da API" 202 "$(status --json '{"nome":"Ensaio","email":"pessoa@ensaio.invalid","senha":"senha-de-ensaio"}' "$site/api/v1/contas/cadastro")"
 conferir "conta gravada" 1 "$(no_banco 'SELECT count(*) FROM contas.contas')"
+chaves=0
+for _ in $(seq 1 20); do
+    chaves="$(no_banco 'SELECT count(*) FROM contas.chaves_de_protecao')"
+    [ "$chaves" = 0 ] || break
+    sleep 1
+done
+conferir "chaves dos links cifradas no banco" "1 0" "$chaves $(no_banco "SELECT count(*) FROM contas.chaves_de_protecao WHERE xml NOT LIKE '%EncryptedData%'")"
+conferir "banco recusa e-mail repetido" 1 "$(no_banco "INSERT INTO contas.contas SELECT gen_random_uuid(), nome, email, criada_em FROM contas.contas" | grep -c 'duplicate key' || true)"
+conferir "e-mail fora dos logs" 0 "$(docker compose logs database api web | grep -c 'pessoa@ensaio.invalid' || true)"
 export POSTGRES_API_PASSWORD="$(openssl rand -hex 32)"
 docker compose up --detach --wait --wait-timeout 120 >/dev/null 2>&1
 conferir "API usa a senha nova num banco que já existia" 401 "$(entrar 1)"
+api_no_ar="$(docker compose ps --quiet api)"
+env -u CERTIFICADO_DAS_CHAVES docker compose --env-file /dev/null up --detach --wait --wait-timeout 60 >/dev/null 2>&1 || true
+conferir "atualização sem a variável nova mantém a API que está no ar" "$api_no_ar 401" "$(docker compose ps --quiet api) $(entrar 1)"
 conferir "banco recusa senha errada" 1 "$(POSTGRES_API_PASSWORD=errada no_banco 'SELECT 1' | grep -c 'password authentication failed' || true)"
 conferir "senha da API fora dos logs" 0 "$(docker compose logs | grep -c "$POSTGRES_API_PASSWORD" || true)"
 conferir "usuário da API não é superusuário" f "$(no_banco 'SELECT rolsuper OR rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname = current_user')"

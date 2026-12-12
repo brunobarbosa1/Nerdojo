@@ -19,6 +19,7 @@ function FormularioDeTroca({ aoTrocar }: { aoTrocar: () => void }) {
   const troca = useMutation({
     mutationFn: trocarSenha,
     gcTime: 0,
+    networkMode: 'always',
     onSuccess: () => {
       aoTrocar();
       avisarSucesso('Senha alterada. As outras sessões foram encerradas.');
@@ -42,7 +43,12 @@ function FormularioDeTroca({ aoTrocar }: { aoTrocar: () => void }) {
   });
 
   return (
-    <form noValidate className="flex flex-col gap-[18px] px-6 pb-6" onSubmit={(evento) => void enviar(evento)}>
+    <form
+      method="post"
+      noValidate
+      className="flex flex-col gap-[18px] px-6 pb-6"
+      onSubmit={(evento) => void enviar(evento)}
+    >
       <CampoDeSenha
         rotulo="Senha atual"
         autoComplete="current-password"

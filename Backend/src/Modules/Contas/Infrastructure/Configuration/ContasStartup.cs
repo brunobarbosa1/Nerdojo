@@ -5,6 +5,7 @@ using Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais;
 using Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais.Tokens;
 using Service.Kanban.Study.Modules.Contas.Infrastructure.Emails;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,8 @@ public static class ContasStartup
     public const string Schema = "contas";
 
     public const bool IsTenantScoped = false;
+
+    private const int IteracoesDoHashDaSenha = 220_000;
 
     private const string NomeDaAplicacaoNasChaves = "service-kanban-study.contas";
 
@@ -42,7 +45,8 @@ public static class ContasStartup
             .AddUserStore<CredencialStore>()
             .AddTokenProvider<ProvedorDeTokenDeConfirmacao>(ProvedorDeTokenDeConfirmacao.Nome)
             .AddTokenProvider<ProvedorDeTokenDeRedefinicao>(ProvedorDeTokenDeRedefinicao.Nome);
-        services.AddDataProtection().SetApplicationName(NomeDaAplicacaoNasChaves).PersistKeysToDbContext<ContasContext>();
+        services.Configure<PasswordHasherOptions>(hash => hash.IterationCount = IteracoesDoHashDaSenha);
+        ProtegerAsChavesDosLinks(services, options);
         services.AddSingleton(options);
         services.AddSingleton<LimiteDeEnvios>();
         services.AddSingleton<CanalDeEmails>();
@@ -67,6 +71,16 @@ public static class ContasStartup
         {
             await serviceProvider.GetRequiredService<ProcessadorDeEmails>().StopAsync(cancellationToken);
             await serviceProvider.DisposeAsync();
+        }
+    }
+
+    private static void ProtegerAsChavesDosLinks(IServiceCollection services, ContasOptions options)
+    {
+        var chaves = services.AddDataProtection().SetApplicationName(NomeDaAplicacaoNasChaves).PersistKeysToDbContext<ContasContext>();
+        if (CertificadoDasChaves.TentarLer(options.CertificadoDasChaves, out var certificado))
+        {
+            chaves.ProtectKeysWithCertificate(certificado);
+            services.PostConfigure<KeyManagementOptions>(gestao => gestao.XmlRepository = new ChavesCifradas(gestao.XmlRepository!));
         }
     }
 

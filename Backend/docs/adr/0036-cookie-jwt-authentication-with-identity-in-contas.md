@@ -37,7 +37,7 @@ Usar a opção 1.
 - `Credencial : IdentityUser<Guid>` na tabela `contas.credenciais`, com o **mesmo id da `Conta`** e `UserName` igual a esse id.
 - `UserManager` com `AddIdentityCore` e um `UserOnlyStore` que não salva sozinho (`AutoSaveChanges = false`). Assim, a `Conta` e a credencial entram no banco no mesmo `SaveChanges` do unit of work do pipeline.
 - A FK `credenciais.id → contas.id` é `DEFERRABLE INITIALLY DEFERRED`, porque o EF Core não conhece a relação e pode inserir a credencial primeiro.
-- Hash do Identity (PBKDF2). A política de senha do Identity foi alinhada à regra `SenhaDeveTerEntre8E128CaracteresRule` (8 caracteres, sem exigir classes de caracteres). O domínio só conhece a senha pelo value object `Senha`, que valida o tamanho e não é gravado.
+- Hash do Identity (PBKDF2, com o custo do [ADR 0043](0043-encrypt-link-keys-and-raise-password-hash-cost.md)). A política de senha do Identity foi alinhada à regra `SenhaDeveTerEntre8E128CaracteresRule` (8 caracteres, sem exigir classes de caracteres). O domínio só conhece a senha pelo value object `Senha`, que valida o tamanho e não é gravado.
 - No login, se o e-mail não existe, o serviço calcula um hash descartável, para o tempo de resposta não revelar se a conta existe.
 - O e-mail tem uma só normalização (`Conta.NormalizarEmail`: sem espaços nas pontas, em minúsculas), usada pelo domínio e pelo Identity (`NormalizadorDeEmail` como `ILookupNormalizer`). Assim a unicidade da conta e a da credencial nunca divergem.
 

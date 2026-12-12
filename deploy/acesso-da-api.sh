@@ -2,6 +2,7 @@
 set -eu
 
 : "${POSTGRES_API_PASSWORD:?defina POSTGRES_API_PASSWORD no .env (veja .env.example)}"
+: "${CERTIFICADO_DAS_CHAVES:?defina CERTIFICADO_DAS_CHAVES no .env (veja .env.example)}"
 
 psql --quiet --set=ON_ERROR_STOP=1 --set=senha="$POSTGRES_API_PASSWORD" --set=banco="$PGDATABASE" <<'SQL'
 SET log_statement = 'none';

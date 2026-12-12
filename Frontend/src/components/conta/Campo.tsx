@@ -49,6 +49,9 @@ export function CampoDeSenha(props: CampoProps) {
     <Campo
       {...props}
       type={visivel ? 'text' : 'password'}
+      spellCheck={false}
+      autoCapitalize="none"
+      autoCorrect="off"
       className="pr-11"
       dentroDoCampo={
         <button

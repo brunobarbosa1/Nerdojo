@@ -30,7 +30,7 @@ export function TituloConfirmeSeuEmail() {
 }
 
 export function FormularioDeAcesso({ className, ...props }: React.ComponentProps<'form'>) {
-  return <form noValidate className={cn('flex flex-col gap-[22px]', className)} {...props} />;
+  return <form method="post" noValidate className={cn('flex flex-col gap-[22px]', className)} {...props} />;
 }
 
 export function AlertaDeErro({ children }: { children: React.ReactNode }) {

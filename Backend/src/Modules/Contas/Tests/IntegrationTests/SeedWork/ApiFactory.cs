@@ -1,4 +1,7 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -22,7 +25,18 @@ public sealed class ApiFactory(
 
     public const string CabecalhoDeIpDoCliente = "X-Ip-Do-Cliente-Em-Teste";
 
-    public static readonly string ChaveDeAssinatura = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
+    public static readonly string ChaveDeAssinatura = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+
+    public static readonly string CertificadoDasChavesEmBase64 = NovoCertificadoDasChaves(tamanho: 2048);
+
+    public static string NovoCertificadoDasChaves(int tamanho)
+    {
+        using var rsa = RSA.Create(tamanho);
+        var pedido = new CertificateRequest("CN=chaves-de-teste", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var certificado = pedido.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+
+        return Convert.ToBase64String(Encoding.ASCII.GetBytes($"{certificado.ExportCertificatePem()}\n{rsa.ExportPkcs8PrivateKeyPem()}"));
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -32,6 +46,7 @@ public sealed class ApiFactory(
         builder.UseSetting("Authentication:Jwt:SigningKey", chaveDeAssinatura);
         builder.UseSetting("ReverseProxy:TrustedAddresses:0", IpDoProxy);
         builder.UseSetting("App:UrlPublica", UrlPublica);
+        builder.UseSetting("App:CertificadoDasChaves", CertificadoDasChavesEmBase64);
         builder.UseSetting("Email:Servidor", ContasApi.CaixaDeEntrada.Servidor);
         builder.UseSetting("Email:Porta", $"{ContasApi.CaixaDeEntrada.Porta}");
         builder.UseSetting("Email:Seguranca", "Nenhuma");
