@@ -103,6 +103,8 @@ São os únicos testes de comportamento do projeto (com os de arquitetura e o `P
 | Contas (B1) | Login com e-mail inexistente e com senha errada → mesma resposta (status e mensagem) |
 | Contas (B1) | 11ª tentativa de login no mesmo minuto e 6º cadastro na mesma hora, do mesmo IP → 429 |
 | Contas (B1) | A senha não é gravada em texto em nenhuma tabela |
+| Contas (ADR 0043) | Hash da senha com o custo mínimo; hash antigo é refeito no login sem derrubar sessões e sem restaurar uma senha trocada ao mesmo tempo |
+| Contas (ADR 0043) | Chaves dos links cifradas no banco; chave em claro é ignorada; a API não sobe fora de Development sem um certificado válido |
 | Quadro (B2-B4) | Outra conta não lê, não edita, não move e não exclui cartões e tags (→ 404); tag de outra conta num cartão → 404; vizinho de outra conta ao mover → 404 |
 | Quadro (B2) | Toda view filtra por tenant (`TenantIsolationAssertions`); chamada sem tenant → `TenantNotResolvedException` |
 | Quadro (B2-B4) | `tenantId` enviado no corpo ou na query é ignorado |

@@ -49,7 +49,7 @@ Opção 3. Não é mensageria entre módulos, que continua proibida pelo ADR 003
 
 - Tokens do Identity (`DataProtectorTokenProvider`), em dois provedores: confirmação, 24 horas, e redefinição, 1 hora. O token contém o security stamp.
 - **Uso único:** confirmar e redefinir trocam o security stamp, o que invalida todos os tokens emitidos antes. Dois usos ao mesmo tempo são barrados pelo `concurrency_stamp`: um vence, e o outro recebe 409.
-- As chaves do Data Protection ficam no PostgreSQL (`contas.chaves_de_protecao`, pacote `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`), porque o contêiner tem sistema de arquivos somente leitura e os links precisam continuar válidos depois de reiniciar.
+- As chaves do Data Protection ficam no PostgreSQL (`contas.chaves_de_protecao`, pacote `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`), porque o contêiner tem sistema de arquivos somente leitura e os links precisam continuar válidos depois de reiniciar. Elas são cifradas com um certificado que fica fora do banco ([ADR 0043](0043-encrypt-link-keys-and-raise-password-hash-cost.md)).
 
 ### Contas
 

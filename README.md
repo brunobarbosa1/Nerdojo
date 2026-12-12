@@ -110,6 +110,7 @@ Precisa de um servidor Linux com Docker, as portas 80 e 443 abertas, um domínio
 | `COMPOSE_FILE` | `docker-compose.yml` (tire o `#`) |
 | `POSTGRES_PASSWORD`, `POSTGRES_API_PASSWORD` | `openssl rand -hex 32`, uma para cada |
 | `JWT_SIGNING_KEY` | `openssl rand -base64 48` |
+| `CERTIFICADO_DAS_CHAVES` | a saída do comando que está no `.env.example`, em uma linha. Se perder, gere outro; nunca guarde junto com os backups do banco |
 | `APP_URL_PUBLICA` | `https://` e o seu domínio. Se mudar, refaça o build (`--build`): o endereço entra na prévia de links do site |
 | `EMAIL_*` | os dados do provedor, com `EMAIL_SEGURANCA=Tls` ou `StartTls` |
 
@@ -131,7 +132,7 @@ docker compose up -d --build --wait
 docker compose run --rm certbot renew --webroot -w /var/www/acme --quiet && docker compose exec -T web nginx -s reload
 ```
 
-**Atualizar.** Rode também uma vez por mês, mesmo sem mudança no código, para receber as correções das imagens:
+**Atualizar.** Rode também uma vez por mês, mesmo sem mudança no código, para receber as correções das imagens. Antes, veja se o `.env.example` ganhou alguma variável: se faltar uma no `.env`, o `docker compose` para com o nome dela, antes de mexer no que está no ar.
 
 ```bash
 git pull

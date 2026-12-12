@@ -1,4 +1,5 @@
 using System.Net;
+using Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais.Tokens;
 using Service.Kanban.Study.Modules.Contas.Infrastructure.Emails;
 using Microsoft.Extensions.Options;
 using MimeKit;
@@ -8,6 +9,8 @@ namespace Service.Kanban.Study.API.Configuration.Modules;
 internal sealed class ContasOptionsValidator(IHostEnvironment environment) : IValidateOptions<ContasOptions>
 {
     public const string UrlPublicaSetting = "App:UrlPublica";
+
+    public const string CertificadoDasChavesSetting = "App:CertificadoDasChaves";
 
     public const string EmailSection = "Email";
 
@@ -27,6 +30,14 @@ internal sealed class ContasOptionsValidator(IHostEnvironment environment) : IVa
         && uri.Fragment.Length == 0
         && uri.UserInfo.Length == 0;
 
+    private static bool IsKeyCertificate(string certificate)
+    {
+        var isValid = CertificadoDasChaves.TentarLer(certificate, out var parsed);
+        parsed?.Dispose();
+
+        return isValid;
+    }
+
     private static bool IsThisMachine(string host) =>
         host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
         || (IPAddress.TryParse(host, out var address) && IPAddress.IsLoopback(address));
@@ -37,6 +48,12 @@ internal sealed class ContasOptionsValidator(IHostEnvironment environment) : IVa
         if (!IsPublicUrl(options.UrlPublica, allowsHttp: environment.IsDevelopment()))
         {
             yield return $"{UrlPublicaSetting} needs the absolute address of the site, with https outside Development and without query or fragment.";
+        }
+
+        if (!IsKeyCertificate(options.CertificadoDasChaves)
+            && !(environment.IsDevelopment() && options.CertificadoDasChaves.Length == 0))
+        {
+            yield return $"{CertificadoDasChavesSetting} needs a certificate and its RSA private key with {CertificadoDasChaves.MenorChave} bits or more, as PEM in Base64. It is optional only in Development.";
         }
 
         if (string.IsNullOrWhiteSpace(smtp.Servidor) || smtp.Porta is < 1 or > 65535)

@@ -3,6 +3,7 @@ name: kanban-study
 services:
   database:
     image: postgres:17-alpine
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -72,6 +73,7 @@ services:
       PGUSER: ${POSTGRES_USER:-postgres}
       PGPASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}
       POSTGRES_API_PASSWORD: ${POSTGRES_API_PASSWORD:-}
+      CERTIFICADO_DAS_CHAVES: ${CERTIFICADO_DAS_CHAVES?defina CERTIFICADO_DAS_CHAVES no .env (veja .env.example)}
     volumes:
       - ./deploy/acesso-da-api.sh:/acesso-da-api.sh:ro
     networks:
@@ -102,6 +104,7 @@ services:
       ConnectionStrings__Database: Host=database;Port=5432;Database=${POSTGRES_DB:-app};Username=nerdojo_api;Password=${POSTGRES_API_PASSWORD:-}
       ReverseProxy__TrustedAddresses__0: &endereco-do-web ${REDE_DO_SITE:-172.31.240}.10
       Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY:?defina JWT_SIGNING_KEY no .env (veja .env.example)}
+      App__CertificadoDasChaves: ${CERTIFICADO_DAS_CHAVES?defina CERTIFICADO_DAS_CHAVES no .env (veja .env.example)}
       App__UrlPublica: ${APP_URL_PUBLICA:?defina APP_URL_PUBLICA no .env (veja .env.example)}
       Email__Servidor: ${EMAIL_SERVIDOR:?defina EMAIL_SERVIDOR no .env (veja .env.example)}
       Email__Porta: ${EMAIL_PORTA:?defina EMAIL_PORTA no .env (veja .env.example)}

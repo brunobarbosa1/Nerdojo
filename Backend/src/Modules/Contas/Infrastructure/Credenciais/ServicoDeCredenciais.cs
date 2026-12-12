@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using Service.Kanban.Study.BuildingBlocks.Application.Exceptions;
@@ -6,20 +7,23 @@ using Service.Kanban.Study.Modules.Contas.Domain.Contas;
 using Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais.Tokens;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Options;
 
 namespace Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais;
 
 internal sealed class ServicoDeCredenciais(
     UserManager<Credencial> userManager,
-    IPasswordHasher<Credencial> passwordHasher) : IServicoDeCredenciais
+    IPasswordHasher<Credencial> passwordHasher,
+    IOptions<PasswordHasherOptions> opcoesDoHash) : IServicoDeCredenciais
 {
+    private const int PosicaoDasIteracoesNoHash = 5;
+
     private static readonly string[] CodigosDeDuplicidade =
         [nameof(IdentityErrorDescriber.DuplicateEmail), nameof(IdentityErrorDescriber.DuplicateUserName)];
 
     private static readonly Credencial CredencialInexistente = new();
 
-    private static readonly Lazy<string> HashDeCredencialInexistente = new(() =>
-        new PasswordHasher<Credencial>().HashPassword(CredencialInexistente, Guid.NewGuid().ToString()));
+    private static readonly byte[] SalDescartavel = RandomNumberGenerator.GetBytes(16);
 
     public async Task CriarAsync(ContaId contaId, string emailNormalizado, Senha senha, CancellationToken cancellationToken)
     {
@@ -50,11 +54,11 @@ internal sealed class ServicoDeCredenciais(
         var credencial = await userManager.FindByEmailAsync(email);
         if (credencial is null)
         {
-            passwordHasher.VerifyHashedPassword(CredencialInexistente, HashDeCredencialInexistente.Value, senha);
+            passwordHasher.HashPassword(CredencialInexistente, senha);
             return null;
         }
 
-        return await userManager.CheckPasswordAsync(credencial, senha) && credencial.EmailConfirmed ? SessaoDe(credencial) : null;
+        return SenhaConfere(credencial, senha) && credencial.EmailConfirmed ? SessaoDe(credencial) : null;
     }
 
     public async Task<SessaoDaContaDto?> TrocarSenhaAsync(
@@ -94,11 +98,11 @@ internal sealed class ServicoDeCredenciais(
         var credencial = await userManager.FindByIdAsync(contaId.Value.ToString());
         if (credencial is null)
         {
-            passwordHasher.VerifyHashedPassword(CredencialInexistente, HashDeCredencialInexistente.Value, senha);
+            passwordHasher.HashPassword(CredencialInexistente, senha);
             return false;
         }
 
-        var senhaConfere = passwordHasher.VerifyHashedPassword(credencial, credencial.PasswordHash!, senha) != PasswordVerificationResult.Failed;
+        var senhaConfere = SenhaConfere(credencial, senha);
         var linkVale = await userManager.VerifyUserTokenAsync(
             credencial,
             ProvedorDeTokenDeConfirmacao.Nome,
@@ -163,6 +167,34 @@ internal sealed class ServicoDeCredenciais(
 
     private static InvalidOperationException FalhaDoIdentity(string oQueFalhou, IdentityResult resultado) =>
         new($"{oQueFalhou}: {string.Join(", ", resultado.Errors.Select(erro => erro.Code))}.");
+
+    private bool SenhaConfere(Credencial credencial, string senha)
+    {
+        var resultado = passwordHasher.VerifyHashedPassword(credencial, credencial.PasswordHash!, senha);
+        if (resultado == PasswordVerificationResult.Failed)
+        {
+            CompletarOCustoDoHash(credencial.PasswordHash!, senha);
+            return false;
+        }
+
+        if (resultado == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            credencial.PasswordHash = passwordHasher.HashPassword(credencial, senha);
+        }
+
+        return true;
+    }
+
+    private void CompletarOCustoDoHash(string hash, string senha)
+    {
+        var iteracoesDoHash = BinaryPrimitives.ReadInt32BigEndian(Convert.FromBase64String(hash).AsSpan(PosicaoDasIteracoesNoHash));
+        var iteracoes = opcoesDoHash.Value.IterationCount;
+        var iteracoesQueFaltam = iteracoes - Math.Clamp(iteracoesDoHash, 0, iteracoes);
+        if (iteracoesQueFaltam > 0)
+        {
+            Rfc2898DeriveBytes.Pbkdf2(senha, SalDescartavel, iteracoesQueFaltam, HashAlgorithmName.SHA512, SHA256.HashSizeInBytes);
+        }
+    }
 
     private async Task<Credencial> ObterAsync(ContaId contaId) =>
         await userManager.FindByIdAsync(contaId.Value.ToString())

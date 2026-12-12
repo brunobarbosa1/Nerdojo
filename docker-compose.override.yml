@@ -6,6 +6,7 @@ services:
   acesso:
     environment:
       POSTGRES_API_PASSWORD: ${POSTGRES_API_PASSWORD:-local}
+      CERTIFICADO_DAS_CHAVES: ${CERTIFICADO_DAS_CHAVES:-local}
 
   api:
     environment:

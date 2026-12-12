@@ -29,6 +29,7 @@ internal static class ModulesConfiguration
             .Configure<IConfiguration>((options, configuration) =>
             {
                 options.UrlPublica = configuration[ContasOptionsValidator.UrlPublicaSetting] ?? string.Empty;
+                options.CertificadoDasChaves = configuration[ContasOptionsValidator.CertificadoDasChavesSetting] ?? string.Empty;
                 configuration.GetSection(ContasOptionsValidator.EmailSection).Bind(options.Smtp);
             })
             .ValidateOnStart();

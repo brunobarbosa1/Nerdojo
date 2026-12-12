@@ -55,3 +55,4 @@ cada ADR diz a **origem** e se a decisão foi **mantida**, **modernizada** ou é
 | [0040](0040-resource-limits-reverse-proxy-and-containers.md) | Limites de leituras e conexões por conta e módulo, proxy reverso confiável e contêineres | Plano do projeto (B5) | Nova; completada por 0042 |
 | [0041](0041-transactional-email-and-account-recovery.md) | E-mail transacional com fila em memória, confirmação de e-mail e redefinição de senha | Plano do projeto (B6) | Nova |
 | [0042](0042-production-stack-with-nginx-and-least-privilege-database-user.md) | Produção com Nginx na borda e usuário do banco com menos privilégios | Plano do projeto (F3) | Nova |
+| [0043](0043-encrypt-link-keys-and-raise-password-hash-cost.md) | Chaves dos links de e-mail cifradas com certificado fora do banco; hash da senha com 220.000 iterações | Auditoria de credenciais | Nova |
