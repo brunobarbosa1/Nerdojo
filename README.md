@@ -28,7 +28,7 @@ O **Nerdojo** é um kanban de estudos. Cada pessoa tem o próprio quadro, com o 
 
 <table>
   <tr>
-    <td width="50%"><strong>Filtre por tecnologia</strong><br><br><img src="Frontend/design/telas/filtro.png" alt="Filtro por tags aberto"></td>
+    <td width="50%"><strong>Filtre por assunto</strong><br><br><img src="Frontend/design/telas/filtro.png" alt="Filtro por tags aberto"></td>
     <td width="50%"><strong>Organize as tags</strong><br><br><img src="Frontend/design/telas/tags.png" alt="Janela de gerenciar tags"></td>
   </tr>
 </table>
