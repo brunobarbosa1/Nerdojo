@@ -49,7 +49,7 @@ O **Nerdojo** é um kanban de estudos. Cada pessoa tem o próprio quadro, com o 
 
 | Contexto | Responsabilidade | Agregados |
 |---|---|---|
-| **Contas** | Cadastro, login e sessão | `Conta` |
+| **Contas** | Cadastro, confirmação de e-mail, login, senha e sessão | `Conta` |
 | **Quadro** | Cartões, colunas e tags de cada conta | `Cartao`, `Tag` |
 
 ```mermaid
@@ -66,8 +66,13 @@ Prefixo: `/api/v1`
 | Método | Rota | O que faz |
 |---|---|---|
 | `POST` | `/contas/cadastro` | Cria a conta |
+| `POST` | `/contas/confirmar-email` | Confirma o e-mail |
+| `POST` | `/contas/reenviar-confirmacao` | Reenvia o link de confirmação |
 | `POST` | `/contas/login` | Entra |
 | `POST` | `/contas/logout` | Sai |
+| `POST` | `/contas/esqueci-a-senha` | Envia o link para criar uma nova senha |
+| `POST` | `/contas/redefinir-senha` | Cria uma nova senha com o link |
+| `POST` | `/contas/trocar-senha` | Troca a senha de quem está logado |
 | `GET` | `/contas/atual` | Mostra a conta logada |
 
 **Quadro**
