@@ -187,7 +187,7 @@ public sealed class LeiturasPorContaTests : TestBase
         await conexao.ExecuteAsync(
             """
             INSERT INTO quadro.cartoes (id, tenant_id, titulo, descricao, coluna, posicao, tag_ids, criado_em, movido_em)
-            SELECT gen_random_uuid(), @Conta, 'Estudar ' || numero, repeat('é', 2000), 'QueroAprender', 'c' || lpad(numero::text, 3, '0'), ARRAY[]::uuid[], now(), now()
+            SELECT gen_random_uuid(), @Conta, 'Estudar ' || numero, repeat('😀', 1000), 'QueroAprender', 'c' || lpad(numero::text, 3, '0'), ARRAY[]::uuid[], now(), now()
             FROM generate_series(1, 1000) AS numero
             """,
             new { Conta = Guid.Parse(new JsonWebToken(token).Subject) });
