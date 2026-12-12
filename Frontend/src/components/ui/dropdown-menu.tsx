@@ -33,7 +33,7 @@ function DropdownMenuItem({ className, ...props }: React.ComponentProps<typeof D
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
-      className={cn(item, 'min-h-[34px] gap-2.5 px-2 text-[13px]', className)}
+      className={cn(item, 'min-h-[34px] gap-2.5 px-2 text-[13px] max-md:min-h-11', className)}
       {...props}
     />
   );

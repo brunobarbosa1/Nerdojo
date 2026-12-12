@@ -36,7 +36,7 @@ function CartaoMini({ titulo, tag, cor, dominado = false }: CartaoDaPrevia & { d
         {dominado && <CheckDeDominado mini />}
         <span className={cn('truncate', !dominado && 'font-medium')}>{titulo}</span>
       </span>
-      <TagChip mini nome={tag} cor={cor} />
+      <TagChip tamanho="mini" nome={tag} cor={cor} />
     </div>
   );
 }
@@ -47,7 +47,7 @@ function CartaoFlutuando() {
       <div className="absolute inset-x-0 -top-[5px] h-0.5 rounded-xs bg-foreground" />
       <div className="absolute top-1 -right-1.5 left-1.5 flex rotate-2 flex-col items-start gap-1.5 rounded-[7px] border border-border-strong bg-card p-2.5 shadow-preview">
         <span className="text-[13px] leading-[1.35] font-medium whitespace-nowrap">Verbos irregulares</span>
-        <TagChip mini nome="Inglês" cor="azul" />
+        <TagChip tamanho="mini" nome="Inglês" cor="azul" />
       </div>
     </div>
   );

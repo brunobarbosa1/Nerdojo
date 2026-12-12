@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { ChevronDown, KeyRound, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, Monitor, Moon, Sun, Tags } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRef, useState } from 'react';
 import { temStatus } from '@/api/cliente';
@@ -31,7 +31,7 @@ function EscolhaDeTema() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <div className="flex min-h-[34px] items-center justify-between pr-1 pl-2 text-[13px]">
+    <div className="flex min-h-[34px] items-center max-md:min-h-12 justify-between pr-1 pl-2 text-[13px]">
       <span id="rotulo-do-tema">Tema</span>
       <DropdownMenuRadioGroup
         value={theme}
@@ -45,7 +45,7 @@ function EscolhaDeTema() {
             value={id}
             aria-label={rotulo}
             title={rotulo}
-            className="h-6 w-8 border border-transparent text-muted-foreground data-[state=checked]:bg-card data-[state=checked]:text-foreground data-[state=checked]:border-border"
+            className="h-6 w-8 max-md:size-11 border border-transparent text-muted-foreground data-[state=checked]:bg-card data-[state=checked]:text-foreground data-[state=checked]:border-border"
             onSelect={(evento) => {
               evento.preventDefault();
             }}
@@ -58,7 +58,12 @@ function EscolhaDeTema() {
   );
 }
 
-export function MenuDaConta({ conta }: { conta: Conta }) {
+interface MenuDaContaProps {
+  conta: Conta;
+  aoGerenciarTags?: ((origem: HTMLElement | null) => void) | undefined;
+}
+
+export function MenuDaConta({ conta, aoGerenciarTags }: MenuDaContaProps) {
   const botao = useRef<HTMLButtonElement>(null);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
   const saida = useMutation({
@@ -77,12 +82,12 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
         <DropdownMenuTrigger
           ref={botao}
           aria-label="Menu da conta"
-          className="flex items-center gap-1 rounded-full border border-border bg-card py-[3px] pr-1 pl-[3px] text-muted-foreground"
+          className="flex items-center justify-center gap-1 rounded-full text-muted-foreground max-md:size-11 md:border md:border-border md:bg-card md:py-[3px] md:pr-1 md:pl-[3px]"
         >
-          <Avatar>
-            <AvatarFallback>{iniciais(conta.nome)}</AvatarFallback>
+          <Avatar className="max-md:size-8">
+            <AvatarFallback className="max-md:text-xs">{iniciais(conta.nome)}</AvatarFallback>
           </Avatar>
-          <ChevronDown size={14} strokeWidth={1.5} aria-hidden />
+          <ChevronDown size={14} strokeWidth={1.5} className="max-md:hidden" aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[248px]">
           <DropdownMenuLabel className="flex flex-col gap-0.5">
@@ -92,6 +97,16 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
           <DropdownMenuSeparator />
           <EscolhaDeTema />
           <DropdownMenuSeparator />
+          {aoGerenciarTags && (
+            <DropdownMenuItem
+              onSelect={() => {
+                aoGerenciarTags(botao.current);
+              }}
+            >
+              <Tags size={15} strokeWidth={1.5} aria-hidden />
+              Gerenciar tags
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onSelect={() => {
               setTrocandoSenha(true);

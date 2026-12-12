@@ -1,5 +1,5 @@
-import { MutationCache, QueryCache, QueryClient, useQuery } from '@tanstack/react-query';
-import { ErroDaApi, temStatus } from './cliente';
+import { MutationCache, notifyManager, QueryCache, QueryClient, useQuery } from '@tanstack/react-query';
+import { abandonarPagina, ErroDaApi, temStatus } from './cliente';
 import { obterContaAtual, type Conta } from './contas';
 
 const CHAVE_DA_SESSAO = ['sessao'];
@@ -7,16 +7,15 @@ const LIMITE_DE_TENTATIVAS = 2;
 
 export const PARAMETRO_DE_SESSAO_ENCERRADA = 'sessao-encerrada';
 
+const ENTROU = 'entrou';
+const SAIU = 'saiu';
+
 const outrasAbas = new BroadcastChannel('sessao');
 
 const lerConta = (cliente: QueryClient) => cliente.getQueryData<Conta | null>(CHAVE_DA_SESSAO);
 
-const recomecarEm = (endereco: string) => {
-  window.location.replace(endereco);
-};
-
 const encerrarSessao = () => {
-  recomecarEm(`/entrar?${PARAMETRO_DE_SESSAO_ENCERRADA}`);
+  abandonarPagina(`/entrar?${PARAMETRO_DE_SESSAO_ENCERRADA}`);
 };
 
 async function obterSessao(cliente: QueryClient) {
@@ -24,7 +23,7 @@ async function obterSessao(cliente: QueryClient) {
   try {
     const conta = await obterContaAtual();
     if (anterior && anterior.id !== conta.id) {
-      recomecarEm('/');
+      abandonarPagina('/');
       return anterior;
     }
     return conta;
@@ -52,16 +51,17 @@ export const conferirSessao = (cliente: QueryClient) =>
   cliente.invalidateQueries({ queryKey: CHAVE_DA_SESSAO }, { throwOnError: true });
 
 export async function abrirSessao(cliente: QueryClient) {
-  outrasAbas.postMessage('entrou');
+  outrasAbas.postMessage(ENTROU);
   await conferirSessao(cliente);
 }
 
 export function fecharSessao() {
-  outrasAbas.postMessage('saiu');
-  recomecarEm('/entrar');
+  outrasAbas.postMessage(SAIU);
+  abandonarPagina('/entrar');
 }
 
 export function criarCliente() {
+  notifyManager.setScheduler(queueMicrotask);
   const aoFalhar = (erro: Error) => {
     if (temStatus(erro, 401) && lerConta(cliente)) {
       encerrarSessao();
@@ -74,9 +74,16 @@ export function criarCliente() {
       queries: {
         retry: (tentativas, erro) => !(erro instanceof ErroDaApi) && tentativas < LIMITE_DE_TENTATIVAS,
       },
-      mutations: { gcTime: 0 },
     },
   });
-  outrasAbas.addEventListener('message', () => void conferirSessao(cliente).catch(() => null));
+  outrasAbas.addEventListener('message', ({ data }: MessageEvent<string>) => {
+    if (!lerConta(cliente)) {
+      void conferirSessao(cliente).catch(() => null);
+    } else if (data === SAIU) {
+      encerrarSessao();
+    } else {
+      abandonarPagina('/');
+    }
+  });
   return cliente;
 }

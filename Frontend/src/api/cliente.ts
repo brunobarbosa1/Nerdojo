@@ -33,12 +33,25 @@ async function lerProblema(resposta: Response) {
   return problema.safeParse(corpo).data ?? {};
 }
 
+const pagina = { abandonada: false };
+
+export function abandonarPagina(destino: string) {
+  pagina.abandonada = true;
+  window.location.replace(destino);
+}
+
+const nuncaResponder = () => new Promise<never>(() => undefined);
+
 type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
-async function enviar(metodo: Metodo, rota: string, corpo?: object) {
+async function enviar(metodo: Metodo, rota: string, corpo?: object, signal?: AbortSignal) {
+  if (pagina.abandonada) {
+    return nuncaResponder();
+  }
   const resposta = await fetch(`/api/v1${rota}`, {
     method: metodo,
     credentials: 'include',
+    signal: signal ?? null,
     ...(corpo && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }),
   });
   if (!resposta.ok) {
@@ -47,11 +60,16 @@ async function enviar(metodo: Metodo, rota: string, corpo?: object) {
   return resposta;
 }
 
-export async function buscar<T>(rota: string) {
-  const resposta = await enviar('GET', rota);
+export async function buscar<T>(rota: string, signal?: AbortSignal) {
+  const resposta = await enviar('GET', rota, undefined, signal);
   return (await resposta.json()) as T;
 }
 
 export async function alterar(metodo: Exclude<Metodo, 'GET'>, rota: string, corpo?: object) {
   await enviar(metodo, rota, corpo);
+}
+
+export async function criar(rota: string, corpo: object) {
+  const resposta = await enviar('POST', rota, corpo);
+  return z.string().parse(await resposta.json());
 }

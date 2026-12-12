@@ -1,10 +1,17 @@
 import { cn } from 'cn';
 import type { CorDeTag } from '@/lib/coresDeTag';
 
+const TAMANHOS = {
+  mini: 'h-[19px] gap-[5px] rounded-[5px] px-1.5 text-[11px]',
+  normal: 'h-[22px] gap-1.5 rounded-md px-2 text-xs',
+  grande: 'h-6 gap-1.5 rounded-md px-[9px] text-[12.5px]',
+};
+
 interface TagChipProps {
   nome: string;
   cor: CorDeTag;
-  mini?: boolean;
+  tamanho?: keyof typeof TAMANHOS;
+  className?: string;
   children?: React.ReactNode;
 }
 
@@ -18,16 +25,13 @@ export function PontoDaTag({ cor, className }: { cor: CorDeTag; className?: stri
   );
 }
 
-export function TagChip({ nome, cor, mini = false, children }: TagChipProps) {
+export function TagChip({ nome, cor, tamanho = 'normal', className, children }: TagChipProps) {
   return (
     <span
-      className={cn(
-        'inline-flex max-w-full items-center font-medium',
-        mini ? 'h-[19px] gap-[5px] rounded-[5px] px-1.5 text-[11px]' : 'h-[22px] gap-1.5 rounded-md px-2 text-xs',
-      )}
+      className={cn('inline-flex max-w-full items-center font-medium', TAMANHOS[tamanho], className)}
       style={{ background: `var(--tag-${cor}-bg)`, color: `var(--tag-${cor}-text)` }}
     >
-      <PontoDaTag cor={cor} className={mini ? 'size-[5px]' : undefined} />
+      <PontoDaTag cor={cor} className={tamanho === 'mini' ? 'size-[5px]' : undefined} />
       <span className="truncate">{nome}</span>
       {children}
     </span>
