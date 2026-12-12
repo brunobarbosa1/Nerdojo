@@ -145,10 +145,10 @@ Todas as rotas exigem `Quadro.Gerenciar`, exceto as de acesso (cadastro, login, 
 | Método | Rota | Ação |
 |---|---|---|
 | POST | `/api/v1/contas/cadastro` | Cadastro: 202 sempre igual e um link por e-mail |
-| POST | `/api/v1/contas/confirmar-email` | `{ contaId, token, senha }` |
+| POST | `/api/v1/contas/confirmar-email` | `{ conta, token, senha }` |
 | POST | `/api/v1/contas/reenviar-confirmacao` | `{ email }`: 202 sempre igual |
 | POST | `/api/v1/contas/esqueci-a-senha` | `{ email }`: 202 sempre igual |
-| POST | `/api/v1/contas/redefinir-senha` | `{ contaId, token, novaSenha }` |
+| POST | `/api/v1/contas/redefinir-senha` | `{ conta, token, novaSenha }` |
 | POST | `/api/v1/contas/trocar-senha` | `{ senhaAtual, novaSenha }`, logado |
 | POST | `/api/v1/contas/login` | Login (define o cookie) |
 | POST | `/api/v1/contas/logout` | Apaga o cookie e encerra as sessões da conta |

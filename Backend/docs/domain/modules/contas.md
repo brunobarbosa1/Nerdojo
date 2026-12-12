@@ -16,8 +16,10 @@ Global (sem tenant), schema `contas`. Cadastro, login e sessão. O id da conta �
 |---|---|---|
 | `CadastrarContaCommand` | `POST /api/v1/contas/cadastro` | Já entra logado. 5 por hora por IP |
 | `EntrarCommand` | `POST /api/v1/contas/login` | Erro único para e-mail inexistente e senha errada. 10 por minuto por IP |
-| (sem command) | `POST /api/v1/contas/logout` | Apaga o cookie; não revoga o token (ADR 0036) |
+| `EncerrarSessoesCommand` | `POST /api/v1/contas/logout` | Apaga o cookie e encerra as sessões da conta em todos os aparelhos (ADR 0036) |
+| `TrocarSenhaCommand` | `POST /api/v1/contas/trocar-senha` | Exige a senha atual. Encerra as outras sessões e devolve um cookie novo. 10 por hora por conta |
 | `ObterContaAtualQuery` | `GET /api/v1/contas/atual` | |
+| `ObterVersaoDaSessaoQuery` | (sem rota) | Usada pela API em toda requisição autenticada, com cache de 30 s, para recusar sessão encerrada |
 
 O formato e o tamanho do e-mail (até 254) são conferidos só no validator, não no domínio.
 

@@ -63,6 +63,7 @@ Opção 3. Não é mensageria entre módulos, que continua proibida pelo ADR 003
 | `POST contas/trocar-senha` | `204` com cookie novo, ou `409` se a senha atual não confere |
 
 - **Confirmar pede a senha da conta.** Sem isso, alguém cadastra o e-mail de outra pessoa com uma senha que só ele conhece, a pessoa clica no link achando que é dela, e os dois ficam com a mesma conta. Quem não sabe a senha usa "esqueci a senha", que troca a senha e também confirma o e-mail.
+- Confirmar e redefinir recebem `conta` no corpo, porque quem clica no link não tem sessão. Isso não é o tenant vindo do cliente, que o [ADR 0033](0033-multi-tenancy-shared-database.md) proíbe: o valor só localiza a credencial, dentro do módulo Contas, que é global; quem autoriza é o token assinado, que vale para uma conta só; e nenhuma sessão é aberta. A consulta da versão da sessão também recebe `Conta`, com o valor da claim `sub` já validada.
 - Login antes de confirmar dá a mesma resposta do login inválido.
 - O cadastro calcula o hash da senha nos dois casos. Dois cadastros do mesmo e-mail ao mesmo tempo também respondem `202` os dois: o índice único decide, e o segundo é ignorado.
 - O 409 da senha atual errada não é um 401, para o front não confundir com sessão encerrada.

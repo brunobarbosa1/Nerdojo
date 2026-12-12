@@ -3,8 +3,10 @@ using Service.Kanban.Study.API.Configuration.Authorization;
 using Service.Kanban.Study.API.Configuration.RateLimiting;
 using Service.Kanban.Study.API.Modules.Quadro;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.CadastrarConta;
+using Service.Kanban.Study.Modules.Contas.Application.Contas.EncerrarSessoes;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.Entrar;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.ObterContaAtual;
+using Service.Kanban.Study.Modules.Contas.Application.Contas.TrocarSenha;
 using Service.Kanban.Study.Modules.Contas.Application.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +16,10 @@ namespace Service.Kanban.Study.API.Modules.Contas.Contas;
 
 [ApiController]
 [Route("api/v1/contas")]
-public sealed class ContasController(IContasModule contasModule, AccessTokenSession accessTokenSession) : ControllerBase
+public sealed class ContasController(
+    IContasModule contasModule,
+    AccessTokenSession accessTokenSession,
+    SessoesVigentes sessoesVigentes) : ControllerBase
 {
     private const string LoginInvalido = "E-mail ou senha inválidos";
 
@@ -28,7 +33,8 @@ public sealed class ContasController(IContasModule contasModule, AccessTokenSess
             new CadastrarContaCommand(request.Nome, request.Email, request.Senha),
             cancellationToken);
 
-        accessTokenSession.Start(Response, contaId);
+        var sessao = await contasModule.ExecuteCommandAsync(new EntrarCommand(request.Email, request.Senha), cancellationToken);
+        accessTokenSession.Start(Response, sessao!);
 
         return Created("/api/v1/contas/atual", contaId);
     }
@@ -40,13 +46,13 @@ public sealed class ContasController(IContasModule contasModule, AccessTokenSess
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Entrar(EntrarRequest request, CancellationToken cancellationToken)
     {
-        var contaId = await contasModule.ExecuteCommandAsync(new EntrarCommand(request.Email, request.Senha), cancellationToken);
-        if (contaId is null)
+        var sessao = await contasModule.ExecuteCommandAsync(new EntrarCommand(request.Email, request.Senha), cancellationToken);
+        if (sessao is null)
         {
             return Problem(statusCode: StatusCodes.Status401Unauthorized, title: LoginInvalido);
         }
 
-        accessTokenSession.Start(Response, contaId.Value);
+        accessTokenSession.Start(Response, sessao);
 
         return NoContent();
     }
@@ -54,9 +60,32 @@ public sealed class ContasController(IContasModule contasModule, AccessTokenSess
     [HttpPost("logout")]
     [HasPermission(QuadroPermissions.Gerenciar)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public IActionResult Sair()
+    public async Task<IActionResult> Sair(CancellationToken cancellationToken)
     {
+        await contasModule.ExecuteCommandAsync(new EncerrarSessoesCommand(), cancellationToken);
+        sessoesVigentes.Esquecer(User);
         accessTokenSession.End(Response);
+
+        return NoContent();
+    }
+
+    [HttpPost("trocar-senha")]
+    [HasPermission(QuadroPermissions.Gerenciar)]
+    [EnableRateLimiting(RateLimitPolicies.TrocaDeSenha)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> TrocarSenha(TrocarSenhaRequest request, CancellationToken cancellationToken)
+    {
+        var sessao = await contasModule.ExecuteCommandAsync(
+            new TrocarSenhaCommand(request.SenhaAtual, request.NovaSenha),
+            cancellationToken);
+        if (sessao is null)
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Senha atual incorreta");
+        }
+
+        sessoesVigentes.Esquecer(User);
+        accessTokenSession.Start(Response, sessao);
 
         return NoContent();
     }

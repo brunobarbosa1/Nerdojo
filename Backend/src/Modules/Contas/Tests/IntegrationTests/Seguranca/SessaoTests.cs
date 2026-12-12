@@ -67,14 +67,16 @@ public sealed partial class SessaoTests : TestBase
     [TestCase(TokenInvalido.SemExpiracao)]
     public async Task ObterContaAtual_ComTokenInvalido_Retorna401SemDetalharOMotivo(TokenInvalido tipo)
     {
-        var contaId = new JsonWebToken(await CadastrarERetornarTokenAsync()).Subject;
-        var tokenInvalido = CriarTokenInvalido(tipo, contaId);
+        var tokenDaSessao = new JsonWebToken(await CadastrarERetornarTokenAsync());
+        var tokenInvalido = CriarTokenInvalido(tipo, tokenDaSessao);
         using var cliente = NovoCliente(guardarCookies: false);
 
+        var respostaAoTokenValido = await ObterContaAtualComTokenAsync(cliente, CriarTokenValido(tokenDaSessao));
         var resposta = await ObterContaAtualComTokenAsync(cliente, tokenInvalido);
 
         Assert.Multiple(() =>
         {
+            Assert.That(respostaAoTokenValido.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That(resposta.Headers.WwwAuthenticate.ToString(), Is.EqualTo("Bearer"));
         });
@@ -125,7 +127,7 @@ public sealed partial class SessaoTests : TestBase
         SemExpiracao,
     }
 
-    private static string CriarTokenInvalido(TokenInvalido tipo, string contaId)
+    private static string CriarTokenInvalido(TokenInvalido tipo, JsonWebToken sessao)
     {
         var configuracao = ContasApi.Factory.Services.GetRequiredService<IConfiguration>();
         var emissor = configuracao["Authentication:Jwt:Issuer"]!;
@@ -135,15 +137,24 @@ public sealed partial class SessaoTests : TestBase
 
         return tipo switch
         {
-            TokenInvalido.ExpiradoHaCincoSegundos => CriarToken(contaId, chave, emissor, audiencia, agora.AddHours(-1), agora.AddSeconds(-5)),
-            TokenInvalido.AssinadoPorOutraChave => CriarToken(contaId, System.Security.Cryptography.RandomNumberGenerator.GetBytes(48), emissor, audiencia, agora, agora.AddHours(1)),
-            TokenInvalido.SemAssinatura => SemAssinatura(CriarToken(contaId, chave, emissor, audiencia, agora, agora.AddHours(1))),
-            TokenInvalido.DeOutroEmissor => CriarToken(contaId, chave, "outro-emissor", audiencia, agora, agora.AddHours(1)),
-            TokenInvalido.ParaOutraAudiencia => CriarToken(contaId, chave, emissor, "outra-audiencia", agora, agora.AddHours(1)),
-            TokenInvalido.SemExpiracao => CriarToken(contaId, chave, emissor, audiencia, agora, expiraEm: null),
+            TokenInvalido.ExpiradoHaCincoSegundos => CriarToken(sessao, chave, emissor, audiencia, agora.AddHours(-1), agora.AddSeconds(-5)),
+            TokenInvalido.AssinadoPorOutraChave => CriarToken(sessao, System.Security.Cryptography.RandomNumberGenerator.GetBytes(48), emissor, audiencia, agora, agora.AddHours(1)),
+            TokenInvalido.SemAssinatura => SemAssinatura(CriarToken(sessao, chave, emissor, audiencia, agora, agora.AddHours(1))),
+            TokenInvalido.DeOutroEmissor => CriarToken(sessao, chave, "outro-emissor", audiencia, agora, agora.AddHours(1)),
+            TokenInvalido.ParaOutraAudiencia => CriarToken(sessao, chave, emissor, "outra-audiencia", agora, agora.AddHours(1)),
+            TokenInvalido.SemExpiracao => CriarToken(sessao, chave, emissor, audiencia, agora, expiraEm: null),
             _ => throw new ArgumentOutOfRangeException(nameof(tipo)),
         };
     }
+
+    private static string CriarTokenValido(JsonWebToken sessao) =>
+        CriarToken(
+            sessao,
+            Convert.FromBase64String(ApiFactory.ChaveDeAssinatura),
+            sessao.Issuer,
+            sessao.Audiences.Single(),
+            DateTime.UtcNow,
+            DateTime.UtcNow.AddHours(1));
 
     private static string SemAssinatura(string token)
     {
@@ -151,7 +162,7 @@ public sealed partial class SessaoTests : TestBase
         return $"{cabecalho}.{token.Split('.')[1]}.";
     }
 
-    private static string CriarToken(string contaId, byte[] chave, string emissor, string audiencia, DateTime emitidoEm, DateTime? expiraEm)
+    private static string CriarToken(JsonWebToken sessao, byte[] chave, string emissor, string audiencia, DateTime emitidoEm, DateTime? expiraEm)
     {
         return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(new SecurityTokenDescriptor
         {
@@ -159,8 +170,9 @@ public sealed partial class SessaoTests : TestBase
             Audience = audiencia,
             Subject = new ClaimsIdentity(
             [
-                new Claim(JwtRegisteredClaimNames.Sub, contaId),
-                new Claim("tenant_id", contaId),
+                new Claim(JwtRegisteredClaimNames.Sub, sessao.Subject),
+                new Claim("tenant_id", sessao.Subject),
+                sessao.GetClaim("sessao"),
                 new Claim("permission", "Quadro.Gerenciar"),
             ]),
             IssuedAt = emitidoEm,

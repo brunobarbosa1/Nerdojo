@@ -20,6 +20,9 @@ internal static class CookieJwtAuthentication
             serviceProvider.GetRequiredService<IOptions<AccessTokenOptions>>(),
             serviceProvider.GetRequiredService<IWebHostEnvironment>()));
 
+        services.AddMemoryCache();
+        services.AddSingleton<SessoesVigentes>();
+
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<AccessTokenOptions>>((jwtBearer, accessToken) =>
@@ -53,6 +56,14 @@ internal static class CookieJwtAuthentication
                         }
 
                         return Task.CompletedTask;
+                    },
+                    OnTokenValidated = async context =>
+                    {
+                        var sessoesVigentes = context.HttpContext.RequestServices.GetRequiredService<SessoesVigentes>();
+                        if (!await sessoesVigentes.ContemAsync(context.Principal, context.HttpContext.RequestAborted))
+                        {
+                            context.Fail("A sessão foi encerrada.");
+                        }
                     },
                 };
             });

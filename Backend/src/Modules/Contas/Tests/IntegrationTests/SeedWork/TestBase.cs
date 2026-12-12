@@ -51,6 +51,14 @@ public abstract class TestBase
         return CookieDeAcesso(resposta)?.Value.ToString() ?? throw new InvalidOperationException("O cadastro não devolveu o cookie de acesso.");
     }
 
+    protected static async Task<string> EntrarERetornarTokenAsync(string email, string senha)
+    {
+        using var cliente = NovoCliente(guardarCookies: false);
+        var resposta = await EntrarAsync(cliente, email, senha);
+        Assert.That(resposta.IsSuccessStatusCode, Is.True, await resposta.Content.ReadAsStringAsync());
+        return CookieDeAcesso(resposta)?.Value.ToString() ?? throw new InvalidOperationException("O login não devolveu o cookie de acesso.");
+    }
+
     protected static HttpRequestMessage ComToken(HttpMethod metodo, string rota, string token, HttpContent? conteudo = null)
     {
         var requisicao = new HttpRequestMessage(metodo, rota) { Content = conteudo };

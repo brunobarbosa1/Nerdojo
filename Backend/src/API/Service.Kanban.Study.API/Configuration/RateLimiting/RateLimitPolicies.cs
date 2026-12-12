@@ -12,6 +12,8 @@ public static class RateLimitPolicies
 
     public const string Cadastro = "cadastro";
 
+    public const string TrocaDeSenha = "troca-de-senha";
+
     public const int ChangesWaitingPerAccount = 20;
 
     public const int ReadsAtATimePerAccount = 4;
@@ -42,6 +44,7 @@ public static class RateLimitPolicies
                 PartitionedRateLimiter.Create<HttpContext, string>(context => ReadsOfAllAccounts(context, readsAtATime)));
             options.AddPolicy(Login, context => PerClientIp(context, permitLimit: 10, window: TimeSpan.FromMinutes(1)));
             options.AddPolicy(Cadastro, context => PerClientIp(context, permitLimit: 5, window: TimeSpan.FromHours(1)));
+            options.AddPolicy(TrocaDeSenha, context => PerAccount(context, permitLimit: 10, window: TimeSpan.FromHours(1)));
         });
 
         return services;
@@ -81,8 +84,16 @@ public static class RateLimitPolicies
         HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method);
 
     private static RateLimitPartition<string> PerClientIp(HttpContext context, int permitLimit, TimeSpan window) =>
+        InWindow(ClientNetwork(context.Connection.RemoteIpAddress), permitLimit, window);
+
+    private static RateLimitPartition<string> PerAccount(HttpContext context, int permitLimit, TimeSpan window) =>
+        TryGetAccount(context, out var account)
+            ? InWindow(account.ToString(), permitLimit, window)
+            : RateLimitPartition.GetNoLimiter(NotLimited);
+
+    private static RateLimitPartition<string> InWindow(string key, int permitLimit, TimeSpan window) =>
         RateLimitPartition.GetFixedWindowLimiter(
-            ClientNetwork(context.Connection.RemoteIpAddress),
+            key,
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = permitLimit,
