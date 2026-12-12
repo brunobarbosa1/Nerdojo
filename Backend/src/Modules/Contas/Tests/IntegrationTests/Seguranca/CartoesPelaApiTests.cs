@@ -230,6 +230,61 @@ public sealed class CartoesPelaApiTests : TestBase
     }
 
     [Test]
+    public async Task MoverCartao_EmRajadaParaOMesmoLugar_NaoRepetePosicao()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        var cartaoIds = new List<Guid>();
+        for (var numero = 1; numero <= 15; numero++)
+        {
+            cartaoIds.Add(await CriarCartaoAsync(cliente, token, $"corrida {numero}"));
+        }
+
+        var respostas = await Task.WhenAll(cartaoIds.Select(cartaoId => cliente.SendAsync(Movimento(cartaoId, token))));
+
+        var posicoesDistintas = await NoBancoAsync<int>(
+            "SELECT count(DISTINCT posicao) FROM quadro.cartoes WHERE id = ANY (@Ids) AND coluna = 'Dominei'",
+            new { Ids = cartaoIds.ToArray() });
+        Assert.Multiple(() =>
+        {
+            Assert.That(respostas.Select(resposta => resposta.StatusCode), Has.All.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(posicoesDistintas, Is.EqualTo(15));
+        });
+    }
+
+    [TestCase("abc")]
+    [TestCase("")]
+    [TestCase("' OR 1=1 --")]
+    public async Task ObterQuadro_ComTagIdInvalidoNoFiltro_Retorna400(string tagId)
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+
+        var resposta = await cliente.SendAsync(ComToken(
+            HttpMethod.Get,
+            $"/api/v1/quadro?tagIds={Uri.EscapeDataString(tagId)}",
+            token));
+
+        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Test]
+    public async Task MoverCartao_ComTenantIdDeOutraContaNoCorpo_MoveNaContaDoCookie()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        var cartaoId = await CriarCartaoAsync(cliente, token, "Estudar DDD");
+
+        var resposta = await cliente.SendAsync(ComToken(
+            HttpMethod.Post,
+            $"/api/v1/cartoes/{cartaoId}/mover",
+            token,
+            JsonContent.Create(new { coluna = "Dominei", tenantId = Guid.NewGuid() })));
+
+        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Test]
     public async Task ExcluirTag_EnquantoUmCartaoEhCriadoComEla_NenhumCartaoFicaComTagExcluida()
     {
         var token = await CadastrarERetornarTokenAsync();
