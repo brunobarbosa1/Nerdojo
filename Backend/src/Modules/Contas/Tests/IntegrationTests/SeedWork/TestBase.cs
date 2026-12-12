@@ -56,7 +56,7 @@ public abstract class TestBase
         return cliente.SendAsync(requisicao);
     }
 
-    private static string NovoIp()
+    protected static string NovoIp()
     {
         var numero = Interlocked.Increment(ref _ultimoIp);
         return $"10.{(numero >> 16) & 255}.{(numero >> 8) & 255}.{numero & 255}";

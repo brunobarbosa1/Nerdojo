@@ -44,6 +44,7 @@ Regras:
 - `CancellationToken cancellationToken` como último parâmetro, repassado à fachada.
 - Requests: `public sealed record {CasoDeUso}Request(...)` sem os ids que vêm da rota e **sem `tenantId`**: o tenant vem só da claim `tenant_id` (ADR 0033).
 - A action não contém `if` de negócio, não acessa banco e não referencia Domain nem Infrastructure de módulo (✅ teste de arquitetura).
-- Erros: deixe as exceções subirem. `ApplicationExceptionHandler` mapeia validação → 400, `TenantNotResolvedException` → 403, `NotFoundException` → 404 e regra de negócio → 409, em Problem Details, sem nomes internos de classe ou de claim.
+- Erros: deixe as exceções subirem. `ApplicationExceptionHandler` mapeia validação → 400, `TenantNotResolvedException` → 403, `NotFoundException` → 404, regra de negócio → 409 e `BadHttpRequestException` do Kestrel → o status dela (413 para corpo grande), em Problem Details, sem nomes internos de classe ou de claim.
+- Corpo da requisição: no máximo 64 KB em todas as rotas (`MaxRequestBodySize` do Kestrel, no `Program.cs`). Acima disso, 413. O `TestServer` ignora esse limite; `LimiteDeCorpoTests` sobe o Kestrel de verdade (`UseKestrel`).
 - Rotas anônimas que recebem credenciais ou criam contas usam `[EnableRateLimiting(RateLimitPolicies.X)]` (ADR 0036).
 - Registro do módulo no host: `API/Configuration/Modules/ModulesConfiguration.cs`, o único arquivo que conhece a Infrastructure dos módulos. Controllers não precisam de registro.

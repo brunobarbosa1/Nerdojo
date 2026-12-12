@@ -1,0 +1,66 @@
+using System.Net;
+using System.Text;
+using Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
+using Microsoft.Net.Http.Headers;
+
+namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.Seguranca;
+
+[TestFixture]
+public sealed class LimiteDeCorpoTests : TestBase
+{
+    private const int LimiteEmBytes = 64 * 1024;
+
+    private ApiFactory _factoryComKestrel = null!;
+    private HttpClient _cliente = null!;
+
+    [OneTimeSetUp]
+    public void SubirKestrel()
+    {
+        _factoryComKestrel = new ApiFactory(ContasApi.Database.ConnectionString, ApiFactory.ChaveDeAssinatura, iniciaOsModulos: false);
+        _factoryComKestrel.UseKestrel(0);
+        _factoryComKestrel.StartServer();
+        _cliente = _factoryComKestrel.CreateClient();
+    }
+
+    [OneTimeTearDown]
+    public void DerrubarKestrel()
+    {
+        _cliente.Dispose();
+        _factoryComKestrel.Dispose();
+    }
+
+    [TestCase("/api/contas/cadastro")]
+    [TestCase("/api/contas/login")]
+    public async Task RotaAnonima_ComCorpoAcimaDe64KB_Retorna413(string rota)
+    {
+        var resposta = await _cliente.SendAsync(RequisicaoComCorpo(rota, LimiteEmBytes + 1));
+
+        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge));
+    }
+
+    [TestCase("/api/contas/login")]
+    public async Task Login_ComCorpoDeExatos64KB_ChegaAoLogin(string rota)
+    {
+        var resposta = await _cliente.SendAsync(RequisicaoComCorpo(rota, LimiteEmBytes));
+
+        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), await resposta.Content.ReadAsStringAsync());
+    }
+
+    private static HttpRequestMessage RequisicaoComCorpo(string rota, int tamanhoEmBytes, string? token = null)
+    {
+        const string inicio = "{\"email\":\"a@b.com\",\"senha\":\"senha-forte-123\",\"nome\":\"";
+        const string fim = "\"}";
+        var preenchimento = new string('x', tamanhoEmBytes - inicio.Length - fim.Length);
+        var requisicao = new HttpRequestMessage(HttpMethod.Post, rota)
+        {
+            Content = new StringContent(inicio + preenchimento + fim, Encoding.UTF8, "application/json"),
+        };
+        requisicao.Headers.Add(ApiFactory.CabecalhoDeIpDoCliente, NovoIp());
+        if (token is not null)
+        {
+            requisicao.Headers.Add(HeaderNames.Cookie, $"{NomeDoCookie}={token}");
+        }
+
+        return requisicao;
+    }
+}

@@ -36,6 +36,11 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
                 Title = "Business rule broken",
                 Detail = brokenRule.Details,
             },
+            BadHttpRequestException badRequest => new ProblemDetails
+            {
+                Status = badRequest.StatusCode,
+                Title = "Requisição recusada",
+            },
             _ => null,
         };
 
