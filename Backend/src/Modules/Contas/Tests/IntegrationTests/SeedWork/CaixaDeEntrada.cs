@@ -31,6 +31,7 @@ public sealed class CaixaDeEntrada : IAsyncDisposable
     {
         var container = new ContainerBuilder("axllent/mailpit:v1.35.0")
             .WithEnvironment("MP_MAX_MESSAGES", "0")
+            .WithEnvironment("MP_ENABLE_CHAOS", "true")
             .WithPortBinding(PortaDoSmtp, assignRandomHostPort: true)
             .WithPortBinding(PortaDaApi, assignRandomHostPort: true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(PortaDaApi).ForPath("/readyz")))
@@ -69,9 +70,34 @@ public sealed class CaixaDeEntrada : IAsyncDisposable
         return emails;
     }
 
+    public async Task<IAsyncDisposable> RecusarDestinatariosAsync(int codigo)
+    {
+        await DefinirRecusaAsync(codigo, probabilidade: 100);
+
+        return new AoTerminar(() => DefinirRecusaAsync(codigo, probabilidade: 0));
+    }
+
+    public async Task<IAsyncDisposable> TravarAsync()
+    {
+        await _container.PauseAsync();
+
+        return new AoTerminar(() => _container.UnpauseAsync());
+    }
+
     public async ValueTask DisposeAsync()
     {
         Api.Dispose();
         await _container.DisposeAsync();
+    }
+
+    private async Task DefinirRecusaAsync(int codigo, int probabilidade)
+    {
+        var resposta = await Api.PutAsJsonAsync("/api/v1/chaos", new { Recipient = new { ErrorCode = codigo, Probability = probabilidade } });
+        resposta.EnsureSuccessStatusCode();
+    }
+
+    private sealed class AoTerminar(Func<Task> acao) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await acao();
     }
 }

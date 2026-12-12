@@ -96,6 +96,35 @@ public sealed class ConfirmacaoDeEmailTests : TestBase
         });
     }
 
+    [Test]
+    public async Task Confirmar_ComOMesmoLinkVariasVezesAoMesmoTempo_SoUmaVale()
+    {
+        var link = await LinkDeConfirmacaoAsync(await NovaContaAsync());
+
+        var respostas = await Task.WhenAll(Enumerable.Range(1, 5).Select(_ => ConfirmarAsync(link.Conta, link.Token)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.NoContent), Is.EqualTo(1));
+            Assert.That(respostas.Select(resposta => (int)resposta.StatusCode), Has.All.LessThan(500));
+        });
+    }
+
+    [Test]
+    public async Task ReenviarConfirmacao_DeContaJaConfirmada_NaoEnviaNada()
+    {
+        var email = await NovaContaAsync();
+        var link = await LinkDeConfirmacaoAsync(email);
+        await ConfirmarAsync(link.Conta, link.Token);
+
+        await PostarDeOutroIpAsync("reenviar-confirmacao", new { email });
+        await PostarDeOutroIpAsync("esqueci-a-senha", new { email });
+
+        await ContasApi.CaixaDeEntrada.EsperarAsync(email, EmailRecebido.Redefinicao);
+        var recebidos = await ContasApi.CaixaDeEntrada.RecebidosAsync(email);
+        Assert.That(recebidos.Select(recebido => recebido.Assunto), Is.EquivalentTo(new[] { EmailRecebido.Confirmacao, EmailRecebido.Redefinicao }));
+    }
+
     [TestCase("")]
     [TestCase("%%%")]
     [TestCase("\u0000")]

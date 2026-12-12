@@ -10,7 +10,7 @@ public sealed class SessoesVigentes(IContasModule contasModule, IMemoryCache cac
 {
     private static readonly TimeSpan ValidadeDoCache = TimeSpan.FromSeconds(30);
 
-    private readonly Lock _criacaoDaConsulta = new();
+    private readonly Lock _acessoAoCache = new();
 
     public async Task<bool> ContemAsync(ClaimsPrincipal? usuario, CancellationToken cancellationToken)
     {
@@ -31,7 +31,13 @@ public sealed class SessoesVigentes(IContasModule contasModule, IMemoryCache cac
         }
     }
 
-    public void Esquecer(Guid contaId) => cache.Remove(Chave(contaId));
+    public void Esquecer(Guid contaId)
+    {
+        lock (_acessoAoCache)
+        {
+            cache.Remove(Chave(contaId));
+        }
+    }
 
     private static Guid? ContaDe(ClaimsPrincipal usuario) =>
         Guid.TryParse(usuario.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var contaId) ? contaId : null;
@@ -54,7 +60,7 @@ public sealed class SessoesVigentes(IContasModule contasModule, IMemoryCache cac
 
     private Task<string?> ConsultaEmComum(Guid contaId)
     {
-        lock (_criacaoDaConsulta)
+        lock (_acessoAoCache)
         {
             return cache.GetOrCreate(Chave(contaId), entrada =>
             {

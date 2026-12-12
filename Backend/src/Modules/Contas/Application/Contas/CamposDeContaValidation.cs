@@ -10,7 +10,11 @@ internal static class CamposDeContaValidation
 
     private const string LinkIncompleto = "O link está incompleto.";
 
-    private const string UmEnderecoSo = @"^\s*[^\s@<>()\[\]\\,;:""]+@[^\s@<>()\[\]\\,;:""]+\s*$";
+    private const string ParteLocal = @"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+";
+
+    private const string ParteDoDominio = "[A-Za-z0-9-]+";
+
+    private const string UmEnderecoSo = $@"^\s*{ParteLocal}(\.{ParteLocal})*@{ParteDoDominio}(\.{ParteDoDominio})*\s*$";
 
     private const int TamanhoMaximoDoToken = 2000;
 

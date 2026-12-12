@@ -33,7 +33,7 @@ Opção 3. Não é mensageria entre módulos, que continua proibida pelo ADR 003
 - **Perda aceita:** se a API reiniciar, ou se a fila (1000 pedidos) encher, o pedido se perde. A pessoa pede outro link na mesma tela. Se um dia existir e-mail que não possa ser perdido (cobrança, por exemplo), ele não pode usar esta fila.
 - A fila guarda **comandos do módulo** (`EnviarConfirmacaoDeEmailCommand`, `EnviarRedefinicaoDeSenhaCommand`, `AvisarTentativaDeCadastroCommand`), só com o e-mail. Quatro consumidores os executam pelo mesmo pipeline dos outros comandos. **Procurar a conta e gerar o token acontecem no consumidor**, fora da requisição: o tempo de resposta de "esqueci a senha" e "reenviar" não depende de a conta existir.
 - O pedido entra na fila só depois do commit (`IAfterCommitActions`, executadas pelo pipeline), para o consumidor nunca procurar uma conta que ainda não foi gravada.
-- Três tentativas por pedido, com 5 e 30 segundos entre elas. Cada tentativa gera um token novo; nenhum token é guardado.
+- Três tentativas por pedido, com 5 e 30 segundos entre elas. A espera acontece **fora** do consumidor, com até 1000 pedidos esperando: se ocupasse a vaga, quatro endereços que sempre falham parariam os e-mails de todos. Recusa definitiva (resposta 5xx do SMTP ou endereço que o MimeKit não aceita) não é repetida. Cada tentativa gera um token novo; nenhum token é guardado.
 - O log traz o nome do comando e o tipo do erro, nunca o e-mail, o link ou o token. O erro do SMTP é trocado por `EnvioDeEmailFalhouException`, porque a mensagem original pode trazer o endereço.
 - O e-mail não traz o nome da conta: quem se cadastra com o e-mail de outra pessoa escolhe esse nome, e ele viraria spam assinado por nós.
 
@@ -64,6 +64,7 @@ Opção 3. Não é mensageria entre módulos, que continua proibida pelo ADR 003
 
 - **Confirmar pede a senha da conta.** Sem isso, alguém cadastra o e-mail de outra pessoa com uma senha que só ele conhece, a pessoa clica no link achando que é dela, e os dois ficam com a mesma conta. Quem não sabe a senha usa "esqueci a senha", que troca a senha e também confirma o e-mail.
 - Confirmar e redefinir recebem `conta` no corpo, porque quem clica no link não tem sessão. Isso não é o tenant vindo do cliente, que o [ADR 0033](0033-multi-tenancy-shared-database.md) proíbe: o valor só localiza a credencial, dentro do módulo Contas, que é global; quem autoriza é o token assinado, que vale para uma conta só; e nenhuma sessão é aberta. A consulta da versão da sessão também recebe `Conta`, com o valor da claim `sub` já validada.
+- O e-mail aceito é só ASCII, sem ponto no início, no fim ou repetido nas partes. Variações Unicode do domínio (`ｇmail.com`) chegam à mesma caixa e dariam um limite por e-mail novo a cada uma. O custo é recusar domínio internacionalizado escrito com acento.
 - Login antes de confirmar dá a mesma resposta do login inválido.
 - O cadastro calcula o hash da senha nos dois casos. Dois cadastros do mesmo e-mail ao mesmo tempo também respondem `202` os dois: o índice único decide, e o segundo é ignorado.
 - O 409 da senha atual errada não é um 401, para o front não confundir com sessão encerrada.

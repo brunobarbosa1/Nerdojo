@@ -24,7 +24,7 @@ internal sealed class RemetenteDeEmails(ContasOptions options) : IRemetenteDeEma
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new EnvioDeEmailFalhouException(TipoDoErro(exception));
+            throw new EnvioDeEmailFalhouException(TipoDoErro(exception), NuncaVaiDarCerto(exception));
         }
     }
 
@@ -32,6 +32,9 @@ internal sealed class RemetenteDeEmails(ContasOptions options) : IRemetenteDeEma
         exception is SmtpCommandException recusa
             ? $"{nameof(SmtpCommandException)} {(int)recusa.StatusCode}"
             : exception.GetType().Name;
+
+    private static bool NuncaVaiDarCerto(Exception exception) =>
+        exception is ParseException or NotSupportedException or SmtpCommandException { StatusCode: >= (SmtpStatusCode)500 };
 
     private static SecureSocketOptions Criptografia(SegurancaDoSmtp seguranca) =>
         seguranca switch

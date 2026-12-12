@@ -17,12 +17,15 @@ public sealed class ContasApi
     public static ApiFactory Factory =>
         _factory ?? throw new InvalidOperationException("API not started.");
 
+    public static RegistroDeLogs Logs { get; } = new();
+
     public static CaixaDeEntrada CaixaDeEntrada =>
         _caixaDeEntrada ?? throw new InvalidOperationException("Mail server not started.");
 
     [OneTimeSetUp]
     public async Task StartAsync()
     {
+        Logs.Capturar();
         _database = await PostgresTestDatabase.StartAsync([]);
         _caixaDeEntrada = await SeedWork.CaixaDeEntrada.StartAsync();
         _factory = new ApiFactory(_database.ConnectionString, ApiFactory.ChaveDeAssinatura);

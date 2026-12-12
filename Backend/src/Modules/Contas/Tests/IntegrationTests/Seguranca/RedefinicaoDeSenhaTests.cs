@@ -105,6 +105,27 @@ public sealed class RedefinicaoDeSenhaTests : TestBase
     }
 
     [Test]
+    public async Task RedefinirSenha_ComTokenDeOutraContaOuDeConfirmacao_Retorna400EMantemASenha()
+    {
+        var email = await NovaContaConfirmadaAsync();
+        var link = await PedirLinkAsync(email);
+        var linkDeOutraConta = await PedirLinkAsync(await NovaContaConfirmadaAsync());
+        var tokenDeConfirmacao = await FabricaDeTokens.ConfirmacaoAsync(link.Conta, TimeSpan.Zero);
+
+        var comTokenDeOutraConta = await RedefinirAsync(link.Conta, linkDeOutraConta.Token);
+        var comTokenDeConfirmacao = await RedefinirAsync(link.Conta, tokenDeConfirmacao);
+
+        using var cliente = NovoCliente(guardarCookies: false);
+        var comSenhaAntiga = await EntrarAsync(cliente, email, SenhaPadrao);
+        Assert.Multiple(() =>
+        {
+            Assert.That(comTokenDeOutraConta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(comTokenDeConfirmacao.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(comSenhaAntiga.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        });
+    }
+
+    [Test]
     public async Task PedirLink_ComHeaderHostForjado_MontaOLinkComAUrlPublica()
     {
         var email = NovoEmail();
