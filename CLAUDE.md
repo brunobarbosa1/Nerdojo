@@ -5,7 +5,7 @@ Kanban pessoal de estudos para várias pessoas: colunas fixas Quero aprender, Es
 | Pasta | O que é | Instruções |
 |---|---|---|
 | `Backend/` | API .NET 10, monólito modular com DDD e CQRS, PostgreSQL (`Service.Kanban.Study`) | [`Backend/CLAUDE.md`](Backend/CLAUDE.md) |
-| `Frontend/` | React + Vite + TypeScript (`kanban-study`) | `Frontend/CLAUDE.md` (criado na fase F1) |
+| `Frontend/` | React + Vite + TypeScript (`kanban-study`) | [`Frontend/CLAUDE.md`](Frontend/CLAUDE.md) |
 
 **Plano e decisões:** [`PLANO-KANBAN-ESTUDOS.md`](PLANO-KANBAN-ESTUDOS.md). É a fonte da verdade; não reabra decisões que já estão lá.
 

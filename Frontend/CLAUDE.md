@@ -1,0 +1,61 @@
+# kanban-study (Frontend)
+
+Interface do Nerdojo: React 19 + Vite + TypeScript (strict), SPA. O backend decide; aqui só se mostra e se chama a API.
+
+Os comandos rodam dentro de `Frontend/`. Fontes da verdade, nesta ordem:
+
+1. [`design/Nerdojo-especificacao-frontend.md`](design/Nerdojo-especificacao-frontend.md): valores, textos, regras e contrato da API.
+2. `design/Nerdojo.html` e `design/telas/`: aparência. Se divergir da especificação, vale a especificação.
+
+Não invente tela, texto, cor ou comportamento.
+
+## Regras inegociáveis
+
+- **Sem regra de negócio no front.** O zod só antecipa os erros com os mesmos limites do backend, que valida tudo de novo.
+- **Linguagem:** domínio em português sem acento (`Cartao`, `useSessao`, `FormularioDeEntrada`); interface genérica e termos técnicos em inglês (`components/ui`, `Kbd`, `variant`). Todo texto visível em pt-BR.
+- **Sem comentários no código.** A regra `projeto/sem-comentarios` do ESLint falha o lint, e `eslint-disable` não tem efeito (`noInlineConfig`).
+- **Sem testes automatizados.** A garantia é `tsc`, lint e a revisão de segurança no fim de cada fase.
+- **Sem cor fora dos tokens.** Cores, sombras e raios vêm de `src/index.css`. As únicas cores na tela são as das tags e o vermelho de erro.
+- **Dependência nova** só com motivo: pacote mantido por mais de uma pessoa ou amplamente usado, e ativo.
+
+## Segurança
+
+- A sessão é um cookie httpOnly. O código nunca lê, guarda nem envia token de sessão, e nunca envia id de conta ou de tenant.
+- Nada da conta nem do quadro em `localStorage` ou `sessionStorage`. Só preferências do aparelho, como o tema.
+- HTML bruto (`dangerouslySetInnerHTML`, `innerHTML`) é proibido pelo lint: título, descrição e nome de tag são texto de pessoas.
+- `conta` e `token` dos links de e-mail são lidos do `#`, ficam só em memória e saem da barra de endereço ao abrir (`lib/linkDoEmail.ts`). Abrir o link não chama a API.
+- Mensagens de acesso são genéricas: a interface nunca diz se um e-mail tem conta.
+- Ao sair, perder a sessão ou mudar de conta, a página recarrega (`api/sessao.ts`). Isso derruba cache, fila de alterações, esperas e respostas em voo da conta anterior. As outras abas são avisadas por `BroadcastChannel`, sem dado da conta na mensagem.
+- Tudo que começa com `VITE_` é público.
+
+## Pastas
+
+```
+src/api/             cliente.ts (fetch, ProblemDetails, Retry-After), sessao.ts (QueryClient e sessão), um arquivo por recurso
+src/components/ui/   shadcn ajustado aos tokens; sem domínio
+src/components/      uma pasta por assunto: marca, conta, quadro, filtro, cartao, tags
+src/hooks, src/lib   hooks e funções sem interface
+src/routes/          uma tela por arquivo, mais as guardas de rota
+public/tema.js       aplica o tema antes da primeira pintura
+```
+
+## API
+
+- Sempre por `api/cliente.ts`, com caminho relativo (`/api/v1/...`). Em desenvolvimento o proxy do Vite leva para `http://localhost:5080`.
+- Erro vira `ErroDaApi`. `400` com `errors` vai para baixo do campo (`mostrarErrosNosCampos`); o resto vira mensagem por `mensagemDaFalha`.
+- `401` em qualquer chamada encerra a sessão local, e a guarda de rota leva para `/entrar`.
+- Alterações passam por `useMutation`.
+
+## Comandos
+
+```bash
+npm ci
+npm run dev       # http://localhost:5173; precisa da API no ar (docker compose up -d na raiz)
+npm run lint      # ESLint sem avisos + Prettier
+npm run build     # tsc + Vite
+npm run format
+```
+
+## Definição de pronto
+
+`npm run lint` e `npm run build` verdes, a tela comparada com o protótipo nos dois temas e no celular, o fluxo exercitado contra a API real e o `security-reviewer` sem bloqueantes no fim da fase.
