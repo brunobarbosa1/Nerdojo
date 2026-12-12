@@ -19,8 +19,8 @@ dotnet run --project src/API/Service.Kanban.Study.API     # aplica as migraçõe
 OpenAPI: `GET /openapi/v1.json`. Saúde: `GET /health`. Contas: `POST /api/v1/contas/cadastro`, `POST /api/v1/contas/login`, `POST /api/v1/contas/logout` e `GET /api/v1/contas/atual`, com a sessão num cookie httpOnly. Os endpoints do Quadro chegam nas fases B2 a B4.
 
 ```bash
-curl -i -c cookies.txt -H 'Content-Type: application/json' -d '{"nome":"Ana","email":"ana@exemplo.com","senha":"uma-senha-boa"}' http://localhost:5080/api/contas/cadastro
-curl -i -b cookies.txt http://localhost:5080/api/contas/atual
+curl -i -c cookies.txt -H 'Content-Type: application/json' -d '{"nome":"Ana","email":"ana@exemplo.com","senha":"uma-senha-boa"}' http://localhost:5080/api/v1/contas/cadastro
+curl -i -b cookies.txt http://localhost:5080/api/v1/contas/atual
 ```
 
 ## Com o Claude Code

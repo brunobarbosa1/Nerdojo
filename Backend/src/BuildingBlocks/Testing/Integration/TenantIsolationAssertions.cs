@@ -41,13 +41,17 @@ public static partial class TenantIsolationAssertions
         var tables = (await connection.QueryAsync<string>(
             "SELECT tablename FROM pg_tables WHERE schemaname = @Schema",
             new { Schema = schema })).ToList();
-        var storedRows = 0L;
+        var emptyTables = new List<string>();
         foreach (var table in tables)
         {
-            storedRows += await connection.ExecuteScalarAsync<long>($"SELECT count(*) FROM \"{schema}\".\"{table}\"");
+            if (await connection.ExecuteScalarAsync<long>($"SELECT count(*) FROM \"{schema}\".\"{table}\"") == 0)
+            {
+                emptyTables.Add($"{schema}.{table}");
+            }
         }
 
-        Assert.That(storedRows, Is.Positive, $"Store data in {schema} before calling this assertion, or it proves nothing.");
+        Assert.That(tables, Is.Not.Empty, $"The schema {schema} has no tables, so there is nothing to check.");
+        Assert.That(emptyTables, Is.Empty, "Store rows in every table before calling this assertion: a view over an empty table proves nothing.");
 
         await connection.ExecuteAsync(
             "SELECT set_config('app.tenant_id', @TenantId, false)",

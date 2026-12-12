@@ -160,14 +160,15 @@ public sealed class SolutionArchitectureTests
         var tenantIdInputs = messageTypes
             .SelectMany(type => type.GetProperties().Select(property => (Owner: type.Name, property.Name)))
             .Concat(ControllerActions().SelectMany(action => action.GetParameters().Select(parameter => (Owner: Describe(action), Name: parameter.Name!))))
-            .Where(input => input.Name.Equals("TenantId", StringComparison.OrdinalIgnoreCase))
+            .Where(input => input.Name.Equals("TenantId", StringComparison.OrdinalIgnoreCase)
+                || input.Name.Equals("ContaId", StringComparison.OrdinalIgnoreCase))
             .Select(input => $"{input.Owner}.{input.Name}")
             .ToList();
 
         Assert.That(
             tenantIdInputs,
             Is.Empty,
-            "The tenant comes only from the tenant_id claim. Commands, queries, requests and actions never receive it (ADR 0033).");
+            "The tenant (the account id) comes only from the tenant_id claim. Commands, queries, requests and actions never receive it as TenantId or ContaId (ADR 0033).");
     }
 
     private static IEnumerable<MethodInfo> ControllerActions() =>
