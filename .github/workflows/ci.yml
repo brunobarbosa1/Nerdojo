@@ -55,4 +55,28 @@ jobs:
           echo "exit code: $status"
           test "$status" -ne 0 && test "$status" -ne 124
 
-  # frontend: job adicionado na fase F1 (lint, test, build em Frontend/)
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Audit
+        run: npm audit --omit=dev
+
+      - name: Lint (no warnings, no comments)
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
