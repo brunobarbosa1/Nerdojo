@@ -26,14 +26,14 @@ public static class RateLimitPolicies
 
     private static RateLimitPartition<string> OneChangeAtATimePerAccount(HttpContext context)
     {
-        var account = context.User.FindFirst(TenantResolutionMiddleware.ClaimType)?.Value;
-        if (account is null || OnlyReads(context.Request.Method))
+        var tenantClaim = context.User.FindFirst(TenantResolutionMiddleware.ClaimType)?.Value;
+        if (!Guid.TryParse(tenantClaim, out var account) || OnlyReads(context.Request.Method))
         {
             return RateLimitPartition.GetNoLimiter(NotLimited);
         }
 
         return RateLimitPartition.GetConcurrencyLimiter(
-            account,
+            account.ToString(),
             _ => new ConcurrencyLimiterOptions
             {
                 PermitLimit = 1,

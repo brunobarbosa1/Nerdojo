@@ -45,9 +45,10 @@ public sealed class TravaPorContaTests : TestBase
             transacaoComATrava);
 
         var daConta = QuadroModule.ExecuteCommandAsync(new CriarTagCommand("DDD", "azul"));
-        var terminouComATravaOcupada = await Task.WhenAny(daConta, Task.Delay(TimeSpan.FromMilliseconds(500))) == daConta;
+        var esperouATrava = await AlguemEsperaATravaAsync(conta);
         SwitchToTenant(Guid.NewGuid());
         await QuadroModule.ExecuteCommandAsync(new CriarTagCommand("DDD", "azul"));
+        var terminouComATravaOcupada = daConta.IsCompleted;
         await transacaoComATrava.CommitAsync();
         await daConta;
 
@@ -55,8 +56,35 @@ public sealed class TravaPorContaTests : TestBase
         var tagsDaConta = await QuadroModule.ExecuteQueryAsync(new ObterTagsQuery());
         Assert.Multiple(() =>
         {
+            Assert.That(esperouATrava, Is.True, "O command da conta não ficou esperando a trava dela no banco.");
             Assert.That(terminouComATravaOcupada, Is.False);
             Assert.That(tagsDaConta, Has.Count.EqualTo(1));
         });
+    }
+
+    private static async Task<bool> AlguemEsperaATravaAsync(Guid conta)
+    {
+        var limite = DateTime.UtcNow.AddSeconds(10);
+        await using var conexao = new NpgsqlConnection(QuadroDatabase.Database.ConnectionString);
+        while (DateTime.UtcNow < limite)
+        {
+            var esperando = await conexao.ExecuteScalarAsync<int>(
+                """
+                SELECT count(*)
+                FROM pg_locks
+                WHERE locktype = 'advisory'
+                  AND NOT granted
+                  AND ((classid::bigint << 32) | objid::bigint) = hashtextextended(@Chave, 0)
+                """,
+                new { Chave = $"quadro:{conta}" });
+            if (esperando > 0)
+            {
+                return true;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(25));
+        }
+
+        return false;
     }
 }

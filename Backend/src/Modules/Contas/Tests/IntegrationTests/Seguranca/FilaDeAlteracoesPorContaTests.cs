@@ -10,7 +10,9 @@ namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.Seguranca;
 [TestFixture]
 public sealed class FilaDeAlteracoesPorContaTests : TestBase
 {
-    private const int AlteracoesEmFilaPorConta = 20;
+    private const int AlteracoesEnviadas = 110;
+    private const int AlteracoesQueEntram = 21;
+    private const int AlteracoesRecusadasNaHora = AlteracoesEnviadas - AlteracoesQueEntram;
 
     [Test]
     public async Task Alterar_Com110RequisicoesDaMesmaContaComATravaOcupada_SoUmaEsperaNoBancoEOutraContaSegueNormal()
@@ -20,24 +22,15 @@ public sealed class FilaDeAlteracoesPorContaTests : TestBase
         using var cliente = NovoCliente(guardarCookies: false);
         using var clienteDeOutraConta = NovoCliente(guardarCookies: false);
         var tokenDeOutraConta = CookieDeAcesso(await CadastrarAsync(clienteDeOutraConta, emailDeOutraConta))!.Value.ToString();
-        await using var conexaoComATrava = new NpgsqlConnection(ContasApi.Database.ConnectionString);
-        await conexaoComATrava.OpenAsync();
-        await using var transacaoComATrava = await conexaoComATrava.BeginTransactionAsync();
-        await conexaoComATrava.ExecuteAsync(
-            "SELECT pg_advisory_xact_lock(hashtextextended(@Chave, 0))",
-            new { Chave = $"quadro:{Guid.Parse(new JsonWebToken(token).Subject)}" },
-            transacaoComATrava);
+        await using var trava = await TravaDaConta.SegurarAsync(token);
 
-        var requisicoes = Enumerable.Range(1, 110).Select(numero => cliente.SendAsync(NovoCartao(token, $"fila {numero}"))).ToList();
-        var recusadasNaHora = 110 - 1 - AlteracoesEmFilaPorConta;
-        await EsperarAsync(() => Task.FromResult(requisicoes.Count(requisicao => requisicao.IsCompleted) >= recusadasNaHora));
-        await EsperarAsync(async () => await ConexoesEsperandoATravaAsync() >= 1);
-        var conexoesEsperandoATrava = await ConexoesEsperandoATravaAsync();
+        var requisicoes = await EncherAFilaAsync(cliente, token, trava, "fila");
+        var conexoesEsperandoATrava = await trava.ConexoesEsperandoAsync();
         var cartaoDeOutraConta = await clienteDeOutraConta.SendAsync(NovoCartao(tokenDeOutraConta, "Estudar DDD"));
         var loginDeOutraConta = await EntrarAsync(clienteDeOutraConta, emailDeOutraConta, "senha-forte-123");
         using var clienteNovo = NovoCliente(guardarCookies: false);
         var cadastroNovo = await CadastrarAsync(clienteNovo, NovoEmail());
-        await transacaoComATrava.CommitAsync();
+        await trava.SoltarAsync();
         var respostas = await Task.WhenAll(requisicoes);
 
         Assert.Multiple(() =>
@@ -46,8 +39,74 @@ public sealed class FilaDeAlteracoesPorContaTests : TestBase
             Assert.That(cartaoDeOutraConta.StatusCode, Is.EqualTo(HttpStatusCode.Created));
             Assert.That(loginDeOutraConta.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
             Assert.That(cadastroNovo.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Created), Is.EqualTo(1 + AlteracoesEmFilaPorConta));
-            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.TooManyRequests), Is.EqualTo(recusadasNaHora));
+            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Created), Is.EqualTo(AlteracoesQueEntram));
+            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.TooManyRequests), Is.EqualTo(AlteracoesRecusadasNaHora));
+        });
+    }
+
+    [Test]
+    public async Task Ler_ComAFilaDeAlteracoesDaContaCheia_Retorna200()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        await using var trava = await TravaDaConta.SegurarAsync(token);
+        var requisicoes = await EncherAFilaAsync(cliente, token, trava, "fila");
+
+        var leitura = await cliente.SendAsync(ComToken(HttpMethod.Get, "/api/v1/tags", token));
+        var alteracao = await cliente.SendAsync(NovoCartao(token, "acima da fila"));
+
+        await trava.SoltarAsync();
+        await Task.WhenAll(requisicoes);
+        Assert.Multiple(() =>
+        {
+            Assert.That(leitura.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(alteracao.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+        });
+    }
+
+    [Test]
+    public async Task Alterar_ComCookieAdulteradoEFilaDaContaCheia_Retorna401()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        await using var trava = await TravaDaConta.SegurarAsync(token);
+        var requisicoes = await EncherAFilaAsync(cliente, token, trava, "fila");
+        var tokenAdulterado = token[..^4] + (token.EndsWith("AAAA", StringComparison.Ordinal) ? "BBBB" : "AAAA");
+
+        var comCookieAdulterado = await cliente.SendAsync(NovoCartao(tokenAdulterado, "cookie adulterado"));
+        var semCookie = await cliente.PostAsJsonAsync("/api/v1/cartoes", new { titulo = "sem cookie" });
+
+        await trava.SoltarAsync();
+        await Task.WhenAll(requisicoes);
+        Assert.Multiple(() =>
+        {
+            Assert.That(comCookieAdulterado.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(semCookie.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        });
+    }
+
+    [Test]
+    public async Task Alterar_AbandonadaPeloCliente_LiberaAVezDaContaENaoGrava()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        await using var trava = await TravaDaConta.SegurarAsync(token);
+        using var desistencia = new CancellationTokenSource();
+        var abandonadas = await EncherAFilaAsync(cliente, token, trava, "abandonada", desistencia.Token);
+
+        await desistencia.CancelAsync();
+        await EsperarAsync("as alterações abandonadas saírem da espera", async () =>
+            abandonadas.All(requisicao => requisicao.IsCompleted) && await trava.ConexoesEsperandoAsync() == 0);
+        var novas = await EncherAFilaAsync(cliente, token, trava, "nova");
+        await trava.SoltarAsync();
+        var respostas = await Task.WhenAll(novas);
+
+        var cartoesAbandonados = await trava.NoBancoAsync("SELECT count(*) FROM quadro.cartoes WHERE tenant_id = @Conta AND titulo LIKE 'abandonada %'");
+        Assert.Multiple(() =>
+        {
+            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Created), Is.EqualTo(AlteracoesQueEntram));
+            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.TooManyRequests), Is.EqualTo(AlteracoesRecusadasNaHora));
+            Assert.That(cartoesAbandonados, Is.Zero);
         });
     }
 
@@ -64,8 +123,9 @@ public sealed class FilaDeAlteracoesPorContaTests : TestBase
         await cliente.SendAsync(tagRepetida);
         var nomeRepetido = await cliente.SendAsync(mesmaTag);
 
-        var travasDeConta = await NoBancoAsync("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory'");
-        var transacoesAbertas = await NoBancoAsync(
+        await using var conexao = new NpgsqlConnection(ContasApi.Database.ConnectionString);
+        var travasDeConta = await conexao.ExecuteScalarAsync<int>("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory'");
+        var transacoesAbertas = await conexao.ExecuteScalarAsync<int>(
             "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND state LIKE 'idle in transaction%'");
         var proximaAlteracao = await cliente.SendAsync(NovoCartao(token, "Estudar CQRS"));
         Assert.Multiple(() =>
@@ -82,21 +142,89 @@ public sealed class FilaDeAlteracoesPorContaTests : TestBase
     private static HttpRequestMessage NovoCartao(string token, string titulo, Guid[]? tagIds = null) =>
         ComToken(HttpMethod.Post, "/api/v1/cartoes", token, JsonContent.Create(new { titulo, tagIds }));
 
-    private static Task<int> ConexoesEsperandoATravaAsync() =>
-        NoBancoAsync("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted");
-
-    private static async Task<int> NoBancoAsync(string sql)
+    private static async Task<List<Task<HttpResponseMessage>>> EncherAFilaAsync(
+        HttpClient cliente,
+        string token,
+        TravaDaConta trava,
+        string titulo,
+        CancellationToken desistencia = default)
     {
-        await using var conexao = new NpgsqlConnection(ContasApi.Database.ConnectionString);
-        return await conexao.ExecuteScalarAsync<int>(sql);
+        var requisicoes = Enumerable.Range(1, AlteracoesEnviadas)
+            .Select(numero => cliente.SendAsync(NovoCartao(token, $"{titulo} {numero}"), desistencia))
+            .ToList();
+
+        await EsperarAsync(
+            $"{AlteracoesRecusadasNaHora} alterações acima da fila da conta serem recusadas na hora",
+            () => Task.FromResult(requisicoes.Count(requisicao => requisicao.IsCompleted) >= AlteracoesRecusadasNaHora));
+        await EsperarAsync(
+            "uma alteração da conta esperar a trava no banco",
+            async () => await trava.ConexoesEsperandoAsync() >= 1);
+
+        return requisicoes;
     }
 
-    private static async Task EsperarAsync(Func<Task<bool>> condicao)
+    private static async Task EsperarAsync(string oQue, Func<Task<bool>> aconteceu)
     {
-        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        while (!await condicao())
+        var limite = DateTime.UtcNow.AddSeconds(20);
+        while (!await aconteceu())
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(50), limite.Token);
+            if (DateTime.UtcNow > limite)
+            {
+                Assert.Fail($"Não aconteceu em 20 segundos: {oQue}.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(25));
+        }
+    }
+
+    private sealed class TravaDaConta : IAsyncDisposable
+    {
+        private readonly NpgsqlConnection _conexao;
+        private readonly NpgsqlTransaction _transacao;
+        private readonly Guid _conta;
+
+        private TravaDaConta(NpgsqlConnection conexao, NpgsqlTransaction transacao, Guid conta)
+        {
+            _conexao = conexao;
+            _transacao = transacao;
+            _conta = conta;
+        }
+
+        private string Chave => $"quadro:{_conta}";
+
+        public static async Task<TravaDaConta> SegurarAsync(string token)
+        {
+            var conta = Guid.Parse(new JsonWebToken(token).Subject);
+            var conexao = new NpgsqlConnection(ContasApi.Database.ConnectionString);
+            await conexao.OpenAsync();
+            var transacao = await conexao.BeginTransactionAsync();
+            var trava = new TravaDaConta(conexao, transacao, conta);
+            await conexao.ExecuteAsync("SELECT pg_advisory_xact_lock(hashtextextended(@Chave, 0))", new { trava.Chave }, transacao);
+            return trava;
+        }
+
+        public Task<int> ConexoesEsperandoAsync() =>
+            NoBancoAsync(
+                """
+                SELECT count(*)
+                FROM pg_locks
+                WHERE locktype = 'advisory'
+                  AND NOT granted
+                  AND ((classid::bigint << 32) | objid::bigint) = hashtextextended(@Chave, 0)
+                """);
+
+        public async Task<int> NoBancoAsync(string sql)
+        {
+            await using var conexao = new NpgsqlConnection(ContasApi.Database.ConnectionString);
+            return await conexao.ExecuteScalarAsync<int>(sql, new { Chave, Conta = _conta });
+        }
+
+        public Task SoltarAsync() => _transacao.CommitAsync();
+
+        public async ValueTask DisposeAsync()
+        {
+            await _transacao.DisposeAsync();
+            await _conexao.DisposeAsync();
         }
     }
 }
