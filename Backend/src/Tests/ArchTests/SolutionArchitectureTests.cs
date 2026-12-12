@@ -131,6 +131,46 @@ public sealed class SolutionArchitectureTests
             "[AllowAnonymous] silently wins over [HasPermission]. Keep only one of them for each action, counting the controller attributes.");
     }
 
+    [Test]
+    public void Controllers_RouteUnderApiV1()
+    {
+        var controllersOutsideV1 = ApiAssembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false } && type.IsAssignableTo(typeof(ControllerBase)))
+            .Where(controller => controller.GetCustomAttribute<RouteAttribute>()?.Template.StartsWith("api/v1/", StringComparison.Ordinal) != true)
+            .Select(controller => controller.FullName)
+            .ToList();
+
+        Assert.That(
+            controllersOutsideV1,
+            Is.Empty,
+            "Every controller needs [Route(\"api/v1/...\")]: business routes are versioned by URL.");
+    }
+
+    [Test]
+    public void CommandsQueriesRequestsAndActions_DoNotReceiveTenantId()
+    {
+        var messageTypes = Modules
+            .Select(module => module.Application)
+            .Append(ApiAssembly)
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.Name.EndsWith("Command", StringComparison.Ordinal)
+                || type.Name.EndsWith("Query", StringComparison.Ordinal)
+                || type.Name.EndsWith("Request", StringComparison.Ordinal));
+
+        var tenantIdInputs = messageTypes
+            .SelectMany(type => type.GetProperties().Select(property => (Owner: type.Name, property.Name)))
+            .Concat(ControllerActions().SelectMany(action => action.GetParameters().Select(parameter => (Owner: Describe(action), Name: parameter.Name!))))
+            .Where(input => input.Name.Equals("TenantId", StringComparison.OrdinalIgnoreCase)
+                || input.Name.Equals("ContaId", StringComparison.OrdinalIgnoreCase))
+            .Select(input => $"{input.Owner}.{input.Name}")
+            .ToList();
+
+        Assert.That(
+            tenantIdInputs,
+            Is.Empty,
+            "The tenant (the account id) comes only from the tenant_id claim. Commands, queries, requests and actions never receive it as TenantId or ContaId (ADR 0033).");
+    }
+
     private static IEnumerable<MethodInfo> ControllerActions() =>
         ApiAssembly.GetTypes()
             .Where(type => type is { IsClass: true, IsAbstract: false } && type.IsAssignableTo(typeof(ControllerBase)))

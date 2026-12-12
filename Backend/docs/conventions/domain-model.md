@@ -67,6 +67,7 @@ public sealed class Tag : Entity, IAggregateRoot
 - ✅ Referência a outro agregado **somente por id tipado**. Nunca navegação.
 - ✅ Nenhuma dependência de infraestrutura. Datas via `SystemClock.Now`.
 - Perguntas que o agregado não responde sozinho (unicidade, contagens) viram interface de serviço de domínio, passada como parâmetro do método.
+- Cotas por conta (ADR 0037): o handler conta pelo repositório (`ContarAsync`) e passa a quantidade para a fábrica, que aplica a regra (`QuadroPodeTerNoMaximo100TagsRule`).
 - O agregado não conhece o tenant (ADR 0033).
 
 ## Entidade filha
@@ -175,9 +176,12 @@ public interface ITagRepository
     Task AdicionarAsync(Tag tag, CancellationToken cancellationToken);
 
     Task<Tag> ObterPorIdAsync(TagId tagId, CancellationToken cancellationToken);
+
+    void Remover(Tag tag);
 }
 ```
 
 - ✅ Interface, só para aggregate root, nome `I{Agregado}Repository`.
 - `ObterPorIdAsync` lança `NotFoundException` quando não acha (a API devolve 404, inclusive para id de outra conta).
-- Sem `Update`, `Delete`, `SaveChanges`, `IQueryable` ou métodos de consulta para tela.
+- `Remover` só para um agregado que tem método de exclusão: o handler chama `tag.Excluir()` (regras e `TagExcluidaDomainEvent`) e depois `tagRepository.Remover(tag)`. A remoção vai ao banco no `SaveChanges` do unit of work, junto com os efeitos do evento (decisão do usuário em 2026-12-11).
+- Sem `Update` genérico, `SaveChanges`, `IQueryable` ou métodos de consulta para tela.

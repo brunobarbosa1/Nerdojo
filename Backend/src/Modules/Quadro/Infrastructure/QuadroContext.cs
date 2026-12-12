@@ -7,4 +7,6 @@ namespace Service.Kanban.Study.Modules.Quadro.Infrastructure;
 internal sealed class QuadroContext(DbContextOptions<QuadroContext> options, ModuleDescriptor module)
     : ModuleDbContext(options, module)
 {
+    public DbSet<Service.Kanban.Study.Modules.Quadro.Domain.Tags.Tag> Tags =>
+        Set<Service.Kanban.Study.Modules.Quadro.Domain.Tags.Tag>();
 }

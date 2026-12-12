@@ -2,6 +2,7 @@ using Service.Kanban.Study.BuildingBlocks.Application.Commands;
 using Service.Kanban.Study.BuildingBlocks.Application.Queries;
 using Service.Kanban.Study.BuildingBlocks.Application.Tenancy;
 using Service.Kanban.Study.BuildingBlocks.Testing.Integration;
+using Service.Kanban.Study.Modules.Quadro.Application.Tags.CriarTag;
 using Service.Kanban.Study.Modules.Quadro.Infrastructure.Configuration;
 using Service.Kanban.Study.Modules.Quadro.IntegrationTests.SeedWork;
 
@@ -38,6 +39,16 @@ public sealed class IsolamentoPorTenantTests : TestBase
     public async Task Views_DoSchemaQuadro_FiltramPorTenant()
     {
         await TenantIsolationAssertions.AssertEveryViewFiltersByTenantAsync(
+            QuadroDatabase.Database.ConnectionString,
+            QuadroStartup.Schema);
+    }
+
+    [Test]
+    public async Task Views_DoSchemaQuadro_NaoMostramLinhasDeOutroTenant()
+    {
+        await QuadroModule.ExecuteCommandAsync(new CriarTagCommand("DDD", "azul"));
+
+        await TenantIsolationAssertions.AssertEveryViewIsEmptyForAnotherTenantAsync(
             QuadroDatabase.Database.ConnectionString,
             QuadroStartup.Schema);
     }

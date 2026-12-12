@@ -1,10 +1,11 @@
+using System.Text.RegularExpressions;
 using Dapper;
 using Npgsql;
 using NUnit.Framework;
 
 namespace Service.Kanban.Study.BuildingBlocks.Testing.Integration;
 
-public static class TenantIsolationAssertions
+public static partial class TenantIsolationAssertions
 {
     public static async Task AssertEveryViewFiltersByTenantAsync(string connectionString, string schema)
     {
@@ -19,8 +20,10 @@ public static class TenantIsolationAssertions
             """,
             new { Schema = schema })).ToList();
 
+        Assert.That(views, Is.Not.Empty, $"The schema {schema} has no views, so there is nothing to check.");
+
         var unfiltered = views
-            .Where(view => !view.Definition.Contains("app.tenant_id", StringComparison.Ordinal))
+            .Where(view => !TenantFilter().IsMatch(view.Definition))
             .Select(view => $"{schema}.{view.Name}")
             .ToList();
 
@@ -30,10 +33,61 @@ public static class TenantIsolationAssertions
             "These views do not filter by tenant. Add: WHERE tenant_id = current_setting('app.tenant_id')::uuid");
     }
 
+    public static async Task AssertEveryViewIsEmptyForAnotherTenantAsync(string connectionString, string schema)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        var tables = (await connection.QueryAsync<string>(
+            "SELECT tablename FROM pg_tables WHERE schemaname = @Schema",
+            new { Schema = schema })).ToList();
+        var emptyTables = new List<string>();
+        foreach (var table in tables)
+        {
+            if (await connection.ExecuteScalarAsync<long>($"SELECT count(*) FROM \"{schema}\".\"{table}\"") == 0)
+            {
+                emptyTables.Add($"{schema}.{table}");
+            }
+        }
+
+        Assert.That(tables, Is.Not.Empty, $"The schema {schema} has no tables, so there is nothing to check.");
+        Assert.That(emptyTables, Is.Empty, "Store rows in every table before calling this assertion: a view over an empty table proves nothing.");
+
+        await connection.ExecuteAsync(
+            "SELECT set_config('app.tenant_id', @TenantId, false)",
+            new { TenantId = Guid.NewGuid().ToString() });
+
+        var views = (await connection.QueryAsync<string>(
+            "SELECT viewname FROM pg_views WHERE schemaname = @Schema",
+            new { Schema = schema })).ToList();
+        Assert.That(views, Is.Not.Empty, $"The schema {schema} has no views, so there is nothing to check.");
+
+        var leakingViews = new List<string>();
+        foreach (var view in views)
+        {
+            if (await connection.ExecuteScalarAsync<long>($"SELECT count(*) FROM \"{schema}\".\"{view}\"") > 0)
+            {
+                leakingViews.Add($"{schema}.{view}");
+            }
+        }
+
+        Assert.That(leakingViews, Is.Empty, "These views return rows of another tenant.");
+    }
+
     public static async Task AssertEveryTableHasTenantIdAsync(string connectionString, string schema)
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync();
+
+        var tableCount = await connection.ExecuteScalarAsync<long>(
+            """
+            SELECT count(*)
+            FROM information_schema.tables
+            WHERE table_schema = @Schema
+              AND table_type = 'BASE TABLE'
+            """,
+            new { Schema = schema });
+        Assert.That(tableCount, Is.Positive, $"The schema {schema} has no tables, so there is nothing to check.");
 
         var tablesWithoutTenantId = (await connection.QueryAsync<string>(
             """
@@ -91,4 +145,7 @@ public static class TenantIsolationAssertions
             Is.Empty,
             "These unique indexes do not start with tenant_id, so uniqueness would cross accounts. Use (tenant_id, ...).");
     }
+
+    [GeneratedRegex(@"tenant_id\s*=\s*\(*\s*current_setting\('app\.tenant_id'")]
+    private static partial Regex TenantFilter();
 }

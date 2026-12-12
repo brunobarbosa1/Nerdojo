@@ -1,3 +1,4 @@
+using Service.Kanban.Study.BuildingBlocks.Application.Exceptions;
 using Service.Kanban.Study.BuildingBlocks.Application;
 using Service.Kanban.Study.BuildingBlocks.Application.Commands;
 using Service.Kanban.Study.BuildingBlocks.Application.Validation;
@@ -77,7 +78,7 @@ internal sealed class CommandProcessingPipeline(
 
                 return result;
             }
-            catch (Exception exception) when (exception is BusinessRuleValidationException or InvalidCommandException)
+            catch (Exception exception) when (exception is BusinessRuleValidationException or InvalidCommandException or UniqueConstraintViolationException)
             {
                 logger.LogWarning("Command {Command} rejected: {Reason}", commandName, exception.Message);
                 throw;

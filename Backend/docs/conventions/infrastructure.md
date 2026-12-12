@@ -53,6 +53,8 @@ internal sealed class TagRepository(QuadroContext context) : ITagRepository
     public async Task<Tag> ObterPorIdAsync(TagId tagId, CancellationToken cancellationToken) =>
         await context.Tags.FirstOrDefaultAsync(tag => tag.Id == tagId, cancellationToken)
             ?? throw new NotFoundException(nameof(Tag), tagId.Value);
+
+    public void Remover(Tag tag) => context.Tags.Remove(tag);
 }
 ```
 

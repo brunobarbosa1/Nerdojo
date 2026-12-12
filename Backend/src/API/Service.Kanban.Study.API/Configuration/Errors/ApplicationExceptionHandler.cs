@@ -36,6 +36,17 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
                 Title = "Business rule broken",
                 Detail = brokenRule.Details,
             },
+            UniqueConstraintViolationException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Business rule broken",
+                Detail = "Já existe um registro com esses dados.",
+            },
+            BadHttpRequestException badRequest => new ProblemDetails
+            {
+                Status = badRequest.StatusCode,
+                Title = "Requisição recusada",
+            },
             _ => null,
         };
 

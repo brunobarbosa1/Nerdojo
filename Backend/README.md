@@ -16,11 +16,11 @@ dotnet test                                # testes de arquitetura e de seguran�
 dotnet run --project src/API/Service.Kanban.Study.API     # aplica as migrações (Development) e sobe em http://localhost:5080
 ```
 
-OpenAPI: `GET /openapi/v1.json`. Saúde: `GET /health`. Contas: `POST /api/contas/cadastro`, `POST /api/contas/login`, `POST /api/contas/logout` e `GET /api/contas/atual`, com a sessão num cookie httpOnly. Os endpoints do Quadro chegam nas fases B2 a B4.
+OpenAPI: `GET /openapi/v1.json`. Saúde: `GET /health`. Contas: `POST /api/v1/contas/cadastro`, `POST /api/v1/contas/login`, `POST /api/v1/contas/logout` e `GET /api/v1/contas/atual`, com a sessão num cookie httpOnly. Os endpoints do Quadro chegam nas fases B2 a B4.
 
 ```bash
-curl -i -c cookies.txt -H 'Content-Type: application/json' -d '{"nome":"Ana","email":"ana@exemplo.com","senha":"uma-senha-boa"}' http://localhost:5080/api/contas/cadastro
-curl -i -b cookies.txt http://localhost:5080/api/contas/atual
+curl -i -c cookies.txt -H 'Content-Type: application/json' -d '{"nome":"Ana","email":"ana@exemplo.com","senha":"uma-senha-boa"}' http://localhost:5080/api/v1/contas/cadastro
+curl -i -b cookies.txt http://localhost:5080/api/v1/contas/atual
 ```
 
 ## Com o Claude Code
