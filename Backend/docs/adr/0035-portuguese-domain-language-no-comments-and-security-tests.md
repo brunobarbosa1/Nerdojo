@@ -6,7 +6,7 @@ Origem: plano do Kanban de Estudos, seção 4 ("Linguagem e estilo do código" e
 
 ## Status
 
-Aceito. Substitui [0027](0027-testing-strategy.md).
+Aceito (ajustado por ADR 0039, que abre uma exceção para o teste da `Posicao`). Substitui [0027](0027-testing-strategy.md).
 
 ## Contexto
 

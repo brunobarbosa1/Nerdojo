@@ -20,6 +20,7 @@ public sealed class RateLimitTests : TestBase
         using var clienteDeOutroIp = NovoCliente(guardarCookies: false);
         var tentativaDeOutroIp = await EntrarAsync(clienteDeOutroIp, NovoEmail(), "senha-qualquer-123");
 
+        await ConferirRecusaPorExcessoAsync(decimaPrimeira);
         Assert.Multiple(() =>
         {
             Assert.That(respostasPermitidas, Has.None.EqualTo(HttpStatusCode.TooManyRequests));
@@ -40,6 +41,7 @@ public sealed class RateLimitTests : TestBase
 
         var sexto = await CadastrarAsync(cliente, NovoEmail());
 
+        await ConferirRecusaPorExcessoAsync(sexto);
         Assert.Multiple(() =>
         {
             Assert.That(respostasPermitidas, Has.All.EqualTo(HttpStatusCode.Created));

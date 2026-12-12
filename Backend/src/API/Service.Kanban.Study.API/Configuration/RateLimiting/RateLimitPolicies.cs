@@ -19,6 +19,7 @@ public static class RateLimitPolicies
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = TooManyRequestsResponse.WriteAsync;
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(OneChangeAtATimePerAccount);
             options.AddPolicy(Login, context => PerClientIp(context, permitLimit: 10, window: TimeSpan.FromMinutes(1)));
             options.AddPolicy(Cadastro, context => PerClientIp(context, permitLimit: 5, window: TimeSpan.FromHours(1)));

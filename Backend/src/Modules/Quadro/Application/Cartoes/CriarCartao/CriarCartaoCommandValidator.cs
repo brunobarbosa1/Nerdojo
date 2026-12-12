@@ -7,6 +7,8 @@ internal sealed class CriarCartaoCommandValidator : AbstractValidator<CriarCarta
 {
     public CriarCartaoCommandValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(command => command.Titulo).TituloDeCartao();
         RuleFor(command => command.Descricao).DescricaoDeCartao();
         RuleFor(command => command.TagIds).TagsDeCartao();

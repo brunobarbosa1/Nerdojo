@@ -62,6 +62,8 @@ Todo texto livre que vai para o banco ou para uma mensagem de regra usa `Without
 
 Listas vindas do cliente têm tamanho máximo e proibição de repetidos no validator (as tags do cartão): assim a requisição é recusada com 400 antes de qualquer consulta ao banco.
 
+A resposta traz os erros de todos os campos de uma vez, um por campo: `RuleLevelCascadeMode = CascadeMode.Stop` no começo do construtor e **um único** `RuleFor` por campo, com tudo encadeado. Dois `RuleFor` para o mesmo campo devolvem dois erros. Não use `ClassLevelCascadeMode`, que esconderia os erros dos outros campos.
+
 Regras de formato usadas por mais de um command do mesmo agregado ficam numa classe estática `internal` na pasta do agregado (`Cartoes/CamposDeCartaoValidation`), com os limites lidos das constantes das regras de domínio. Com mais de um validator encadeado, ponha `WithMessage` depois de **cada** um: ele vale só para o validator imediatamente anterior.
 
 ```csharp
@@ -69,10 +71,12 @@ internal sealed class CriarTagCommandValidator : AbstractValidator<CriarTagComma
 {
     public CriarTagCommandValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(command => command.Nome)
-            .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("O nome da tag deve ter entre 1 e 30 caracteres.")
-            .MaximumLength(30).WithMessage("O nome da tag deve ter entre 1 e 30 caracteres.");
+            .MaximumLength(30).WithMessage("O nome da tag deve ter entre 1 e 30 caracteres.")
+            .WithoutControlCharacters().WithMessage("O nome da tag não pode ter quebras de linha nem caracteres de controle.");
     }
 }
 ```

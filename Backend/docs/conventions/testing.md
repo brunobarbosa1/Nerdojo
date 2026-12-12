@@ -1,6 +1,6 @@
 # Convenções: testes
 
-Veja o ADR 0035. O projeto só tem **testes de segurança** e **testes de arquitetura**. Não há testes unitários nem testes de integração de funcionalidade, e os módulos não têm projeto `UnitTests`.
+Veja o ADR 0035. O projeto só tem **testes de segurança** e **testes de arquitetura**. Não há testes unitários nem testes de integração de funcionalidade, e os módulos não têm projeto `UnitTests`. Única exceção, aprovada pelo usuário: `Quadro/Tests/IntegrationTests/Dominio/PosicaoTests.cs`, o teste do algoritmo de ordenação (ADR 0039).
 
 ## Arquitetura
 

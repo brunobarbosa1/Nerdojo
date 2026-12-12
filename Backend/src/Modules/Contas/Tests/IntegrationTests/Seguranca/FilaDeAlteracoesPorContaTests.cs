@@ -57,6 +57,7 @@ public sealed class FilaDeAlteracoesPorContaTests : TestBase
 
         await trava.SoltarAsync();
         await Task.WhenAll(requisicoes);
+        await ConferirRecusaPorExcessoAsync(alteracao);
         Assert.Multiple(() =>
         {
             Assert.That(leitura.StatusCode, Is.EqualTo(HttpStatusCode.OK));

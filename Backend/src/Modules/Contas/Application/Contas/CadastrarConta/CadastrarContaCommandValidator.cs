@@ -7,18 +7,21 @@ internal sealed class CadastrarContaCommandValidator : AbstractValidator<Cadastr
 {
     public CadastrarContaCommandValidator()
     {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(command => command.Nome)
-            .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("O nome deve ter entre 2 e 80 caracteres.")
-            .MaximumLength(80).WithMessage("O nome deve ter entre 2 e 80 caracteres.");
-        RuleFor(command => command.Nome).WithoutControlCharacters().WithMessage("O nome não pode ter quebras de linha nem caracteres de controle.");
-        RuleFor(command => command.Email).WithoutControlCharacters().WithMessage("Informe um e-mail válido.");
+            .MinimumLength(2).WithMessage("O nome deve ter entre 2 e 80 caracteres.")
+            .MaximumLength(80).WithMessage("O nome deve ter entre 2 e 80 caracteres.")
+            .WithoutControlCharacters().WithMessage("O nome não pode ter quebras de linha nem caracteres de controle.");
         RuleFor(command => command.Email)
-            .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Informe um e-mail válido.")
             .MaximumLength(254).WithMessage("Informe um e-mail válido.")
+            .WithoutControlCharacters().WithMessage("Informe um e-mail válido.")
             .EmailAddress().WithMessage("Informe um e-mail válido.");
-        RuleFor(command => command.Senha).NotEmpty().WithMessage("Informe a senha.");
-        RuleFor(command => command.Senha).MaximumLength(128).WithMessage("A senha deve ter entre 8 e 128 caracteres.");
+        RuleFor(command => command.Senha)
+            .NotEmpty().WithMessage("Informe a senha.")
+            .MinimumLength(8).WithMessage("A senha deve ter entre 8 e 128 caracteres.")
+            .MaximumLength(128).WithMessage("A senha deve ter entre 8 e 128 caracteres.");
     }
 }

@@ -123,7 +123,7 @@ public sealed record Cor : ValueObject
 - A fábrica estática valida as regras.
 - Enumerações de negócio com comportamento ou validação são VOs com `Valor` string e instâncias estáticas.
 - Lista fixa sem comportamento (as colunas do quadro): `enum` simples (`Coluna`), gravado como texto. O validator confere o nome exato, porque `Enum.Parse` aceita número e lista separada por vírgula, e o agregado confere `Enum.IsDefined` como segunda proteção (`ColunaDeveExistirNoQuadroRule`).
-- Um VO pode embrulhar um pacote de terceiros pequeno e sem dependências quando há ADR (`Posicao` e o `FractionalIndexing`, ADR 0039). Só o VO conhece o pacote.
+- O domínio não usa pacotes de terceiros. Um algoritmo de que o VO precisa fica dentro dele (`Posicao`, ADR 0039).
 
 ## Id tipado
 
