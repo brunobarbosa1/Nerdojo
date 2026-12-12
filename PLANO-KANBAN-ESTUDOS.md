@@ -14,6 +14,7 @@ Plano para criar o projeto a partir do template `mmddd` (1.1.0) e guiar o Claude
 | Repositório | Monorepo: `Backend/` (gerado pelo template) e `Frontend/` |
 | Usuários | Várias pessoas, cada uma com o próprio quadro: `--multitenant`, um usuário = um tenant |
 | Login | E-mail e senha próprios, cadastro aberto. ASP.NET Core Identity no módulo Contas |
+| E-mail | Confirmação do e-mail antes do primeiro login, "esqueci a senha" e troca de senha (B6, ADR 0041). As respostas nunca revelam se um e-mail tem conta |
 | Sessão | JWT do template, entregue num **cookie httpOnly** (`SameSite=Strict`, `Secure` fora de dev). Front e API no mesmo domínio, sem CORS e sem token no JavaScript |
 | Colunas | Fixas: Quero aprender, Estudando, Dominei (`QueroAprender`, `Estudando`, `Dominei`). A coluna é um atributo do cartão |
 | Movimento | Livre, em qualquer direção (pode voltar e pular) |
@@ -58,7 +59,7 @@ Não existe comunicação assíncrona entre módulos: criar conta não precisa a
 - O módulo Catalog de exemplo, inteiro, com os controllers e as docs dele.
 - Os projetos `IntegrationEvents` dos módulos.
 - `InMemoryEventsBus`, outbox, inbox, internal commands (`ICommandsScheduler`, `InternalCommandBase`), notificações de domínio que vão para o outbox, e o processamento em background (`ModuleBackgroundProcessing`, a parte de processamento do `ModulesHostedService`, `ProcessingLock`, `PendingMessages`).
-- O envio de e-mail (`IEmailSender` e `LoggingEmailSender`).
+- O envio de e-mail (`IEmailSender` e `LoggingEmailSender`). Voltou na B6 com outra forma (ADR 0041).
 - O skill `event-sourced-module` e o ADR 0028.
 - O skill `new-integration-event`.
 - O template `mmddd-module`: o skill `new-module` passa a copiar o esqueleto do Quadro.
@@ -107,6 +108,11 @@ São os únicos testes de comportamento do projeto (com os de arquitetura e o `P
 | Quadro (B2-B4) | `tenantId` enviado no corpo ou na query é ignorado |
 | API (B5) | Rajada de leituras de uma conta → zero 500 para outra conta |
 | API (B5) | `X-Forwarded-For` só é aceito vindo do proxy; de outra origem, o rate limit usa o IP da conexão |
+| Contas (B6) | Cadastro, reenviar e esqueci a senha → mesma resposta (corpo e status), exista o e-mail ou não |
+| Contas (B6) | Login antes de confirmar o e-mail → mesma resposta do login inválido |
+| Contas (B6) | Link de confirmação ou de redefinição reutilizado, vencido ou de outra conta → 400; link sempre com `App:UrlPublica`, mesmo com header `Host` forjado |
+| API (B6) | Sessão anterior a um logout, uma troca ou uma redefinição de senha → 401 |
+| Contas (B6) | 4º pedido de link na mesma hora para o mesmo e-mail, de IPs diferentes → 429 |
 | ArchTests | Toda action tem `[HasPermission]` ou `[AllowAnonymous]`; nenhum comentário no código; regras de arquitetura do template |
 
 ### Contas (módulo global, schema `contas`)
@@ -116,10 +122,11 @@ São os únicos testes de comportamento do projeto (com os de arquitetura e o `P
 - **Regras:**
   - `SenhaDeveTerEntre8E128CaracteresRule`: senha de 8 a 128 caracteres.
   - `EmailNaoPodeEstarEmUsoRule`: o e-mail não pode estar em uso.
-  - Login inválido devolve sempre a mesma mensagem ("E-mail ou senha inválidos"), sem dizer se o e-mail existe.
+  - Login inválido devolve sempre a mesma mensagem ("E-mail ou senha inválidos"), sem dizer se o e-mail existe nem se falta confirmá-lo.
+- **Sessão revogável (B6):** sair, trocar e redefinir a senha encerram as sessões existentes (ADR 0036).
 - **Token:** claims `sub`, `tenant_id` (= `ContaId`) e `permission=Quadro.Gerenciar`. Validade de 12 horas. Vai no cookie `access_token` em Development e `__Host-access_token` fora dele (o prefixo impede que um subdomínio sobrescreva o cookie), e o JwtBearer lê o cookie (`OnMessageReceived`).
 - **Limite de corpo:** 64 KB em todas as rotas (Kestrel), no lugar dos 30 MB padrão.
-- **Rate limit** (nativo do ASP.NET Core): login, 10 por minuto por IP; cadastro, 5 por hora por IP.
+- **Rate limit:** login, 10 por minuto por IP; cadastro, 5 por hora por IP; os da B6 estão no ADR 0041.
 
 ### Quadro (módulo tenant-scoped, schema `quadro`)
 
@@ -133,13 +140,18 @@ São os únicos testes de comportamento do projeto (com os de arquitetura e o `P
 
 ### API
 
-Todas as rotas exigem `Quadro.Gerenciar`, exceto cadastro e login (anônimos).
+Todas as rotas exigem `Quadro.Gerenciar`, exceto as de acesso (cadastro, login, confirmar e-mail, reenviar confirmação, esqueci e redefinir a senha), que são anônimas.
 
 | Método | Rota | Ação |
 |---|---|---|
-| POST | `/api/v1/contas/cadastro` | Cadastro (já entra logado) |
+| POST | `/api/v1/contas/cadastro` | Cadastro: 202 sempre igual e um link por e-mail |
+| POST | `/api/v1/contas/confirmar-email` | `{ contaId, token, senha }` |
+| POST | `/api/v1/contas/reenviar-confirmacao` | `{ email }`: 202 sempre igual |
+| POST | `/api/v1/contas/esqueci-a-senha` | `{ email }`: 202 sempre igual |
+| POST | `/api/v1/contas/redefinir-senha` | `{ contaId, token, novaSenha }` |
+| POST | `/api/v1/contas/trocar-senha` | `{ senhaAtual, novaSenha }`, logado |
 | POST | `/api/v1/contas/login` | Login (define o cookie) |
-| POST | `/api/v1/contas/logout` | Apaga o cookie |
+| POST | `/api/v1/contas/logout` | Apaga o cookie e encerra as sessões da conta |
 | GET | `/api/v1/contas/atual` | Conta logada |
 | GET | `/api/v1/quadro?tagIds=...` | As 3 colunas com os cartões em ordem e as tags de cada cartão |
 | POST | `/api/v1/cartoes` | Criar cartão (titulo, descricao, tagIds, coluna opcional) |
@@ -185,7 +197,7 @@ desta pasta. Leia o arquivo inteiro antes de qualquer coisa. Ele é a fonte da v
 reabra decisões que já estão lá. Se algo não estiver coberto, pergunte.
 
 Forma de trabalho:
-- Backend primeiro, por fases (B0 a B5). O front só começa depois que eu aprovar o backend.
+- Backend primeiro, por fases (B0 a B6). O front só começa depois que eu aprovar o backend.
 - Trabalhe em loop dentro da fase: antes de cada passo, diga em uma linha o que vai fazer;
   depois, o resultado. Ao terminar a fase, rode build + testes, chame o agente
   security-reviewer sobre o diff da fase, corrija os bloqueantes que ele apontar, e só então
@@ -354,6 +366,30 @@ Fase B5: fechar o backend antes do front.
 - `dotnet build -c Release` sem avisos e testes verdes; suba com docker compose e execute o
   requests.http de ponta a ponta mostrando as respostas.
 Mostre o resumo final do backend (endpoints, testes, ADRs novos) e pare.
+```
+
+### Prompt B6: contas, e-mail e recuperação de senha
+
+```
+Fase B6: confirmação de e-mail, esqueci a senha e troca de senha, antes do front.
+
+1. Confirmação de e-mail: o cadastro responde sempre igual ("Enviamos um link para o seu e-mail"),
+   sem cookie e sem 409. Se o e-mail já existe, o dono recebe um aviso. Login só depois de
+   confirmar, com a mesma resposta genérica de login inválido. Reenviar com resposta genérica.
+2. Esqueci a senha: resposta sempre igual. Token de uso único, 1 h; confirmação, 24 h.
+3. Trocar senha (logado): exige a senha atual.
+4. Trocar ou redefinir a senha invalida as sessões existentes (security stamp no JWT, conferido a
+   cada requisição com cache curto). Atualize o ADR 0036.
+5. Envio fora da requisição: fila em memória na API (Channel + BackgroundService).
+6. Links montados com App:UrlPublica, nunca com o header Host.
+7. Chaves do Data Protection no PostgreSQL.
+8. Rate limit em esqueci, reenviar e redefinir: por IP e por e-mail.
+9. SMTP por configuração e segredos por variável de ambiente. Mailpit no override.
+10. Testes de segurança da tabela da seção 4.
+11. Atualize a especificação do front.
+Confirmar o e-mail pede a senha da conta. A API também passa a seguir a seção 9 da especificação
+do front (paleta, formato do quadro e erros por campo).
+Ao fim: security-reviewer, ensaio em modo produção, resumo e pare.
 ```
 
 ## 7. Prompts do front (depois do backend aprovado)

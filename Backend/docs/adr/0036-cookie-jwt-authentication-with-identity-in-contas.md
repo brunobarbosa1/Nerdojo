@@ -4,7 +4,7 @@ Data: 2026-12-11
 
 ## Status
 
-Aceito
+Aceito. Atualizado em 2026-12-12 (fase B6): as sessões passam a ser revogáveis, e o cadastro deixa de revelar quem tem conta (ver [0041](0041-transactional-email-and-account-recovery.md)).
 
 ## Contexto
 
@@ -47,7 +47,7 @@ Usar a opção 1.
 - A chave vem de `Authentication:Jwt:SigningKey`: user-secrets em desenvolvimento e variável de ambiente no deploy, nunca no `appsettings`. Ela é **Base64 de bytes aleatórios** (`openssl rand -base64 48`), e a assinatura usa os bytes decodificados. A API não sobe se a chave não for Base64 sem espaços, se tiver menos de 32 bytes decodificados, ou se faltar `Issuer` ou `Audience` (`ValidateOnStart`). Isso barra o erro comum, que é uma frase legível, mas não mede entropia: 48 letras sem espaço também são Base64 válido.
 - O JwtBearer lê **só** o cookie. Sem cookie, a requisição não é autenticada, mesmo com header `Authorization`. A validação exige assinatura com a chave configurada, `HS256`, emissor, audiência e expiração, com `ClockSkew` zero e sem mapear as claims de entrada.
 - O 401 não explica por que o token foi recusado (`IncludeErrorDetails = false`): o `WWW-Authenticate` é só `Bearer`.
-- O logout apaga o cookie.
+- O logout apaga o cookie e encerra as sessões da conta (ver "Sessões revogáveis").
 
 **Login e rate limit:**
 - Login inválido (e-mail inexistente ou senha errada) devolve sempre 401 com o título "E-mail ou senha inválidos".
@@ -57,21 +57,24 @@ Usar a opção 1.
 
 **Erros:** o 409 de regra de negócio não expõe mais o nome da classe da regra, e o 403 de tenant não cita a claim `tenant_id`.
 
-## Limitação conhecida: o logout não revoga o token
+## Sessões revogáveis (B6)
 
-O logout só apaga o cookie. Quem copiou o token antes continua autenticado até ele expirar, em no máximo 12 horas. O mesmo vale para trocar a senha, quando isso existir. Foi aceito para este projeto.
+Até a B5, o logout só apagava o cookie, e um token copiado valia até expirar. A B6 fechou essa limitação:
 
-Evoluções possíveis, se for preciso revogar:
-
-- **Security stamp do Identity no token:** gravar o `SecurityStamp` da credencial numa claim e conferir no `OnTokenValidated`, com cache curto. Logout e troca de senha atualizam o stamp.
-- **Access token curto com refresh token:** access token de minutos e refresh token rotativo, guardado no servidor e revogável.
+- O token leva a claim `sessao`, que é o SHA-256 do security stamp da credencial. O stamp em si não sai do servidor.
+- Toda requisição autenticada confere a claim com o valor atual do banco (`OnTokenValidated`), com cache de 30 segundos por conta. Se forem diferentes, a resposta é 401.
+- Trocar a senha, redefinir a senha, confirmar o e-mail e sair trocam o stamp. A instância que fez a mudança esquece o valor em cache na hora; outra instância pode aceitar a sessão antiga por até 30 segundos.
+- **Sair encerra as sessões de todos os aparelhos**, porque a conta tem um stamp só. Encerrar só uma exigiria guardar cada sessão no servidor.
+- Trocar a senha devolve um cookie novo, então só a sessão de quem trocou continua.
+- Se o banco não responde, a requisição falha com 503; a sessão nunca é aceita sem conferir.
+- A conferência só acontece depois da assinatura, então um token falso não chega ao banco. Requisições simultâneas da mesma conta compartilham uma consulta.
 
 Outras limitações aceitas:
 
 - Trocar a chave de assinatura derruba todas as sessões.
 - O rate limit é por IP. Um ataque distribuído entre muitos IPs não é contido. Não há lockout por conta.
 - O CSRF fica contido por `SameSite=Strict`, front e API no mesmo domínio, sem CORS e corpo JSON.
-- O cadastro responde 409 "Já existe uma conta com este e-mail.", o que permite descobrir se um e-mail está cadastrado, até 5 por hora por IP. É consequência do cadastro aberto, sem confirmação de e-mail, e da regra `EmailNaoPodeEstarEmUsoRule` do plano. O login não tem esse problema.
+- (Fechada na B6.) O cadastro respondia 409 e revelava se um e-mail estava cadastrado. Agora responde sempre 202 (ADR 0041).
 
 ## Consequências
 
