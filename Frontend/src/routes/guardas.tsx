@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { destinoDepoisDeEntrar, enderecoDeEntrada } from '@/lib/rotas';
 
 export function RotaProtegida({ children }: { children: (conta: Conta) => React.ReactNode }) {
-  const { data: contaAtual, isError, refetch } = useSessao();
+  const { data: contaAtual, isFetching, errorUpdateCount, refetch } = useSessao();
   const endereco = useLocation();
 
   if (contaAtual) {
@@ -14,11 +14,11 @@ export function RotaProtegida({ children }: { children: (conta: Conta) => React.
   if (contaAtual === null) {
     return <Navigate to={enderecoDeEntrada(endereco)} replace />;
   }
-  if (isError) {
+  if (errorUpdateCount > 0) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center text-sm">
         <p>Não foi possível carregar o seu quadro.</p>
-        <Button variant="outline" onClick={() => void refetch()}>
+        <Button variant="outline" className="max-md:h-11" pendente={isFetching} onClick={() => void refetch()}>
           Tentar de novo
         </Button>
       </main>

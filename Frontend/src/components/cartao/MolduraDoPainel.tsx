@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTitle, voltarGavetaAoLugar } from '@/components/ui/drawer';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -21,11 +21,17 @@ interface MolduraDoPainelProps {
 export function MolduraDoPainel(props: MolduraDoPainelProps) {
   const { aberto, campoInicial, confirmarAntesDeFechar, aoFechar, aoDevolverFoco, children } = props;
   const isMobile = useIsMobile();
-  const gaveta = useRef<HTMLDivElement>(null);
+  const painel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (aberto && painel.current && !painel.current.contains(document.activeElement)) {
+      (campoInicial?.current ?? painel.current).focus();
+    }
+  }, [aberto, campoInicial]);
 
   const aoPedirParaFechar = () => {
     if (confirmarAntesDeFechar) {
-      voltarGavetaAoLugar(gaveta.current);
+      voltarGavetaAoLugar(painel.current);
       confirmarAntesDeFechar();
     } else {
       aoFechar();
@@ -48,7 +54,7 @@ export function MolduraDoPainel(props: MolduraDoPainelProps) {
   if (isMobile) {
     return (
       <Drawer open={aberto} onOpenChange={aoPedirParaFechar}>
-        <DrawerContent ref={gaveta} className="h-[85.3dvh]" {...foco}>
+        <DrawerContent ref={painel} frequente className="h-[85.3dvh]" {...foco}>
           {children}
         </DrawerContent>
       </Drawer>
@@ -57,6 +63,7 @@ export function MolduraDoPainel(props: MolduraDoPainelProps) {
   return (
     <Sheet open={aberto} onOpenChange={aoPedirParaFechar}>
       <SheetContent
+        ref={painel}
         {...foco}
         onEscapeKeyDown={(evento) => {
           if (listaDeTagsAberta(evento.target)) {

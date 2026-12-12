@@ -37,7 +37,8 @@ export function ReenviarEm({ rotulo, aoReenviar }: ReenviarEmProps) {
       variant="outline"
       size="lg"
       className="mt-1.5 w-full disabled:text-muted-foreground disabled:opacity-100"
-      disabled={enviando || restante > 0}
+      pendente={enviando}
+      disabled={restante > 0}
       onClick={() => void reenviar()}
     >
       {restante > 0 ? <span className="font-mono text-sm">Reenviar em {emRelogio(restante)}</span> : rotulo}

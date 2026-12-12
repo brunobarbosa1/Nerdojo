@@ -70,9 +70,11 @@ function FormularioDeTroca({ aoTrocar }: { aoTrocar: () => void }) {
       />
       <div className="mt-1.5 flex justify-end gap-2">
         <DialogClose asChild>
-          <Button variant="outline">Cancelar</Button>
+          <Button variant="outline" className="max-md:h-11">
+            Cancelar
+          </Button>
         </DialogClose>
-        <Button type="submit" disabled={troca.isPending} aria-busy={troca.isPending}>
+        <Button type="submit" className="max-md:h-11" pendente={troca.isPending}>
           Trocar senha
         </Button>
       </div>

@@ -17,7 +17,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          'z-50 max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto rounded-[10px] border border-border bg-popover p-1.5 text-popover-foreground shadow-floating duration-100 outline-none data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0',
+          'z-50 max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto rounded-[10px] border border-border bg-popover p-1.5 text-popover-foreground shadow-floating presenca scale-100 transition-[scale,opacity] outline-none [--duracao:var(--duracao-padrao)] origin-(--radix-dropdown-menu-content-transform-origin) data-closed:scale-96 data-closed:opacity-0 starting:scale-96 starting:opacity-0',
           className,
         )}
         {...props}

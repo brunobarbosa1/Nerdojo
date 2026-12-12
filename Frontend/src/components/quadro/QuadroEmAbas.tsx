@@ -44,7 +44,7 @@ export function QuadroEmAbas({ colunaCom, semResultado, lugarDasAbas }: QuadroEm
 
   const irPara = (coluna: Coluna) => {
     const largura = paineis.current?.clientWidth ?? 0;
-    paineis.current?.scrollTo({ left: COLUNAS.findIndex(({ id }) => id === coluna) * largura, behavior: 'smooth' });
+    paineis.current?.scrollTo({ left: COLUNAS.findIndex(({ id }) => id === coluna) * largura });
   };
 
   return (
@@ -53,7 +53,7 @@ export function QuadroEmAbas({ colunaCom, semResultado, lugarDasAbas }: QuadroEm
         createPortal(
           <TabsList aria-label="Colunas" className="mt-2">
             {COLUNAS.map(({ id, rotulo }) => {
-              const { cartoes, total, filtrado, arrasto } = colunaCom(id);
+              const { cartoes, total, filtrado } = colunaCom(id);
               return (
                 <TabsTrigger
                   key={id}
@@ -67,8 +67,8 @@ export function QuadroEmAbas({ colunaCom, semResultado, lugarDasAbas }: QuadroEm
                   }}
                 >
                   {rotulo}
-                  <span className="font-mono text-xs font-normal text-muted-foreground">
-                    {contador({ coluna: id, visiveis: cartoes.length, total, filtrado, arrasto })}
+                  <span data-contador={id} className="inline-block font-mono text-xs font-normal text-muted-foreground">
+                    {contador({ visiveis: cartoes.length, total, filtrado })}
                   </span>
                 </TabsTrigger>
               );
@@ -81,7 +81,7 @@ export function QuadroEmAbas({ colunaCom, semResultado, lugarDasAbas }: QuadroEm
       ) : (
         <div
           ref={paineis}
-          className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none]"
+          className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth [scrollbar-width:none]"
           onScroll={({ currentTarget }) => {
             const visivel = COLUNAS[Math.round(currentTarget.scrollLeft / currentTarget.clientWidth)];
             if (visivel && visivel.id !== ativa) {
@@ -100,29 +100,31 @@ export function QuadroEmAbas({ colunaCom, semResultado, lugarDasAbas }: QuadroEm
                 tabIndex={-1}
                 data-slot={COLUNA_ROLAVEL}
                 className={cn(
-                  'flex w-full shrink-0 snap-start snap-always scroll-pt-[calc(var(--altura-do-topo)+16px)] flex-col gap-2.5 overflow-y-auto p-4 pt-[calc(var(--altura-do-topo)+16px)] pb-28 outline-none',
+                  'relative flex w-full shrink-0 snap-start snap-always scroll-pt-[calc(var(--altura-do-topo)+16px)] flex-col gap-2.5 overflow-y-auto p-4 pt-[calc(var(--altura-do-topo)+16px)] pb-28 outline-none',
                   arrasto && 'overscroll-y-contain',
                 )}
               >
                 <ListaDeCartoes coluna={id} cartoes={cartoes} vazia={total === 0} arrasto={arrasto} aoAbrir={aoAbrir} />
-                {compondo ? (
-                  <CompositorDeCartao
-                    coluna={id}
-                    aoCriar={aoCriar}
-                    aoDetalhar={(titulo) => {
-                      aoDetalhar(id, titulo);
-                    }}
-                    aoFechar={() => {
-                      aoCompor(null);
-                    }}
-                  />
-                ) : (
-                  <AtalhoSoOTitulo coluna={id} className="h-11 self-start px-3" aoCompor={aoCompor} />
-                )}
-                <IndicadorDePagina ativa={ativa} />
-                {mostrarDica && (
-                  <span className="text-center text-xs text-muted-foreground">Deslize para trocar de coluna</span>
-                )}
+                <div data-peca={`rodape-${id}`} className="flex flex-col gap-2.5">
+                  {compondo ? (
+                    <CompositorDeCartao
+                      coluna={id}
+                      aoCriar={aoCriar}
+                      aoDetalhar={(titulo) => {
+                        aoDetalhar(id, titulo);
+                      }}
+                      aoFechar={() => {
+                        aoCompor(null);
+                      }}
+                    />
+                  ) : (
+                    <AtalhoSoOTitulo coluna={id} className="h-11 self-start px-3" aoCompor={aoCompor} />
+                  )}
+                  <IndicadorDePagina ativa={ativa} />
+                  {mostrarDica && (
+                    <span className="text-center text-xs text-muted-foreground">Deslize para trocar de coluna</span>
+                  )}
+                </div>
               </TabsContent>
             );
           })}

@@ -22,6 +22,7 @@ interface SairDaContaProps {
 export function SairDaConta({ aberto, aoMudar, aoDevolverFoco }: SairDaContaProps) {
   const saida = useMutation({
     mutationFn: sair,
+    networkMode: 'always',
     onSuccess: fecharSessao,
     onError: (erro) => {
       if (!temStatus(erro, 401)) {
@@ -30,8 +31,17 @@ export function SairDaConta({ aberto, aoMudar, aoDevolverFoco }: SairDaContaProp
     },
   });
 
+  const saindo = saida.isPending || saida.isSuccess;
+
   return (
-    <AlertDialog open={aberto} onOpenChange={aoMudar}>
+    <AlertDialog
+      open={aberto}
+      onOpenChange={(abrir) => {
+        if (!saindo) {
+          aoMudar(abrir);
+        }
+      }}
+    >
       <AlertDialogContent
         onCloseAutoFocus={(evento) => {
           evento.preventDefault();
@@ -47,7 +57,9 @@ export function SairDaConta({ aberto, aoMudar, aoDevolverFoco }: SairDaContaProp
               Sair
             </>
           }
-          onConfirm={() => {
+          pendente={saindo}
+          onConfirm={(evento) => {
+            evento.preventDefault();
             saida.mutate();
           }}
         />

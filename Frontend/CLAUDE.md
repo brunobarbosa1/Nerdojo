@@ -16,6 +16,7 @@ Não invente tela, texto, cor ou comportamento.
 - **Sem comentários no código.** A regra `projeto/sem-comentarios` do ESLint falha o lint, e `eslint-disable` não tem efeito (`noInlineConfig`).
 - **Sem testes automatizados.** A garantia é `tsc`, lint e a revisão de segurança no fim de cada fase.
 - **Sem cor fora dos tokens.** Cores, sombras e raios vêm de `src/index.css`. As únicas cores na tela são as das tags e o vermelho de erro.
+- **Sem duração nem curva fora dos tokens** (seção 3.6 da especificação): `duration-*` e `ease-*` com os nomes dos tokens no CSS, `animar` de `lib/movimento.ts` no JavaScript. `prefers-reduced-motion` é tratado só em `src/index.css`.
 - **Dependência nova** só com motivo: pacote mantido por mais de uma pessoa ou amplamente usado, e ativo.
 
 ## Segurança

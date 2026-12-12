@@ -36,9 +36,11 @@ export function QuadroCarregando() {
           className={cn('flex min-w-0 flex-col gap-4', indice > 0 && 'max-md:hidden')}
         >
           <CabecalhoDaColuna rotulo={rotulo}>
-            <Skeleton className="h-3 w-[18px]" />
+            <span className="depois-da-espera">
+              <Skeleton className="h-3 w-[18px]" />
+            </span>
           </CabecalhoDaColuna>
-          <div aria-hidden className="flex flex-col gap-2.5">
+          <div aria-hidden className="depois-da-espera flex flex-col gap-2.5">
             {LARGURAS_DOS_TITULOS[id].map((largura) => (
               <CartaoEsqueleto key={largura} larguraDoTitulo={largura} />
             ))}
