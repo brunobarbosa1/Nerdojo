@@ -22,7 +22,7 @@ public sealed class ContasApi
     public static CaixaDeEntrada CaixaDeEntrada =>
         _caixaDeEntrada ?? throw new InvalidOperationException("Mail server not started.");
 
-    public static async Task ReiniciarAsync(int maximoDeEmailsPorHora = 100_000)
+    public static async Task ReiniciarAsync(int maximoDeEmailsPorHora = 100_000, int? portaDoSmtp = null)
     {
         if (_factory is not null)
         {
@@ -32,7 +32,11 @@ public sealed class ContasApi
         _factory = new ApiFactory(
             Database.ConnectionString,
             ApiFactory.ChaveDeAssinatura,
-            configuracao: new Dictionary<string, string> { ["Email:MaximoPorHora"] = $"{maximoDeEmailsPorHora}" });
+            configuracao: new Dictionary<string, string>
+            {
+                ["Email:MaximoPorHora"] = $"{maximoDeEmailsPorHora}",
+                ["Email:Porta"] = $"{portaDoSmtp ?? CaixaDeEntrada.Porta}",
+            });
         _factory.CreateClient().Dispose();
     }
 

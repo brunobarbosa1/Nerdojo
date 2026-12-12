@@ -1,17 +1,22 @@
-using System.Text;
-
 namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
 
 public sealed class RegistroDeLogs
 {
-    private readonly StringWriter _escrita = new(new StringBuilder());
+    private readonly StringWriter _escrita = new();
+    private readonly TextWriter _escritaSincronizada;
 
-    public void Capturar() => Console.SetOut(TextWriter.Synchronized(_escrita));
+    public RegistroDeLogs()
+    {
+        _escritaSincronizada = TextWriter.Synchronized(_escrita);
+    }
+
+    public void Capturar() => Console.SetOut(_escritaSincronizada);
 
     public string Ler()
     {
-        Console.Out.Flush();
-
-        return _escrita.ToString();
+        lock (_escritaSincronizada)
+        {
+            return _escrita.ToString();
+        }
     }
 }

@@ -22,6 +22,7 @@ public sealed class EnvioDeEmailTests : TestBase
             }
 
             await Task.Delay(TimeSpan.FromSeconds(1));
+            Assert.That(await ContasApi.CaixaDeEntrada.RecebidosAsync(recusados[0]), Is.Empty);
         }
 
         var cronometro = Stopwatch.StartNew();

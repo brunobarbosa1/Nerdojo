@@ -8,35 +8,38 @@ internal sealed class LimiteDeEnvios(ContasOptions options)
 
     private readonly Lock _acesso = new();
 
-    private readonly List<long> _enviosNaJanela = [];
+    private readonly List<Vaga> _vagasNaJanela = [];
 
     private readonly int _maximo = options.Smtp.MaximoPorHora;
 
-    public bool TentarReservar(bool usaAReserva)
+    public Vaga? TentarReservar(bool usaAReserva)
     {
         var agora = Environment.TickCount64;
         var limite = usaAReserva ? _maximo : _maximo - (_maximo / ParteReservada);
         lock (_acesso)
         {
-            _enviosNaJanela.RemoveAll(envio => agora - envio >= Janela.TotalMilliseconds);
-            if (_enviosNaJanela.Count >= limite)
+            _vagasNaJanela.RemoveAll(vaga => agora - vaga.ReservadaEm >= Janela.TotalMilliseconds);
+            if (_vagasNaJanela.Count >= limite)
             {
-                return false;
+                return null;
             }
 
-            _enviosNaJanela.Add(agora);
-            return true;
+            var vaga = new Vaga(agora);
+            _vagasNaJanela.Add(vaga);
+            return vaga;
         }
     }
 
-    public void Devolver()
+    public void Devolver(Vaga vaga)
     {
         lock (_acesso)
         {
-            if (_enviosNaJanela.Count > 0)
-            {
-                _enviosNaJanela.RemoveAt(_enviosNaJanela.Count - 1);
-            }
+            _vagasNaJanela.Remove(vaga);
         }
+    }
+
+    internal sealed class Vaga(long reservadaEm)
+    {
+        public long ReservadaEm { get; } = reservadaEm;
     }
 }

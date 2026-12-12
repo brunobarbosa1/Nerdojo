@@ -14,10 +14,9 @@ internal sealed class RemetenteDeEmails(ContasOptions options, LimiteDeEnvios li
 
     public async Task EnviarAsync(EmailDaConta email, CancellationToken cancellationToken)
     {
-        if (!limiteDeEnvios.TentarReservar(email.UsaAReservaDeEnvios))
-        {
-            throw new EnvioDeEmailFalhouException(nameof(LimiteDeEnvios), definitivo: true);
-        }
+        var vaga = limiteDeEnvios.TentarReservar(email.UsaAReservaDeEnvios)
+            ?? throw new EnvioDeEmailFalhouException(nameof(LimiteDeEnvios), definitivo: true);
+        var comecouAEnviar = false;
 
         using var tempoMaximo = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         tempoMaximo.CancelAfter(TempoMaximoDoEnvio);
@@ -25,14 +24,18 @@ internal sealed class RemetenteDeEmails(ContasOptions options, LimiteDeEnvios li
         try
         {
             using var mensagem = Mensagem(email);
-            await EnviarAsync(mensagem, tempoMaximo.Token);
+            using var cliente = new SmtpClient();
+            await ConectarAsync(cliente, tempoMaximo.Token);
+            comecouAEnviar = true;
+            await cliente.SendAsync(new SendRequest(mensagem), tempoMaximo.Token);
+            await cliente.DisconnectAsync(quit: true, tempoMaximo.Token);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             var definitivo = NuncaVaiDarCerto(exception);
-            if (!definitivo)
+            if (!definitivo && (!comecouAEnviar || exception is SmtpCommandException))
             {
-                limiteDeEnvios.Devolver();
+                limiteDeEnvios.Devolver(vaga);
             }
 
             throw new EnvioDeEmailFalhouException(TipoDoErro(exception), definitivo);
@@ -66,16 +69,12 @@ internal sealed class RemetenteDeEmails(ContasOptions options, LimiteDeEnvios li
         return mensagem;
     }
 
-    private async Task EnviarAsync(MimeMessage mensagem, CancellationToken cancellationToken)
+    private async Task ConectarAsync(SmtpClient cliente, CancellationToken cancellationToken)
     {
-        using var cliente = new SmtpClient();
         await cliente.ConnectAsync(_smtp.Servidor, _smtp.Porta, Criptografia(_smtp.Seguranca), cancellationToken);
         if (_smtp.Usuario.Length > 0)
         {
             await cliente.AuthenticateAsync(_smtp.Usuario, _smtp.Senha, cancellationToken);
         }
-
-        await cliente.SendAsync(new SendRequest(mensagem), cancellationToken);
-        await cliente.DisconnectAsync(quit: true, cancellationToken);
     }
 }

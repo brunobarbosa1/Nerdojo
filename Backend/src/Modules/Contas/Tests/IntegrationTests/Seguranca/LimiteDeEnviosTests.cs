@@ -68,4 +68,40 @@ public sealed class LimiteDeEnviosTests : TestBase
 
         await ContasApi.CaixaDeEntrada.EsperarAsync(await NovaContaAsync(), EmailRecebido.Confirmacao);
     }
+
+    [Test]
+    public async Task Enviar_ComRecusaDefinitiva_GastaOLimiteDaHora()
+    {
+        await ContasApi.ReiniciarAsync(maximoDeEmailsPorHora: 4);
+        await using (await ContasApi.CaixaDeEntrada.RecusarDestinatariosAsync(codigo: 550))
+        {
+            for (var numero = 1; numero <= 3; numero++)
+            {
+                await NovaContaAsync();
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(1));
+        }
+
+        var acimaDoLimite = await NovaContaAsync();
+        await Task.Delay(TimeSpan.FromSeconds(2));
+
+        Assert.That(await ContasApi.CaixaDeEntrada.RecebidosAsync(acimaDoLimite), Is.Empty);
+    }
+
+    [Test]
+    public async Task Enviar_QuandoOServidorAceitaEARespostaSePerde_GastaOLimiteDaHora()
+    {
+        using var servidor = new SmtpQuePerdeAResposta();
+        await ContasApi.ReiniciarAsync(maximoDeEmailsPorHora: 4, servidor.Porta);
+
+        for (var numero = 1; numero <= 6; numero++)
+        {
+            await NovaContaAsync();
+        }
+
+        await Task.Delay(TimeSpan.FromSeconds(2));
+
+        Assert.That(servidor.MensagensAceitas, Is.EqualTo(3));
+    }
 }
