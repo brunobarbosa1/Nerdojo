@@ -15,7 +15,7 @@ flowchart LR
     quadro --> db2[(PostgreSQL<br/>schema quadro)]
 ```
 
-Os módulos não conversam entre si (ADR 0034). O único dado em comum é o `tenant_id` (= `ContaId`), que a API tira da claim do token e passa adiante como tenant ambiente (ADR 0033). O Nginx entra na fase de deploy; em desenvolvimento, o Vite faz o proxy de `/api`.
+Os módulos não conversam entre si (ADR 0034). O único dado em comum é o `tenant_id` (= `ContaId`), que a API tira da claim do token e passa adiante como tenant ambiente (ADR 0033). O Nginx só existe em produção (ADR 0042); em desenvolvimento, o Vite faz o proxy de `/api`.
 
 ## Dentro de um módulo (C4 nível 3)
 

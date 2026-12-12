@@ -1,0 +1,11 @@
+case "${APP_URL_PUBLICA:-}" in
+    https://*) ;;
+    *)
+        echo "APP_URL_PUBLICA precisa começar com https://" >&2
+        exit 1
+        ;;
+esac
+
+DOMINIO="${APP_URL_PUBLICA#https://}"
+DOMINIO="${DOMINIO%%/*}"
+export DOMINIO="${DOMINIO%%:*}"

@@ -50,7 +50,6 @@ Opção 3. Não é mensageria entre módulos, que continua proibida pelo ADR 003
 - Tokens do Identity (`DataProtectorTokenProvider`), em dois provedores: confirmação, 24 horas, e redefinição, 1 hora. O token contém o security stamp.
 - **Uso único:** confirmar e redefinir trocam o security stamp, o que invalida todos os tokens emitidos antes. Dois usos ao mesmo tempo são barrados pelo `concurrency_stamp`: um vence, e o outro recebe 409.
 - As chaves do Data Protection ficam no PostgreSQL (`contas.chaves_de_protecao`, pacote `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`), porque o contêiner tem sistema de arquivos somente leitura e os links precisam continuar válidos depois de reiniciar.
-- **Limitação:** as chaves ficam legíveis para quem lê o banco. Quem tem essas chaves e o security stamp, que está no mesmo banco, consegue fabricar um link. O banco já é o ativo a proteger.
 
 ### Contas
 
@@ -85,7 +84,6 @@ O limite por e-mail conta o e-mail digitado, com ou sem conta, então o 429 tamb
 ## Consequências
 
 - Saem as limitações de enumeração no cadastro e de logout sem revogação do ADR 0036, que foi atualizado.
-- Alguém pode gastar o limite de "esqueci a senha" de um e-mail alheio. O dono continua recebendo os links desses pedidos, e qualquer um deles serve.
 - Resta uma diferença de poucos milissegundos no cadastro entre gravar e não gravar a conta, pequena perto do hash e limitada a 5 medidas por hora por IP.
 - Contas criadas antes da B6 ficam sem confirmação e não entram até pedir um link em "reenviar confirmação".
 - Com mais de uma instância da API, cada uma tem a própria fila e os próprios limites em memória.

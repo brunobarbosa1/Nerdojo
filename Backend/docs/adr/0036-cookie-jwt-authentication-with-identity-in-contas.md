@@ -72,7 +72,7 @@ Até a B5, o logout só apagava o cookie, e um token copiado valia até expirar.
 Outras limitações aceitas:
 
 - Trocar a chave de assinatura derruba todas as sessões.
-- O rate limit é por IP. Um ataque distribuído entre muitos IPs não é contido. Não há lockout por conta.
+- O rate limit é por IP.
 - O CSRF fica contido por `SameSite=Strict`, front e API no mesmo domínio, sem CORS e corpo JSON.
 - (Fechada na B6.) O cadastro respondia 409 e revelava se um e-mail estava cadastrado. Agora responde sempre 202 (ADR 0041).
 

@@ -64,7 +64,7 @@ internal sealed class TagRepository(QuadroContext context) : ITagRepository
 
 ## Migrações (SQL)
 
-- Arquivo `NNNN_verbo_objeto.sql` em português (`0002_criar_tabela_tags.sql`), número sequencial por módulo. **Nunca edite um script já aplicado**: crie o próximo (ADR 0025).
+- Arquivo `NNNN_verbo_objeto.sql` em português (`0002_criar_tabela_tags.sql`), número sequencial por módulo. **Nunca edite um script já aplicado**: crie o próximo (ADR 0025). Em produção, a API usa um usuário que só lê e grava linhas; o acesso é dado a cada subida, então a migração não leva `GRANT` (ADR 0042).
 - Sempre qualifique com o schema: `quadro.tags`.
 - Cada tabela lida por consulta tem uma view `v_*` correspondente; consultas só leem views.
 - `timestamptz` para datas, `uuid` para ids, `varchar(n)` com limite igual ao do validator.

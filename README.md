@@ -88,3 +88,62 @@ Prefixo: `/api/v1`
 | `POST` | `/tags` | Cria uma tag |
 | `PUT` | `/tags/{id}` | Edita uma tag |
 | `DELETE` | `/tags/{id}` | Exclui uma tag |
+
+## Rodar na sua máquina
+
+Precisa de Docker e Node 24.
+
+```bash
+cp .env.example .env               # preencha POSTGRES_PASSWORD=postgres e a chave JWT_SIGNING_KEY
+docker compose up -d --build       # banco, API e Mailpit (http://localhost:8025)
+cd Frontend && npm ci && npm run dev   # http://localhost:5173
+```
+
+## Colocar no ar
+
+Precisa de um servidor Linux com Docker, as portas 80 e 443 abertas, um domínio com registro `A` para ele (sem `AAAA`) e uma conta em um provedor de e-mail.
+
+**1. Configure.** No servidor, `cp .env.example .env && chmod 600 .env` e preencha tudo com valores próprios:
+
+| Variável | Valor |
+|---|---|
+| `COMPOSE_FILE` | `docker-compose.yml` (tire o `#`) |
+| `POSTGRES_PASSWORD`, `POSTGRES_API_PASSWORD` | `openssl rand -hex 32`, uma para cada |
+| `JWT_SIGNING_KEY` | `openssl rand -base64 48` |
+| `APP_URL_PUBLICA` | `https://` e o seu domínio |
+| `EMAIL_*` | os dados do provedor, com `EMAIL_SEGURANCA=Tls` ou `StartTls` |
+
+**2. Emita o certificado**, com a porta 80 livre:
+
+```bash
+docker compose run --rm -p 80:80 certbot certonly --standalone --cert-name nerdojo -d SEU_DOMINIO
+```
+
+**3. Suba.** As migrações e o usuário do banco que a API usa ficam prontos antes dela.
+
+```bash
+docker compose up -d --build --wait
+```
+
+**4. Agende a renovação do certificado** no `crontab` do servidor, uma vez por dia, dentro da pasta do projeto:
+
+```bash
+docker compose run --rm certbot renew --webroot -w /var/www/acme --quiet && docker compose exec -T web nginx -s reload
+```
+
+**Atualizar.** Rode também uma vez por mês, mesmo sem mudança no código, para receber as correções das imagens:
+
+```bash
+git pull
+docker compose pull --ignore-buildable && docker compose build --pull
+docker compose up -d --wait
+```
+
+**Backup.** Agende também uma cópia do banco. Ela tem dados das pessoas e chaves: criptografe antes de guardar fora do servidor.
+
+```bash
+umask 077 && mkdir -p ~/backups
+docker compose exec -T database sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > ~/backups/nerdojo.dump
+```
+
+Só o Nginx tem porta aberta. `./deploy/ensaio.sh` sobe essa mesma composição na sua máquina, com um certificado descartável, e confere a configuração.

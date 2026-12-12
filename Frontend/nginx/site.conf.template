@@ -1,0 +1,81 @@
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:tls:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+
+upstream api {
+    server api:8080;
+    keepalive 16;
+}
+
+server {
+    listen 127.0.0.1:8081;
+    access_log off;
+
+    location = /pronto {
+        return 204;
+    }
+}
+
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+
+    location / {
+        return 301 https://${DOMINIO}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${DOMINIO};
+    root /usr/share/nginx/html;
+
+    ssl_certificate /etc/letsencrypt/live/nerdojo/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/nerdojo/privkey.pem;
+
+    limit_conn por_ip 64;
+
+    include /etc/nginx/cabecalhos.conf;
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'none'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Cache-Control "no-cache" always;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+        include /etc/nginx/cabecalhos.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    location /api/ {
+        proxy_pass http://api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+        proxy_max_temp_file_size 16m;
+
+        include /etc/nginx/cabecalhos.conf;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" always;
+    }
+}

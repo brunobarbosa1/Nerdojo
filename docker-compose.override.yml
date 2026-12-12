@@ -3,13 +3,24 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
 
+  acesso:
+    environment:
+      POSTGRES_API_PASSWORD: ${POSTGRES_API_PASSWORD:-local}
+
   api:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Database: Host=database;Port=5432;Database=${POSTGRES_DB:-app};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD}
     ports:
       - "127.0.0.1:5080:8080"
 
+  web:
+    profiles:
+      - producao
+
   mailpit:
+    networks:
+      - borda
     image: axllent/mailpit:v1.35.0
     ports:
       - "127.0.0.1:8025:8025"
@@ -23,3 +34,7 @@ services:
       - no-new-privileges:true
     mem_limit: 128m
     restart: unless-stopped
+
+networks:
+  dados:
+    internal: false
