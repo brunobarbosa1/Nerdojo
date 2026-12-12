@@ -162,6 +162,14 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
      - "Quero aprender" e "Estudando" na cor `#BDBDB9` (claro) ou `#4A4A4A` (escuro), cada uma com um **risco grosso** na cor `foreground`, feito com `::after` em `position:absolute; left:-2px; right:-2px; top:0.535em; height:0.085em`. Esse valor deixa o risco **centralizado na altura das minúsculas (x-height) da Geist**: não use `text-decoration: line-through`, que fica baixo demais.
      - "Dominei." em `foreground`, peso 400, sem risco.
      - Linha de apoio, 26 px abaixo, em 20 px `muted-foreground`: **"Todo mestre já foi faixa branca."**
+- **Movimento:** a prévia e a headline contam a mesma história, em um ciclo de ≈ 7 s que se repete com o próximo cartão:
+  1. o cartão está no topo de "Quero aprender", e só essa linha da headline está em `foreground`;
+  2. ele é levado (750 ms, girado 2°) até "Estudando": o risco corta "Quero aprender" da esquerda para a direita e "Estudando" acende;
+  3. ele é solto em "Estudando", e um cartão novo entra no fim de "Quero aprender";
+  4. ele é levado até "Dominei": o risco corta "Estudando" e "Dominei." acende. Esta é a composição descrita acima;
+  5. ele é solto, ganha o check, e o contador e a barra avançam.
+
+  Com `prefers-reduced-motion`, tudo fica parado na cena 4. O formulário não se move em nenhum caso.
 - **Nada de** "Nerdojo" acima da headline nem logo dentro da prévia (o logo aparece uma vez só, no canto esquerdo).
 
 ### 4.2 Quadro (tela principal)
