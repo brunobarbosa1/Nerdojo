@@ -23,12 +23,13 @@ public sealed class Tag : Entity, IAggregateRoot
 
     public TagId Id { get; private set; }
 
-    public static Tag Criar(string nome, Cor cor, IVerificadorDeNomeDeTag verificador)
+    public static Tag Criar(string nome, Cor cor, int quantidadeDeTagsNoQuadro, IVerificadorDeNomeDeTag verificador)
     {
         var nomeSemEspacos = nome?.Trim() ?? string.Empty;
 
         CheckRule(new NomeDaTagDeveTerEntre1E30CaracteresRule(nomeSemEspacos));
         CheckRule(new NomeDaTagDeveSerUnicoNoQuadroRule(verificador, nomeSemEspacos, excetoTag: null));
+        CheckRule(new QuadroPodeTerNoMaximo100TagsRule(quantidadeDeTagsNoQuadro));
 
         return new Tag(nomeSemEspacos, cor);
     }

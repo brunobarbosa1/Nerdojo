@@ -9,7 +9,8 @@ internal sealed class CriarTagCommandHandler(
 {
     public async Task<Guid> Handle(CriarTagCommand command, CancellationToken cancellationToken)
     {
-        var tag = Tag.Criar(command.Nome, Cor.Criar(command.Cor), verificador);
+        var quantidadeDeTagsNoQuadro = await tagRepository.ContarAsync(cancellationToken);
+        var tag = Tag.Criar(command.Nome, Cor.Criar(command.Cor), quantidadeDeTagsNoQuadro, verificador);
 
         await tagRepository.AdicionarAsync(tag, cancellationToken);
 

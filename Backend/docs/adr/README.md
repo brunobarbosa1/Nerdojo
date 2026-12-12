@@ -49,3 +49,4 @@ cada ADR diz a **origem** e se a decisão foi **mantida**, **modernizada** ou é
 | [0034](0034-no-asynchronous-messaging.md) | Sem mensageria assíncrona | Poda do template (B0) | Nova |
 | [0035](0035-portuguese-domain-language-no-comments-and-security-tests.md) | Domínio em português, código sem comentários, só testes de segurança e de arquitetura | Plano do projeto, seção 4 | Nova |
 | [0036](0036-cookie-jwt-authentication-with-identity-in-contas.md) | Cookie httpOnly com JWT emitido pela API; credencial no Identity do módulo Contas | Plano do projeto, seções 1 e 4 | Nova |
+| [0037](0037-per-account-quotas.md) | Cotas por conta: 100 tags e 1000 cartões, como regra de domínio | Revisão de segurança da B2 | Nova |

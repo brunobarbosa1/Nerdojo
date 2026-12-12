@@ -47,6 +47,48 @@ public sealed class TagsPelaApiTests : TestBase
         Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await resposta.Content.ReadAsStringAsync());
     }
 
+    [Test]
+    public async Task CriarTag_AlemDe100NaMesmaConta_Retorna409SemAfetarOutraConta()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        var tokenDeOutraConta = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        for (var numero = 1; numero <= 100; numero++)
+        {
+            await CriarTagAsync(cliente, token, $"tag {numero}");
+        }
+
+        var centesimaPrimeira = await cliente.SendAsync(NovaTag(token, "tag 101"));
+        var deOutraConta = await cliente.SendAsync(NovaTag(tokenDeOutraConta, "tag 101"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(centesimaPrimeira.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            Assert.That(deOutraConta.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        });
+    }
+
+    [Test]
+    public async Task CriarTag_DuasVezesAoMesmoTempo_UmaCriaEOutraRetorna409()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        var resultados = new List<HttpStatusCode[]>();
+
+        for (var rodada = 1; rodada <= 20; rodada++)
+        {
+            var respostas = await Task.WhenAll(
+                cliente.SendAsync(NovaTag(token, $"simultanea {rodada}")),
+                cliente.SendAsync(NovaTag(token, $"SIMULTANEA {rodada}")));
+            resultados.Add(respostas.Select(resposta => resposta.StatusCode).Order().ToArray());
+        }
+
+        Assert.That(resultados, Has.All.EqualTo(new[] { HttpStatusCode.Created, HttpStatusCode.Conflict }));
+    }
+
+    private static HttpRequestMessage NovaTag(string token, string nome) =>
+        ComToken(HttpMethod.Post, "/api/v1/tags", token, JsonContent.Create(new { nome, cor = "azul" }));
+
     private static async Task<Guid> CriarTagAsync(HttpClient cliente, string token, string nome)
     {
         var resposta = await cliente.SendAsync(ComToken(HttpMethod.Post, "/api/v1/tags", token, JsonContent.Create(new { nome, cor = "azul" })));

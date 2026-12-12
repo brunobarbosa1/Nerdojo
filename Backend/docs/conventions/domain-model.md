@@ -67,6 +67,7 @@ public sealed class Tag : Entity, IAggregateRoot
 - ✅ Referência a outro agregado **somente por id tipado**. Nunca navegação.
 - ✅ Nenhuma dependência de infraestrutura. Datas via `SystemClock.Now`.
 - Perguntas que o agregado não responde sozinho (unicidade, contagens) viram interface de serviço de domínio, passada como parâmetro do método.
+- Cotas por conta (ADR 0037): o handler conta pelo repositório (`ContarAsync`) e passa a quantidade para a fábrica, que aplica a regra (`QuadroPodeTerNoMaximo100TagsRule`).
 - O agregado não conhece o tenant (ADR 0033).
 
 ## Entidade filha
