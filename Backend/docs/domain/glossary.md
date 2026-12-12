@@ -15,4 +15,7 @@ Termos da seção 4 do plano. No código, sem acento nem cedilha (ADR 0035).
 | Posição | `Posicao` | Ordem do cartão dentro da coluna, um texto ordenável (fractional indexing) | Quadro |
 | Mover | `MoverPara` | Levar um cartão para qualquer coluna, entre dois vizinhos, em qualquer direção | Quadro |
 | Tag | `Tag`, `TagId` | Rótulo livre com nome único no quadro (sem diferenciar maiúsculas) e uma cor | Quadro |
-| Cor | `Cor` | Uma das 8 cores da paleta fixa de tags | Quadro |
+| Cor | `Cor` | Uma das 8 cores da paleta fixa de tags, guardada pelo nome: `cinza`, `vermelho`, `laranja`, `amarelo`, `verde`, `azul`, `roxo`, `rosa`. O front escolhe o tom de cada uma | Quadro |
+| Renomear | `Tag.Renomear` | Trocar o nome da tag, mantendo-o único no quadro | Quadro |
+| Alterar a cor | `Tag.AlterarCor` | Trocar a cor da tag por outra da paleta | Quadro |
+| Excluir tag | `Tag.Excluir` | Apagar a tag. Ela sai de todos os cartões na mesma transação (a partir da B3) | Quadro |
