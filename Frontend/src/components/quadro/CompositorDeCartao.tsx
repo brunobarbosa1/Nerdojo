@@ -10,10 +10,11 @@ import { idDoCompositor } from './idsDosCampos';
 interface CompositorDeCartaoProps {
   coluna: Coluna;
   aoCriar: (cartaoId: string) => void;
+  aoDetalhar: (titulo: string) => void;
   aoFechar: () => void;
 }
 
-export function CompositorDeCartao({ coluna, aoCriar, aoFechar }: CompositorDeCartaoProps) {
+export function CompositorDeCartao({ coluna, aoCriar, aoDetalhar, aoFechar }: CompositorDeCartaoProps) {
   const { alterar } = useQuadro();
   const [titulo, setTitulo] = useState('');
   const id = idDoCompositor(coluna);
@@ -24,7 +25,7 @@ export function CompositorDeCartao({ coluna, aoCriar, aoFechar }: CompositorDeCa
       onSubmit={(evento) => {
         evento.preventDefault();
         if (titulo.trim()) {
-          const criacao = criarCartao(titulo.trim(), coluna);
+          const criacao = criarCartao({ titulo: titulo.trim(), coluna });
           alterar(criacao);
           aoCriar(criacao.cartaoId);
           setTitulo('');
@@ -64,6 +65,15 @@ export function CompositorDeCartao({ coluna, aoCriar, aoFechar }: CompositorDeCa
         >
           Cancelar
         </Button>
+        <button
+          type="button"
+          className="rounded-xs px-1 text-[12.5px] text-muted-foreground underline decoration-border-strong underline-offset-[3px] hover:text-foreground max-md:h-11 max-md:text-sm"
+          onClick={() => {
+            aoDetalhar(titulo);
+          }}
+        >
+          Mais detalhes
+        </button>
         <span className="ml-auto font-mono text-[11px] text-muted-foreground">
           {titulo.length}/{TAMANHO_MAXIMO_DO_TITULO}
         </span>

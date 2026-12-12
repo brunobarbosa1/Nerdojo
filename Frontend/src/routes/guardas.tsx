@@ -1,16 +1,18 @@
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import type { Conta } from '@/api/contas';
 import { useSessao } from '@/api/sessao';
 import { Button } from '@/components/ui/button';
+import { destinoDepoisDeEntrar, enderecoDeEntrada } from '@/lib/rotas';
 
 export function RotaProtegida({ children }: { children: (conta: Conta) => React.ReactNode }) {
   const { data: contaAtual, isError, refetch } = useSessao();
+  const endereco = useLocation();
 
   if (contaAtual) {
     return children(contaAtual);
   }
   if (contaAtual === null) {
-    return <Navigate to="/entrar" replace />;
+    return <Navigate to={enderecoDeEntrada(endereco)} replace />;
   }
   if (isError) {
     return (
@@ -27,9 +29,10 @@ export function RotaProtegida({ children }: { children: (conta: Conta) => React.
 
 export function RotaDeVisitante() {
   const { data: contaAtual, isPending } = useSessao();
+  const { search } = useLocation();
 
   if (isPending) {
     return null;
   }
-  return contaAtual ? <Navigate to="/" replace /> : <Outlet />;
+  return contaAtual ? <Navigate to={destinoDepoisDeEntrar(search)} replace /> : <Outlet />;
 }

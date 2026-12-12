@@ -9,11 +9,11 @@ export interface DadosDaTag {
   cor: CorDeTag;
 }
 
-export function criarTag(dados: DadosDaTag): Alteracao & { tagId: string } {
+export function criarTag(dados: DadosDaTag): Alteracao & { tag: Tag } {
   const tag: Tag = { id: novoIdProvisorio(), ...dados, quantidadeDeCartoes: 0 };
 
   return {
-    tagId: tag.id,
+    tag,
     aoFalhar: 'Não foi possível criar a tag. Tente de novo.',
     enviar: async () => {
       registrarId(tag.id, await criar('/tags', dados));

@@ -126,7 +126,10 @@ services:
     logging: *log-rotation
 
   web:
-    build: ./Frontend
+    build:
+      context: ./Frontend
+      args:
+        APP_URL_PUBLICA: ${APP_URL_PUBLICA:?defina APP_URL_PUBLICA no .env (veja .env.example)}
     depends_on:
       api:
         condition: service_healthy

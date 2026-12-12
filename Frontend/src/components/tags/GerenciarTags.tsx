@@ -2,7 +2,7 @@ import { Plus, Search } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { Tag } from '@/api/quadro';
 import { criarTag, editarTag, excluirTag } from '@/api/tags';
-import { corMenosUsada } from '@/components/cartao/sugerirTags';
+import { corMenosUsada, maisUsadasPrimeiro } from '@/components/cartao/sugerirTags';
 import { useQuadro } from '@/components/quadro/contexto';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,9 +19,6 @@ import { MAXIMO_DE_TAGS } from '@/lib/limites';
 import { COLUNAS_DA_TABELA, LinhaDeTag } from './LinhaDeTag';
 
 const NOVA = 'nova';
-
-const maisUsadasPrimeiro = (a: Tag, b: Tag) =>
-  b.quantidadeDeCartoes - a.quantidadeDeCartoes || a.nome.localeCompare(b.nome, 'pt-BR');
 
 function ConteudoDoGerenciador() {
   const { tags, alterar } = useQuadro();

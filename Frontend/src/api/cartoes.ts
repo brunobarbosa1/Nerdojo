@@ -28,15 +28,25 @@ const mudarCartoes = (quadro: Quadro, mudar: (cartoes: Cartao[], coluna: Coluna)
 
 const tagsNaApi = (tagIds: string[]) => tagIds.map(idNaApi).filter((id) => id !== null);
 
-export function criarCartao(titulo: string, coluna: Coluna): Alteracao & { cartaoId: string } {
+interface NovoCartao extends Partial<ConteudoDoCartao> {
+  titulo: string;
+  coluna: Coluna;
+}
+
+export function criarCartao({
+  titulo,
+  coluna,
+  descricao = null,
+  tagIds = [],
+}: NovoCartao): Alteracao & { cartaoId: string } {
   const agora = new Date().toISOString();
   const cartao: Cartao = {
     id: novoIdProvisorio(),
     titulo,
-    descricao: null,
+    descricao,
     coluna,
     posicao: '',
-    tagIds: [],
+    tagIds,
     criadoEm: agora,
     movidoEm: agora,
   };
@@ -45,7 +55,7 @@ export function criarCartao(titulo: string, coluna: Coluna): Alteracao & { carta
     cartaoId: cartao.id,
     aoFalhar: 'Não foi possível salvar o cartão. Tente de novo.',
     enviar: async () => {
-      registrarId(cartao.id, await criar('/cartoes', { titulo, coluna }));
+      registrarId(cartao.id, await criar('/cartoes', { titulo, descricao, coluna, tagIds: tagsNaApi(tagIds) }));
     },
     aplicar: (quadro) =>
       acharCartao(quadro.cartoes, cartao.id)

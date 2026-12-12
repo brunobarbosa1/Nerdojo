@@ -1,14 +1,14 @@
-import { useSearchParams } from 'react-router';
-import { PARAMETRO_DE_SESSAO_ENCERRADA } from '@/api/sessao';
+import { useLocation } from 'react-router';
 import { FormularioDeEntrada } from '@/components/conta/FormularioDeEntrada';
 import { LayoutDeAcesso } from '@/components/conta/LayoutDeAcesso';
+import { avisaSessaoEncerrada } from '@/lib/rotas';
 
 export function Entrar() {
-  const [parametros] = useSearchParams();
+  const { search } = useLocation();
 
   return (
-    <LayoutDeAcesso>
-      <FormularioDeEntrada sessaoTerminou={parametros.has(PARAMETRO_DE_SESSAO_ENCERRADA)} />
+    <LayoutDeAcesso titulo="Entrar">
+      <FormularioDeEntrada sessaoTerminou={avisaSessaoEncerrada(search)} />
     </LayoutDeAcesso>
   );
 }

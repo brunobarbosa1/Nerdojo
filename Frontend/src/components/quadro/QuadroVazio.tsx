@@ -42,7 +42,7 @@ export function QuadroVazio() {
           onSubmit={(evento) => {
             evento.preventDefault();
             if (titulo.trim()) {
-              alterar(criarCartao(titulo.trim(), 'QueroAprender'));
+              alterar(criarCartao({ titulo: titulo.trim(), coluna: 'QueroAprender' }));
             } else {
               focarNoCampo();
             }

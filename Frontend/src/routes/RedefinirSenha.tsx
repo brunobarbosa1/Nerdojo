@@ -73,7 +73,7 @@ export function RedefinirSenha() {
   const [linkRecusado, setLinkRecusado] = useState<LinkDoEmail>();
 
   return (
-    <LayoutDeAcesso>
+    <LayoutDeAcesso titulo="Nova senha">
       {link && link === linkUsado ? (
         <LinkUsadoComSucesso titulo="Senha alterada">
           Por segurança, você saiu de todos os aparelhos.

@@ -212,6 +212,7 @@
   html {
     @apply font-sans antialiased;
     line-height: normal;
+    scroll-padding-top: calc(var(--altura-do-topo, 0px) + 12px);
   }
 
   body {

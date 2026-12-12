@@ -24,7 +24,7 @@ export function ConfirmeSeuEmail() {
   );
 
   return (
-    <LayoutDeAcesso>
+    <LayoutDeAcesso titulo="Confirme seu e-mail">
       {email ? (
         <AvisoDeEmailEnviado
           titulo={<TituloConfirmeSeuEmail />}
