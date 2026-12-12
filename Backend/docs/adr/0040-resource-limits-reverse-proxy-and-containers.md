@@ -4,7 +4,7 @@ Data: 2026-12-12
 
 ## Status
 
-Proposto (os requisitos são do usuário; os números e o desenho do compose aguardam a aprovação da B5)
+Aceito
 
 ## Contexto
 
