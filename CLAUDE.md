@@ -1,6 +1,6 @@
 # Kanban de Estudos (monorepo)
 
-Kanban pessoal de estudos para várias pessoas: colunas fixas Quero aprender, Estudando e Dominei, cards com tags de tecnologia e drag and drop.
+Kanban pessoal de estudos para várias pessoas: colunas fixas Quero aprender, Estudando e Dominei, cartões com tags de assunto (para qualquer área de estudo, não só programação) e drag and drop.
 
 | Pasta | O que é | Instruções |
 |---|---|---|

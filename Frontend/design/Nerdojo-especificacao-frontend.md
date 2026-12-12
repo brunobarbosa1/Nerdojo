@@ -26,12 +26,17 @@
 
 ## 1. O produto
 
-**Nerdojo** (nerd + dojo): o dojo onde o grupo treina até dominar cada tecnologia. Cada pessoa tem a própria conta e o próprio quadro kanban pessoal com o que quer aprender.
+**Nerdojo** (nerd + dojo): o dojo onde o grupo treina até dominar cada assunto. Cada pessoa tem a própria conta e o próprio quadro kanban pessoal com o que quer aprender.
+
+**Para quem:** qualquer pessoa que estuda alguma coisa, não só quem programa. "Nerd" aqui é quem gosta de aprender. Um quadro pode ter "Verbos irregulares em inglês", "Acordes com pestana" e "Reserva de emergência" lado a lado com "Docker Compose". Por isso:
+- a interface fala em **assuntos**, nunca em "tecnologias", "stack" ou jargão de programação;
+- os textos de exemplo, sugestões e prévias **misturam áreas** (idiomas, música, finanças, saúde, concursos, programação), usando o conjunto da seção 4.13;
+- se o `Nerdojo.html` mostrar exemplos só de programação, **vale este documento**: troque pelos exemplos da seção 4.13, mantendo layout e cores.
 
 - Quadro com **3 colunas fixas**, nesta ordem e com estes nomes exatos: **"Quero aprender"**, **"Estudando"**, **"Dominei"**.
 - Cartão: **título** (obrigatório, 1–100 caracteres), **descrição** opcional (até 2000), **até 10 tags**.
 - Arrastar e soltar cartões entre colunas e para reordenar dentro da coluna, **também por teclado**.
-- Tags criadas na hora (digitou um nome que não existe → opção "Criar tag"), cada uma com uma das **8 cores** da paleta.
+- Tags de **assunto** criadas na hora (digitou um nome que não existe → opção "Criar tag"), cada uma com uma das **8 cores** da paleta.
 - Filtro do quadro por tags.
 - Toda a interface em **português do Brasil**.
 
@@ -152,7 +157,7 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 **Lado direito (painel `aria-hidden`, só decorativo):**
 - Fundo `card` com grade de **pontos** sutis: `radial-gradient(<dot> 1px, transparent 1.2px)` a cada 24 px. Dot: `#E6E6E3` no claro, `#232323` no escuro. Borda esquerda de 1 px.
 - O painel é um `flex-col justify-between`, padding 56, formando **uma composição única**:
-  1. **Topo: prévia miniatura do quadro**, uma caixa (`background`, borda, raio 12, padding 16) com uma linha em mono "12 de 30 dominados" + barra de progresso. Abaixo, as 3 colunas com 4 itens cada (título da coluna 12/500 + contador mono 11), cartões mini (padding 10, título 13/500 de uma linha com reticências, um chip de 19 px). Em "Estudando", o primeiro lugar fica **tracejado** (de onde o cartão saiu). "Dominei" aparece destacada como destino (fundo `muted` e contorno tracejado `border-strong`). Nela, um **espaço vazio** com a linha preta de 2 px no topo e, **flutuando sobre esse espaço**, o cartão "Tipos utilitários" (TypeScript) girado 2° e com sombra. O cartão arrastado **nunca cobre o texto de outros cartões**.
+  1. **Topo: prévia miniatura do quadro**, uma caixa (`background`, borda, raio 12, padding 16) com uma linha em mono "12 de 30 dominados" + barra de progresso. Abaixo, as 3 colunas com 4 itens cada (título da coluna 12/500 + contador mono 11), cartões mini (padding 10, título 13/500 de uma linha com reticências, um chip de 19 px). Em "Estudando", o primeiro lugar fica **tracejado** (de onde o cartão saiu). "Dominei" aparece destacada como destino (fundo `muted` e contorno tracejado `border-strong`). Nela, um **espaço vazio** com a linha preta de 2 px no topo e, **flutuando sobre esse espaço**, o cartão "Verbos irregulares" (tag Inglês) girado 2° e com sombra. Os demais cartões da prévia vêm do conjunto da seção 4.13. O cartão arrastado **nunca cobre o texto de outros cartões**.
   2. **Base: headline "riscada"** alinhada à esquerda, em três linhas empilhadas (84/300, entrelinha 1):
      - "Quero aprender" e "Estudando" na cor `#BDBDB9` (claro) ou `#4A4A4A` (escuro), cada uma com um **risco grosso** na cor `foreground`, feito com `::after` em `position:absolute; left:-2px; right:-2px; top:0.535em; height:0.085em`. Esse valor deixa o risco **centralizado na altura das minúsculas (x-height) da Geist**: não use `text-decoration: line-through`, que fica baixo demais.
      - "Dominei." em `foreground`, peso 400, sem risco.
@@ -192,7 +197,7 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 - O filtro precisa funcionar bem com 20 ou mais tags (busca + rolagem). Enter alterna o item destacado e o popover **não fecha** ao marcar.
 - **Regra do filtro: OU.** Aparece todo cartão que tenha **qualquer uma** das tags selecionadas.
 - Com filtro ativo, o contador de cada coluna vira "**n de total**" (ex.: "1 de 11"). A barra de progresso continua mostrando o quadro inteiro.
-- Persista o filtro na URL (`?tags=react,sql`, usando os ids das tags) para que ele sobreviva ao recarregar a página.
+- Persista o filtro na URL (`?tags=<id>,<id>`, usando os ids das tags) para que ele sobreviva ao recarregar a página.
 
 ### 4.4 Painel do cartão (Sheet lateral à direita)
 
@@ -203,7 +208,7 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
   2. **Coluna:** `ToggleGroup` segmentado de 3 opções (fundo `muted`, item ativo `card` com sombra mínima), com "Quero aprender", "Estudando" e "Dominei". Trocar a opção move o cartão para o **fim** da coluna escolhida.
   3. **Tags:** rótulo + contador mono "n/10". O campo funciona como um combobox com os chips já aplicados (cada um com "x") e um input. Ao digitar, abre logo abaixo uma lista **Command**:
      - tags existentes que combinam com o texto (ponto + nome + "n cartões");
-     - se não existir tag com aquele nome exato (sem diferenciar maiúsculas), aparece o item destacado **"Criar tag" + prévia do chip "Kubernetes"** com `kbd` `↵` e, logo abaixo dele, o **seletor de cor**: 8 círculos de 22 px. O selecionado tem anel duplo (`0 0 0 2px card, 0 0 0 4px foreground`). `Tab` alterna a cor.
+     - se não existir tag com aquele nome exato (sem diferenciar maiúsculas), aparece o item destacado **"Criar tag" + prévia do chip "Espanhol"** com `kbd` `↵` e, logo abaixo dele, o **seletor de cor**: 8 círculos de 22 px. O selecionado tem anel duplo (`0 0 0 2px card, 0 0 0 4px foreground`). `Tab` alterna a cor.
      - A cor sugerida para uma tag nova é a da paleta **menos usada** até ali.
      - Ao chegar em 10 tags, o input fica desabilitado com a dica "Máximo de 10 tags".
   4. **Descrição:** `Textarea` ampla (mín. 200 px, redimensionável na vertical), 14/1.6, contador mono "n/2000".
@@ -229,7 +234,7 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 
 - Fica sobre o Dialog de tags, com uma segunda camada de overlay. Largura de 420 px.
 - Título: **"Excluir tag?"**
-- Texto: "A tag **[chip React]** será removida de **7 cartões**. Os cartões continuam no quadro." Use "1 cartão" no singular. Com 0 cartões: "A tag **[chip]** não está em nenhum cartão."
+- Texto: "A tag **[chip Inglês]** será removida de **7 cartões**. Os cartões continuam no quadro." Use "1 cartão" no singular. Com 0 cartões: "A tag **[chip]** não está em nenhum cartão."
 - Botões: **"Cancelar"** (outline) e **"Excluir tag"** (fundo `destructive` e texto `destructive-foreground`). O foco inicial vai para "Cancelar".
 
 ### 4.7 Arrastar e soltar
@@ -256,11 +261,11 @@ Use **@dnd-kit**: um `DndContext` com `closestCorners`, um `SortableContext` por
    - uma ilustração tipográfica (`aria-hidden`) em 64/300 com tracking −0.055em, centralizada: "Quero aprender" (`foreground`), "Estudando" (`#A8A8A4` no claro, `#5A5A5A` no escuro) e "Dominei" (`#D6D6D2` no claro, `#333333` no escuro);
    - o título **"O que você quer aprender primeiro?"** (26/400);
    - o texto "Comece por um assunto. Ele entra em “Quero aprender” e você move quando começar a estudar." (14, `muted-foreground`);
-   - um input de 46 px (placeholder **"Ex.: Docker do zero"**) e o botão primário **"Criar cartão"**, que cria o cartão em "Quero aprender";
-   - a linha "Sugestões:" com 4 chips clicáveis (React, SQL, Docker, Python), que preenchem o input.
+   - um input de 46 px (placeholder **"Ex.: Inglês para viagem"**) e o botão primário **"Criar cartão"**, que cria o cartão em "Quero aprender";
+   - a linha "Sugestões:" com 4 chips clicáveis de áreas diferentes (**Inglês**, **Violão**, **Finanças pessoais**, **Programação**), que preenchem o input.
    - A barra de progresso mostra "0 de 0 dominados · 0%".
 2. **Coluna vazia (com outras colunas preenchidas):** uma caixa tracejada (`border-strong`, padding 28/20, texto 13 centralizado `muted-foreground`). Em "Quero aprender": "Nada por aqui. Adicione o próximo assunto que quer aprender." Em "Estudando": "Nada em estudo ainda. Arraste um cartão para cá quando começar." Em "Dominei": "Suas conquistas aparecem aqui." O botão "+ Novo cartão" continua logo abaixo.
-3. **Filtro sem resultado:** os cabeçalhos das colunas continuam visíveis (contadores "0 de N") e, embaixo, uma caixa tracejada ocupando as 3 colunas, com padding 72, contendo o ícone `SearchX`, "Nenhum cartão com a tag **Kotlin**" (com várias tags: "com essas tags"), o texto "Escolha outra tag ou limpe o filtro para ver o quadro inteiro." e o botão outline **"Limpar filtro"**. Nesse estado não aparece "+ Novo cartão".
+3. **Filtro sem resultado:** os cabeçalhos das colunas continuam visíveis (contadores "0 de N") e, embaixo, uma caixa tracejada ocupando as 3 colunas, com padding 72, contendo o ícone `SearchX`, "Nenhum cartão com a tag **Francês**" (com várias tags: "com essas tags"), o texto "Escolha outra tag ou limpe o filtro para ver o quadro inteiro." e o botão outline **"Limpar filtro"**. Nesse estado não aparece "+ Novo cartão".
 
 ### 4.9 Carregando e erro
 
@@ -325,6 +330,24 @@ Todas as telas abaixo, exceto "Trocar senha", usam o **mesmo layout de Entrar/Cr
    - Sucesso: fecha o dialog e mostra o toast "Senha alterada. As outras sessões foram encerradas." A sessão atual continua (a API devolve um cookie novo).
 7. **Limite de pedidos (`429`)** em criar conta, reenviar, esqueci a senha, confirmar e redefinir: alerta acima do formulário com "Muitas tentativas. Tente de novo em N minutos.", com N vindo de `Retry-After` arredondado para cima. Vale para qualquer e-mail, com ou sem conta.
 8. **Sessão encerrada em outro lugar:** se a pessoa saiu, trocou ou redefiniu a senha em outro aparelho, a próxima chamada recebe `401`. Vá para `/entrar` com o aviso no topo do formulário (fundo `muted`, ícone `Info`): "Sua sessão terminou. Entre de novo."
+
+### 4.13 Conteúdo de exemplo (prévias, estados e textos)
+
+Use este conjunto em toda prévia, placeholder e exemplo (painel do login, prévias e qualquer dado ilustrativo). Ele mostra que o Nerdojo serve para qualquer assunto:
+
+| Cartão | Tag (cor) | Coluna |
+|---|---|---|
+| Verbos irregulares | Inglês (azul) | Estudando |
+| Acordes com pestana | Violão (laranja) | Quero aprender |
+| Reserva de emergência | Finanças (verde) | Dominei |
+| Docker Compose | Programação (violeta) | Dominei |
+| Anatomia do coração | Medicina (vermelho) | Estudando |
+| Crase sem medo | Português (âmbar) | Quero aprender |
+| Fotografia no modo manual | Fotografia (ciano) | Quero aprender |
+| Treino de corrida 5 km | Corrida (rosa) | Estudando |
+
+- Nas prévias, use no máximo 2 cartões de Programação no meio dos outros.
+- Nenhum texto da interface pressupõe que a pessoa programa (nada de "stack", "deploy", "commit" nos textos visíveis).
 
 ---
 
