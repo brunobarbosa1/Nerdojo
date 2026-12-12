@@ -1,10 +1,11 @@
+using System.Text.RegularExpressions;
 using Dapper;
 using Npgsql;
 using NUnit.Framework;
 
 namespace Service.Kanban.Study.BuildingBlocks.Testing.Integration;
 
-public static class TenantIsolationAssertions
+public static partial class TenantIsolationAssertions
 {
     public static async Task AssertEveryViewFiltersByTenantAsync(string connectionString, string schema)
     {
@@ -19,8 +20,10 @@ public static class TenantIsolationAssertions
             """,
             new { Schema = schema })).ToList();
 
+        Assert.That(views, Is.Not.Empty, $"The schema {schema} has no views, so there is nothing to check.");
+
         var unfiltered = views
-            .Where(view => !view.Definition.Contains("app.tenant_id", StringComparison.Ordinal))
+            .Where(view => !TenantFilter().IsMatch(view.Definition))
             .Select(view => $"{schema}.{view.Name}")
             .ToList();
 
@@ -34,6 +37,16 @@ public static class TenantIsolationAssertions
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync();
+
+        var tableCount = await connection.ExecuteScalarAsync<long>(
+            """
+            SELECT count(*)
+            FROM information_schema.tables
+            WHERE table_schema = @Schema
+              AND table_type = 'BASE TABLE'
+            """,
+            new { Schema = schema });
+        Assert.That(tableCount, Is.Positive, $"The schema {schema} has no tables, so there is nothing to check.");
 
         var tablesWithoutTenantId = (await connection.QueryAsync<string>(
             """
@@ -91,4 +104,7 @@ public static class TenantIsolationAssertions
             Is.Empty,
             "These unique indexes do not start with tenant_id, so uniqueness would cross accounts. Use (tenant_id, ...).");
     }
+
+    [GeneratedRegex(@"tenant_id\s*=\s*\(*\s*current_setting\('app\.tenant_id'")]
+    private static partial Regex TenantFilter();
 }

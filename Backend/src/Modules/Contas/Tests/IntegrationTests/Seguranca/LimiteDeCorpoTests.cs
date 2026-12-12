@@ -38,6 +38,19 @@ public sealed class LimiteDeCorpoTests : TestBase
         Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge));
     }
 
+    [TestCase("POST", "/api/tags")]
+    [TestCase("PUT", "/api/tags/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b")]
+    public async Task RotaAutenticada_ComCorpoAcimaDe64KB_Retorna413(string metodo, string rota)
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        var requisicao = RequisicaoComCorpo(rota, LimiteEmBytes + 1, token);
+        requisicao.Method = new HttpMethod(metodo);
+
+        var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge));
+    }
+
     [TestCase("/api/contas/login")]
     public async Task Login_ComCorpoDeExatos64KB_ChegaAoLogin(string rota)
     {

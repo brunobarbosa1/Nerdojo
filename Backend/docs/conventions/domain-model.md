@@ -175,9 +175,12 @@ public interface ITagRepository
     Task AdicionarAsync(Tag tag, CancellationToken cancellationToken);
 
     Task<Tag> ObterPorIdAsync(TagId tagId, CancellationToken cancellationToken);
+
+    void Remover(Tag tag);
 }
 ```
 
 - ✅ Interface, só para aggregate root, nome `I{Agregado}Repository`.
 - `ObterPorIdAsync` lança `NotFoundException` quando não acha (a API devolve 404, inclusive para id de outra conta).
-- Sem `Update`, `Delete`, `SaveChanges`, `IQueryable` ou métodos de consulta para tela.
+- `Remover` só para um agregado que tem método de exclusão: o handler chama `tag.Excluir()` (regras e `TagExcluidaDomainEvent`) e depois `tagRepository.Remover(tag)`. A remoção vai ao banco no `SaveChanges` do unit of work, junto com os efeitos do evento (decisão do usuário em 2026-12-11).
+- Sem `Update` genérico, `SaveChanges`, `IQueryable` ou métodos de consulta para tela.
