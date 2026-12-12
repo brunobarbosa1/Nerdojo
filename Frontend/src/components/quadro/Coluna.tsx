@@ -46,37 +46,44 @@ export function Coluna(props: ColunaProps) {
       )}
     >
       <CabecalhoDaColuna rotulo={rotulo}>
-        <span className="font-mono text-[13px] whitespace-nowrap text-muted-foreground">
-          {contador({ coluna, visiveis: cartoes.length, total, filtrado, arrasto })}
+        <span
+          data-contador={coluna}
+          className="inline-block font-mono text-[13px] whitespace-nowrap text-muted-foreground"
+        >
+          {contador({ visiveis: cartoes.length, total, filtrado })}
         </span>
       </CabecalhoDaColuna>
-      <div className="flex flex-col gap-2.5">
+      <div className="relative flex flex-col gap-2.5">
         <ListaDeCartoes coluna={coluna} cartoes={cartoes} vazia={total === 0} arrasto={arrasto} aoAbrir={aoAbrir} />
-        {somenteCabecalho ? null : compondo ? (
-          <CompositorDeCartao
-            coluna={coluna}
-            aoCriar={aoCriar}
-            aoFechar={() => {
-              aoCompor(null);
-            }}
-            aoDetalhar={(titulo) => {
-              aoDetalhar(coluna, titulo);
-            }}
-          />
-        ) : (
-          <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              aria-label={`Novo cartão em ${rotulo}`}
-              className="h-9 flex-1 justify-start px-2.5"
-              onClick={() => {
-                aoDetalhar(coluna, '');
-              }}
-            >
-              <Plus size={15} strokeWidth={1.5} aria-hidden />
-              Novo cartão
-            </Button>
-            <AtalhoSoOTitulo coluna={coluna} aoCompor={aoCompor} />
+        {!somenteCabecalho && (
+          <div data-peca={`rodape-${coluna}`} className="flex flex-col">
+            {compondo ? (
+              <CompositorDeCartao
+                coluna={coluna}
+                aoCriar={aoCriar}
+                aoFechar={() => {
+                  aoCompor(null);
+                }}
+                aoDetalhar={(titulo) => {
+                  aoDetalhar(coluna, titulo);
+                }}
+              />
+            ) : (
+              <>
+                <Button
+                  variant="ghost"
+                  aria-label={`Novo cartão em ${rotulo}`}
+                  className="h-9 justify-start px-2.5"
+                  onClick={() => {
+                    aoDetalhar(coluna, '');
+                  }}
+                >
+                  <Plus size={15} strokeWidth={1.5} aria-hidden />
+                  Novo cartão
+                </Button>
+                <AtalhoSoOTitulo coluna={coluna} className="justify-start pl-[33px]" aoCompor={aoCompor} />
+              </>
+            )}
           </div>
         )}
       </div>

@@ -5,6 +5,7 @@ export function CheckDeDominado({ mini = false }: { mini?: boolean }) {
   return (
     <span
       aria-hidden
+      data-slot="check-de-dominado"
       className={cn(
         'flex shrink-0 items-center justify-center rounded-full bg-foreground text-background',
         mini ? 'size-[13px]' : 'size-4',

@@ -16,7 +16,9 @@ export function LinhaDeProgresso({ dominados, total, carregando = false }: Linha
           Progresso<span className="max-md:hidden"> do quadro</span>
         </span>
         {carregando ? (
-          <Skeleton className="h-2.5 w-[150px]" />
+          <span className="depois-da-espera">
+            <Skeleton className="h-2.5 w-[150px]" />
+          </span>
         ) : (
           <span className="font-mono">
             <span className="text-foreground">{dominados}</span> de {total} dominados
@@ -32,7 +34,10 @@ export function LinhaDeProgresso({ dominados, total, carregando = false }: Linha
         aria-valuenow={carregando ? undefined : dominados}
         className="h-0.5 overflow-hidden rounded-xs bg-border"
       >
-        <div className="h-full bg-foreground transition-[width]" style={{ width: `${porcentagem}%` }} />
+        <div
+          className="h-full bg-foreground transition-[width] duration-painel ease-entrada"
+          style={{ width: `${porcentagem}%` }}
+        />
       </div>
     </div>
   );

@@ -8,11 +8,11 @@ const Sheet = DialogPrimitive.Root;
 function SheetContent({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
     <DialogPrimitive.Portal>
-      <DialogOverlay />
+      <DialogOverlay className="[--duracao:var(--duracao-padrao)]" />
       <DialogPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed inset-y-0 right-0 z-50 flex w-[520px] max-w-full flex-col border-l border-border bg-card text-card-foreground shadow-sheet duration-200 outline-none data-closed:animate-out data-closed:slide-out-to-right data-open:animate-in data-open:slide-in-from-right',
+          'fixed inset-y-0 right-0 z-50 flex w-[520px] max-w-full flex-col border-l border-border bg-card text-card-foreground shadow-sheet presenca translate-x-0 transition-[translate] outline-none [--duracao:var(--duracao-padrao)] data-closed:translate-x-full starting:translate-x-full',
           className,
         )}
         {...props}

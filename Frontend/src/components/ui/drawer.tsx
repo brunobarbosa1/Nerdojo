@@ -11,22 +11,26 @@ const focarNaGaveta = (evento: Event) => {
   (evento.currentTarget as HTMLElement).focus();
 };
 
-const VOLTA_AO_LUGAR = '0.3s cubic-bezier(0.32, 0.72, 0, 1)';
-
 export function voltarGavetaAoLugar(gaveta: HTMLElement | null) {
   const fundo = gaveta?.ownerDocument.querySelector<HTMLElement>('[data-slot="drawer-overlay"]');
   if (gaveta) {
-    Object.assign(gaveta.style, { transform: 'translate3d(0, 0, 0)', transition: `transform ${VOLTA_AO_LUGAR}` });
+    gaveta.style.transform = 'translate3d(0, 0, 0)';
   }
   if (fundo) {
-    Object.assign(fundo.style, { opacity: '1', transition: `opacity ${VOLTA_AO_LUGAR}` });
+    fundo.style.opacity = '1';
   }
 }
 
-function DrawerContent({ className, children, ...props }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
+interface DrawerContentProps extends React.ComponentProps<typeof DrawerPrimitive.Content> {
+  frequente?: boolean;
+}
+
+function DrawerContent({ className, children, frequente = false, ...props }: DrawerContentProps) {
+  const ritmo = frequente && '[--duracao:var(--duracao-padrao)]';
+
   return (
     <DrawerPrimitive.Portal>
-      <DrawerPrimitive.Overlay data-slot="drawer-overlay" className="fixed inset-0 z-50 bg-scrim" />
+      <DrawerPrimitive.Overlay data-slot="drawer-overlay" className={cn('fixed inset-0 z-50 bg-scrim', ritmo)} />
       <DrawerPrimitive.Content
         data-slot="drawer-content"
         tabIndex={-1}
@@ -34,6 +38,7 @@ function DrawerContent({ className, children, ...props }: React.ComponentProps<t
         onOpenAutoFocus={focarNaGaveta}
         className={cn(
           'fixed inset-x-0 bottom-0 z-50 flex max-h-[85.3dvh] flex-col rounded-t-[18px] border-t border-border bg-card text-card-foreground shadow-drawer outline-none',
+          ritmo,
           className,
         )}
         {...props}

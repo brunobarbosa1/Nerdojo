@@ -14,8 +14,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { moverCartao } from '@/api/cartoes';
 import type { Cartao, CartoesPorColuna } from '@/api/quadro';
 import { rotuloDaColuna } from '@/lib/colunas';
+import { MOVIMENTO_LIVRE } from '@/lib/movimento';
 import { CartaoArrastado } from './CartaoItem';
 import { useQuadro } from './contexto';
+import { useContinuidade } from './useContinuidade';
 import { DicaDeTeclado } from './DicaDeTeclado';
 import { focarCartao } from './idsDosCampos';
 import {
@@ -42,19 +44,31 @@ const INSTRUCOES = 'Para mover o cartão, aperte Espaço, use as setas e aperte 
 const SEM_ATUALIZAR_PUXANDO = 'overscroll-y-contain';
 const DESVIO_DO_TECLADO = { x: 8, y: 6 };
 
-const menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
+const movimentoLivre = window.matchMedia(MOVIMENTO_LIVRE);
+
+function medirSemPressao(elemento: HTMLElement) {
+  const { x, y, width, height } = elemento.getBoundingClientRect();
+  const escala = Number.parseFloat(getComputedStyle(elemento).scale) || 1;
+  const largura = width / escala;
+  const altura = height / escala;
+  return new DOMRect(x - (largura - width) / 2, y - (altura - height) / 2, largura, altura);
+}
 
 interface AreaDeArrastoProps {
   visiveis: CartoesPorColuna;
   somenteNaColuna: boolean;
-  children: (arrasto: Arrasto | null) => React.ReactNode;
+  escalonar: boolean;
+  coberto: boolean;
+  children: (arrasto: Arrasto | null, observarArea: React.RefCallback<HTMLElement>) => React.ReactNode;
 }
 
-export function AreaDeArrasto({ visiveis, somenteNaColuna, children }: AreaDeArrastoProps) {
+export function AreaDeArrasto(props: AreaDeArrastoProps) {
+  const { visiveis, somenteNaColuna, escalonar, coberto, children } = props;
   const { alterar, tagsDoCartao } = useQuadro();
   const [arrasto, setArrasto] = useState<Arrasto | null>(null);
   const emCurso = useRef<Arrasto | null>(null);
   const anunciado = useRef<Lugar | null>(null);
+  const { observarArea, soltarDe } = useContinuidade({ escalonar, coberto });
 
   const porToque = arrasto?.porToque ?? false;
 
@@ -91,7 +105,7 @@ export function AreaDeArrasto({ visiveis, somenteNaColuna, children }: AreaDeArr
     useSensor(KeyboardSensor, {
       coordinateGetter,
       keyboardCodes: TECLAS,
-      scrollBehavior: menosMovimento.matches ? 'auto' : 'smooth',
+      scrollBehavior: movimentoLivre.matches ? 'smooth' : 'auto',
     }),
   );
 
@@ -119,9 +133,16 @@ export function AreaDeArrasto({ visiveis, somenteNaColuna, children }: AreaDeArr
     }
   };
 
+  const largar = () => {
+    if (emCurso.current) {
+      soltarDe(emCurso.current.cartao.id, document.querySelector('[data-slot="cartao-arrastado"]'));
+    }
+    setArrasto(null);
+  };
+
   const aoSoltar = () => {
     const atual = emCurso.current;
-    setArrasto(null);
+    largar();
     if (!atual || mesmoLugar(atual.destino, atual.origem)) {
       return;
     }
@@ -180,6 +201,7 @@ export function AreaDeArrasto({ visiveis, somenteNaColuna, children }: AreaDeArr
     <DndContext
       sensors={sensors}
       collisionDetection={collisionDetection}
+      measuring={{ draggable: { measure: medirSemPressao } }}
       autoScroll={{ threshold: { x: 0, y: somenteNaColuna ? 0.3 : 0.25 } }}
       accessibility={{ announcements, screenReaderInstructions: { draggable: INSTRUCOES } }}
       onDragStart={aoPegar}
@@ -187,12 +209,10 @@ export function AreaDeArrasto({ visiveis, somenteNaColuna, children }: AreaDeArr
         aoMover(lugarDaColisao(collisions));
       }}
       onDragEnd={aoSoltar}
-      onDragCancel={() => {
-        setArrasto(null);
-      }}
+      onDragCancel={largar}
     >
-      {children(arrasto)}
-      <DragOverlay dropAnimation={menosMovimento.matches ? null : undefined}>
+      {children(arrasto, observarArea)}
+      <DragOverlay dropAnimation={null}>
         {arrasto && <CartaoArrastado cartao={arrasto.cartao} tags={tagsDoCartao(arrasto.cartao)} />}
       </DragOverlay>
       {arrasto?.porTeclado && (

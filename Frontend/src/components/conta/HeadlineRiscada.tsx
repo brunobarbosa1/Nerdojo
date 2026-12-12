@@ -2,9 +2,9 @@ import { cn } from 'cn';
 import { CENA } from './roteiroDaPrevia';
 
 const LINHA =
-  'block w-fit -ml-1 text-[84px] leading-none tracking-[-0.055em] text-struck transition-colors duration-500';
+  'block w-fit -ml-1 text-[84px] leading-none tracking-[-0.055em] text-struck transition-colors duration-acesso';
 const RISCO =
-  "relative pb-0.5 font-light after:absolute after:top-[0.535em] after:-right-0.5 after:-left-0.5 after:h-[0.085em] after:origin-right after:scale-x-0 after:bg-foreground after:transition-transform after:duration-600 after:ease-in-out after:content-['']";
+  "relative pb-0.5 font-light after:absolute after:top-[0.535em] after:-right-0.5 after:-left-0.5 after:h-[0.085em] after:origin-right after:scale-x-0 after:bg-foreground after:transition-transform after:duration-acesso after:ease-padrao after:content-['']";
 const RISCADA = 'after:origin-left after:scale-x-100';
 const ATUAL = 'text-foreground';
 

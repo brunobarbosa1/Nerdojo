@@ -13,7 +13,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        'fixed inset-0 z-50 bg-scrim duration-150 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0',
+        'fixed inset-0 z-50 bg-scrim presenca transition-opacity data-closed:opacity-0 starting:opacity-0',
         className,
       )}
       {...props}
@@ -28,7 +28,7 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-xl border border-border bg-card text-card-foreground shadow-floating duration-150 outline-none data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0',
+          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-xl border border-border bg-card text-card-foreground shadow-floating outline-none presenca transition-opacity data-closed:opacity-0 starting:opacity-0',
           className,
         )}
         {...props}
@@ -42,7 +42,7 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
 function DialogCloseButton({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
   return (
     <DialogPrimitive.Close asChild {...props}>
-      <Button variant="ghost" size="icon" className={className} aria-label="Fechar">
+      <Button variant="ghost" size="icon" className={cn('max-md:size-11', className)} aria-label="Fechar">
         <X size={16} strokeWidth={1.5} aria-hidden />
       </Button>
     </DialogPrimitive.Close>

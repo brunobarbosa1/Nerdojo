@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { MOVIMENTO_LIVRE } from '@/lib/movimento';
 import { CENA, duracaoDo } from './roteiroDaPrevia';
 
-const podeAnimar = window.matchMedia('(min-width: 1080px) and (prefers-reduced-motion: no-preference)');
+const podeAnimar = window.matchMedia(`(min-width: 1080px) and ${MOVIMENTO_LIVRE}`);
 
 function observar(aoMudar: () => void) {
   podeAnimar.addEventListener('change', aoMudar);

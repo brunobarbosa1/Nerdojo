@@ -2,6 +2,7 @@ import { cn } from 'cn';
 import { ListFilter } from 'lucide-react';
 import { useState } from 'react';
 import type { Tag } from '@/api/quadro';
+import { maisUsadasPrimeiro } from '@/components/cartao/sugerirTags';
 import { useQuadro } from '@/components/quadro/contexto';
 import { ID_DO_FILTRO } from '@/components/quadro/idsDosCampos';
 import { Kbd } from '@/components/Kbd';
@@ -21,8 +22,6 @@ interface FiltroDeTagsProps {
   aoGerenciar: () => void;
 }
 
-const emOrdemAlfabetica = (a: Tag, b: Tag) => a.nome.localeCompare(b.nome, 'pt-BR');
-
 function ListaDoFiltro({ selecionadas, aoFiltrar, aoGerenciar }: Omit<FiltroDeTagsProps, 'aberto' | 'aoAbrir'>) {
   const { tags } = useQuadro();
   const [busca, setBusca] = useState('');
@@ -31,7 +30,7 @@ function ListaDoFiltro({ selecionadas, aoFiltrar, aoGerenciar }: Omit<FiltroDeTa
   const doTopo = new Set(primeiras.map(({ id }) => id));
   const encontradas = [
     ...primeiras.flatMap(({ id }) => tags.find((tag) => tag.id === id) ?? []),
-    ...tags.filter(({ id }) => !doTopo.has(id)).sort(emOrdemAlfabetica),
+    ...tags.filter(({ id }) => !doTopo.has(id)).sort(maisUsadasPrimeiro),
   ].filter(({ nome }) => contem(nome, busca));
 
   return (

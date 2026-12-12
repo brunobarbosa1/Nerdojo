@@ -57,7 +57,7 @@ export function CampoDeSenha(props: CampoProps) {
         <button
           type="button"
           aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
-          className="absolute top-1 right-1 flex size-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+          className="absolute top-1 right-1 flex size-9 items-center max-md:top-0 max-md:right-0 max-md:size-11 justify-center rounded-md text-muted-foreground hover:text-foreground"
           onClick={() => {
             setVisivel(!visivel);
           }}

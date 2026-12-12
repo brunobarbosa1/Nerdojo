@@ -55,7 +55,7 @@ export function CompositorDeCartao({ coluna, aoCriar, aoDetalhar, aoFechar }: Co
         }}
       />
       <div className="flex items-center gap-1.5">
-        <Button type="submit" className="h-7 rounded-md px-2.5 text-[12.5px] max-md:h-11 max-md:px-4">
+        <Button type="submit" variant="outline" className="h-7 rounded-md px-2.5 text-[12.5px] max-md:h-11 max-md:px-4">
           Adicionar
         </Button>
         <Button

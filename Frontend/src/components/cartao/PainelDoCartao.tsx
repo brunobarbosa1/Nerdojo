@@ -119,7 +119,7 @@ export function PainelDoCartao({ cartao, aberto, aoFechar }: PainelDoCartaoProps
         focarCartao(cartao.id);
       }}
     >
-      <EdicaoDoCartao cartao={cartao} aoFechar={aoFechar} />
+      <EdicaoDoCartao key={cartao.id} cartao={cartao} aoFechar={aoFechar} />
     </MolduraDoPainel>
   );
 }

@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-
-const MOVIMENTO = { duration: 750, easing: 'cubic-bezier(0.65, 0, 0.2, 1)' };
+import { animar } from '@/lib/movimento';
 
 export function useDeslocamento(passo: number) {
   const area = useRef<HTMLDivElement>(null);
@@ -20,7 +19,7 @@ export function useDeslocamento(passo: number) {
       novos.set(chave, lugar);
       if (anterior && (anterior.x !== lugar.x || anterior.y !== lugar.y)) {
         const origem = `translate(${anterior.x - lugar.x}px, ${anterior.y - lugar.y}px)`;
-        peca.animate([{ transform: origem }, { transform: 'none' }], MOVIMENTO);
+        animar(peca, [{ transform: origem }, { transform: 'none' }], { duracao: 'acesso', curva: 'padrao' });
       }
     }
     lugares.current = novos;

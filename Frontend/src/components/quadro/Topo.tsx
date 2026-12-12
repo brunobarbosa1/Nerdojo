@@ -8,11 +8,12 @@ interface TopoProps {
   conta: Conta;
   filtro?: React.ReactNode;
   tagsSelecionadas?: React.ReactNode;
+  vazio?: boolean;
   aoCriarCartao?: () => void;
   aoGerenciarTags?: (origem: HTMLElement | null) => void;
 }
 
-export function Topo({ conta, filtro, tagsSelecionadas, aoCriarCartao, aoGerenciarTags }: TopoProps) {
+export function Topo({ conta, filtro, tagsSelecionadas, vazio = false, aoCriarCartao, aoGerenciarTags }: TopoProps) {
   return (
     <>
       <header className="flex h-[61px] shrink-0 items-center border-b border-border pr-3 pl-4 md:h-auto md:min-h-[65px] md:gap-5 md:px-8 md:py-3.5">
@@ -25,6 +26,7 @@ export function Topo({ conta, filtro, tagsSelecionadas, aoCriarCartao, aoGerenci
         </div>
         <div className="flex items-center justify-end gap-3 md:flex-1">
           <Button
+            variant={vazio ? 'outline' : 'default'}
             className="pr-2.5 disabled:opacity-100 max-md:hidden"
             onClick={aoCriarCartao}
             disabled={!aoCriarCartao}
@@ -33,7 +35,7 @@ export function Topo({ conta, filtro, tagsSelecionadas, aoCriarCartao, aoGerenci
             Novo cartão
             <span
               aria-hidden
-              className="flex size-[18px] items-center justify-center rounded-sm border border-primary-foreground/30 font-mono text-[11px] font-normal opacity-80"
+              className="flex size-[18px] items-center justify-center rounded-sm border border-current/30 font-mono text-[11px] font-normal opacity-80"
             >
               N
             </span>

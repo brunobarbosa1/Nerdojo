@@ -9,7 +9,7 @@ function mostrar(texto: string, icone: React.ReactNode) {
       <button
         type="button"
         aria-label="Fechar aviso"
-        className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="relative flex size-6 shrink-0 max-md:after:absolute max-md:after:-inset-2.5 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => toast.dismiss(id)}
       >
         <X size={14} strokeWidth={1.5} aria-hidden />

@@ -13,6 +13,8 @@ interface QuadroProps {
   compositorEm: IdDaColuna | null;
   criados: string[];
   lugarDasAbas: HTMLElement | null;
+  escalonar: boolean;
+  coberto: boolean;
   aoCompor: (coluna: IdDaColuna | null) => void;
   aoCriar: (cartaoId: string) => void;
   aoDetalhar: (coluna: IdDaColuna, titulo: string) => void;
@@ -21,7 +23,7 @@ interface QuadroProps {
 }
 
 export function Quadro(props: QuadroProps) {
-  const { selecionadas, compositorEm, criados, lugarDasAbas, aoLimparFiltro, ...acoes } = props;
+  const { selecionadas, compositorEm, criados, lugarDasAbas, escalonar, coberto, aoLimparFiltro, ...acoes } = props;
   const { cartoes } = useQuadro();
   const isMobile = useIsMobile();
   const filtrado = selecionadas.length > 0;
@@ -46,10 +48,15 @@ export function Quadro(props: QuadroProps) {
   });
 
   return (
-    <AreaDeArrasto visiveis={visiveis} somenteNaColuna={isMobile}>
-      {(arrasto) =>
+    <AreaDeArrasto visiveis={visiveis} somenteNaColuna={isMobile} escalonar={escalonar} coberto={coberto}>
+      {(arrasto, observarArea) =>
         isMobile ? (
-          <main id={ID_DO_QUADRO} tabIndex={-1} className="absolute inset-0 flex flex-col outline-none">
+          <main
+            ref={observarArea}
+            id={ID_DO_QUADRO}
+            tabIndex={-1}
+            className="absolute inset-0 flex flex-col outline-none"
+          >
             <QuadroEmAbas
               colunaCom={(coluna) => propriedadesDa(coluna, arrasto)}
               semResultado={semResultado}
@@ -58,6 +65,7 @@ export function Quadro(props: QuadroProps) {
           </main>
         ) : (
           <main
+            ref={observarArea}
             id={ID_DO_QUADRO}
             tabIndex={-1}
             className="outline-none grid flex-1 grid-cols-3 content-start items-start gap-6 px-8 pt-5 pb-7"

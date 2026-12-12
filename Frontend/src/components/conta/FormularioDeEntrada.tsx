@@ -77,7 +77,7 @@ export function FormularioDeEntrada({ sessaoTerminou }: { sessaoTerminou: boolea
         aoLadoDoRotulo={
           <Link
             to="/esqueci-a-senha"
-            className="rounded-xs text-[13px] text-muted-foreground underline-offset-[3px] hover:underline"
+            className="relative rounded-xs text-[13px] text-muted-foreground underline-offset-[3px] hover:underline max-md:after:absolute max-md:after:-inset-x-1 max-md:after:-top-[22px] max-md:after:-bottom-[6px]"
           >
             Esqueceu a senha?
           </Link>

@@ -64,13 +64,14 @@ export function CartaoItem({ cartao, tags, aoAbrir }: CartaoItemProps) {
     <button
       ref={setNodeRef}
       id={idDoCartao(cartao.id)}
+      data-peca={cartao.id}
       type="button"
       className={cn(
         formaDoCartao,
-        'touch-manipulation select-none',
+        'relative touch-manipulation select-none',
         isDragging
-          ? 'border-dashed border-border-strong outline-none *:invisible'
-          : 'cursor-grab! border-border bg-card transition-colors hover:border-border-strong',
+          ? 'border-dashed border-border-strong scale-100 outline-none *:invisible'
+          : 'cursor-grab! border-border bg-card hover:border-border-strong',
       )}
       onClick={() => {
         aoAbrir(cartao.id);
@@ -92,7 +93,10 @@ export function CartaoArrastado({ cartao, tags }: Omit<CartaoItemProps, 'aoAbrir
   return (
     <div
       data-slot="cartao-arrastado"
-      className={cn(formaDoCartao, 'cursor-grabbing border-border-strong bg-card shadow-dragging motion-safe:rotate-2')}
+      className={cn(
+        formaDoCartao,
+        'cursor-grabbing border-border-strong bg-card shadow-dragging rotate-(--inclinacao-do-arrasto)',
+      )}
     >
       <ConteudoDoCartao cartao={cartao} tags={tags} />
     </div>

@@ -67,6 +67,7 @@ function QuadroCarregado({ conta, quadro, salvando }: QuadroCarregadoProps) {
   }, [cartoes, tags, salvando, alterar]);
 
   const total = Object.values(cartoes).flat().length;
+  const [carregouComCartoes] = useState(total > 0);
 
   useTitulo(painel.aberto && painel.cartao ? painel.cartao.titulo : 'Quadro');
 
@@ -124,6 +125,7 @@ function QuadroCarregado({ conta, quadro, salvando }: QuadroCarregadoProps) {
       <TopoFixo>
         <Topo
           conta={conta}
+          vazio={total === 0}
           aoCriarCartao={criarEmQueroAprender}
           aoGerenciarTags={gerenciarTags}
           filtro={
@@ -152,6 +154,8 @@ function QuadroCarregado({ conta, quadro, salvando }: QuadroCarregadoProps) {
           compositorEm={compositorEm}
           criados={criadosComEsteFiltro}
           lugarDasAbas={lugarDasAbas}
+          escalonar={carregouComCartoes}
+          coberto={painel.aberto}
           aoCompor={comporEm}
           aoCriar={mostrarCriado}
           aoDetalhar={criarCartao}
@@ -161,9 +165,7 @@ function QuadroCarregado({ conta, quadro, salvando }: QuadroCarregadoProps) {
           }}
         />
       )}
-      {painel.cartao && (
-        <PainelDoCartao key={painel.cartao.id} cartao={painel.cartao} aberto={painel.aberto} aoFechar={painel.fechar} />
-      )}
+      {painel.cartao && <PainelDoCartao cartao={painel.cartao} aberto={painel.aberto} aoFechar={painel.fechar} />}
       <NovoCartao
         key={criacao.numero}
         colunaInicial={criacao.coluna}

@@ -89,7 +89,7 @@ export function SeletorDeTags(escolha: EscolhaDeTags) {
         <CommandList
           label="Tags da conta"
           aria-multiselectable
-          className="absolute inset-x-0 top-[calc(100%+6px)] max-h-[320px] rounded-[10px] border border-border bg-popover shadow-floating"
+          className="absolute inset-x-0 top-[calc(100%+6px)] max-h-[320px] origin-top scale-100 transition-[scale,opacity] duration-padrao ease-entrada starting:scale-96 starting:opacity-0 rounded-[10px] border border-border bg-popover shadow-floating"
           onMouseDown={(evento) => {
             evento.preventDefault();
           }}

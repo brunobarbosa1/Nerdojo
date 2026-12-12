@@ -135,6 +135,42 @@ Use os arquivos de `nerdojo-marca/`:
 - Favicon: `favicon.svg` (símbolo branco sobre quadrado preto com raio 7/32), `favicon.ico` (16/32/48), `apple-touch-icon.png` (180), `favicon-192.png` e `favicon-512.png` (manifest).
 - **O logo aparece uma única vez por tela**, no canto superior esquerdo: 24 px de símbolo + "Nerdojo" em 17/600, gap de 10 px.
 
+### 3.6 Movimento
+
+O movimento explica o que mudou. Ele nunca atrasa a pessoa nem chama atenção para si.
+
+**Tokens** (em `src/index.css`, expostos no Tailwind). Nenhuma duração ou curva aparece solta no código:
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--duracao-micro` | 120 ms | hover, pressionar |
+| `--duracao-padrao` | 200 ms | menus, cartões que mudam de lugar, painel do cartão, avisos |
+| `--duracao-painel` | 300 ms | Dialog, AlertDialog e as gavetas do filtro e do menu da conta |
+| `--duracao-acesso` | 750 ms | só a prévia e a headline da tela de acesso |
+| `--fator-de-saida` | 0.7 | toda saída dura 70% da entrada |
+| `--curva-entrada` | `cubic-bezier(0.16, 1, 0.3, 1)` | o que entra |
+| `--curva-saida` | `cubic-bezier(0.7, 0, 0.84, 0)` | o que sai |
+| `--curva-padrao` | `cubic-bezier(0.65, 0, 0.35, 1)` | o que muda de lugar ou de cor |
+| `--intervalo-da-entrada` | 25 ms | distância entre um cartão e o próximo no primeiro carregamento |
+| `--espera-do-esqueleto` | 300 ms | espera antes de mostrar o skeleton |
+
+Os laços de espera (`Loader2` girando e o pulse do skeleton) são os do Tailwind.
+
+**Regras:**
+
+1. **Origem do toque.** Popover e DropdownMenu (filtro e menu da conta) crescem de 0.96 a 1 a partir do gatilho, com as variáveis de `transform-origin` do Radix.
+2. **Interrompível.** Mudança de estado usa transição de CSS, não keyframes, e reverte no meio: fechar um painel que ainda abre volta do ponto em que ele estava. O único keyframe no fechamento (`permanecer`) não tem efeito visual: ele só avisa ao Radix quando pode desmontar.
+3. **Continuidade.** Mudar a coluna pelo painel, reordenar, soltar e cancelar um arrasto animam o cartão de onde ele estava até onde ficou, e os vizinhos abrem e fecham espaço do mesmo jeito. Nada some e reaparece em outro lugar.
+4. **Entrada escalonada** só no primeiro carregamento do quadro: fade + 4 px de subida, 25 ms entre cartões, no máximo 8 por coluna. Os demais entram juntos. Buscar o quadro de novo não anima.
+5. **Doherty.** O skeleton só aparece depois de 300 ms de espera. Botão que espera o servidor mostra o estado pendente na hora.
+6. **Fitts e Hick.** Alvos de 44 px no celular, o cartão inteiro é a alça de arrasto, "+ Novo cartão" ocupa a largura da coluna, o botão destrutivo fica longe do outro, e as listas de escolha vêm por uso.
+7. **Von Restorff.** Um destaque por tela: um só botão primário, tags como única cor e vermelho só em ação destrutiva e em erro.
+8. **Pico e fim.** Quando um cartão cai em "Dominei", o check se desenha (traço, 300 ms), a barra de progresso enche até o novo valor e o contador da coluna sobe. Se um painel cobre o quadro, o check e o contador esperam ele fechar. Sem confete e sem som.
+9. **Frequência de uso.** Mover, reordenar e abrir cartão usam no máximo `--duracao-padrao`, inclusive o Sheet e a gaveta do cartão. Só a tela de acesso tem animação mais longa.
+10. **Antecipação.** Botões e cartões vão a 0.98 ao pressionar, em `--duracao-micro`.
+11. **Fora do escopo:** bounce, overshoot, squash and stretch, caminhos em arco e som. A exceção é a resistência nativa da gaveta no limite.
+12. **Acessibilidade.** Com `prefers-reduced-motion`, tudo vira troca instantânea, em um ponto só: o bloco de `index.css` que zera os tokens. O JavaScript lê as durações dos mesmos tokens (`lib/movimento.ts`).
+
 ---
 
 ## 4. Telas (desktop de referência: 1440 px)
@@ -164,7 +200,7 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
      - Linha de apoio, 26 px abaixo, em 20 px `muted-foreground`: **"Todo mestre já foi faixa branca."**
 - **Movimento:** a prévia e a headline contam a mesma história, em um ciclo de ≈ 7 s que se repete com o próximo cartão:
   1. o cartão está no topo de "Quero aprender", e só essa linha da headline está em `foreground`;
-  2. ele é levado (750 ms, girado 2°) até "Estudando": o risco corta "Quero aprender" da esquerda para a direita e "Estudando" acende;
+  2. ele é levado (`--duracao-acesso`, girado 2°) até "Estudando": o risco corta "Quero aprender" da esquerda para a direita e "Estudando" acende;
   3. ele é solto em "Estudando", e um cartão novo entra no fim de "Quero aprender";
   4. ele é levado até "Dominei": o risco corta "Estudando" e "Dominei." acende. Esta é a composição descrita acima;
   5. ele é solto, ganha o check, e o contador e a barra avançam.
@@ -190,12 +226,12 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 **Colunas:** grid de 3 colunas iguais, gap 24, padding 32/32/28.
 - Cabeçalho da coluna: título grande (28/300) + contador mono. **Não há "+" no cabeçalho.**
 - Cartões empilhados com gap de 10. Cada cartão é um `<button>`/`Card` (padding 14/16) com título, descrição de 2 linhas (se existir) e chips das tags.
-- Na coluna "Dominei", cada cartão tem um **pequeno check** (círculo de 16 px em `foreground` com `Check` de 10 px na cor `background`) antes do título, e o título fica em peso 400. Sem confete nem animação de conquista.
-- **No fim de cada coluna**, em uma linha de 36 px de altura, dois botões ghost discretos (texto `muted-foreground`; no hover, fundo `muted` e texto `foreground`):
-  - à esquerda, **"+ Novo cartão"**, que abre o **painel de criação** (seção 4.14) com aquela coluna já escolhida;
-  - à direita, **"Só o título"**, o atalho rápido: a linha vira o **compositor inline** naquele lugar.
+- Na coluna "Dominei", cada cartão tem um **pequeno check** (círculo de 16 px em `foreground` com `Check` de 10 px na cor `background`) antes do título, e o título fica em peso 400. Ao cair na coluna, o check se desenha (seção 3.6). Sem confete.
+- **No fim de cada coluna**, dois botões ghost discretos de 36 px de altura, um embaixo do outro e na largura da coluna (texto `muted-foreground`; no hover, fundo `muted` e texto `foreground`):
+  - **"+ Novo cartão"**, que abre o **painel de criação** (seção 4.14) com aquela coluna já escolhida;
+  - **"Só o título"**, o atalho rápido: os dois botões viram o **compositor inline** naquele lugar.
 - **Compositor inline:**
-  - Caixa com borda `border-strong` e halo de foco, input sem borda com o título (autofocus, máx. 100) e uma linha com o botão primário pequeno **"Adicionar"**, o ghost **"Cancelar"**, o link **"Mais detalhes"** e o contador mono "n/100" à direita.
+  - Caixa com borda `border-strong` e halo de foco, input sem borda com o título (autofocus, máx. 100) e uma linha com o botão outline pequeno **"Adicionar"** (o primário da tela já é "Novo cartão"), o ghost **"Cancelar"**, o link **"Mais detalhes"** e o contador mono "n/100" à direita.
   - `Enter` cria o cartão no fim da coluna e mantém o compositor aberto e vazio para o próximo. `Esc` ou "Cancelar" fecham. Título vazio não cria nada.
   - **"Mais detalhes"** fecha o compositor e abre o painel de criação com o título já digitado e a mesma coluna.
 - Clicar num cartão abre o **painel do cartão** (seção 4.4) e muda a URL para `/cartoes/<id>` (seção 7).
@@ -208,7 +244,7 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 - Dentro há um **Command** com:
   - um input de busca com ícone `Search` e placeholder **"Buscar tag…"**;
   - um cabeçalho "Tags" com o total em mono à direita;
-  - a lista (`max-height` ≈ 304 px, com rolagem) com **as selecionadas primeiro** e depois as demais em ordem alfabética. Cada item tem **Checkbox**, ponto colorido, nome e a contagem de cartões em mono;
+  - a lista (`max-height` ≈ 304 px, com rolagem) com **as selecionadas primeiro** e depois as demais por uso (mais cartões primeiro e, no empate, ordem alfabética). Cada item tem **Checkbox**, ponto colorido, nome e a contagem de cartões em mono;
   - um rodapé com o link **"Gerenciar tags"** e a dica `↵` marcar · `Esc`.
 - O filtro precisa funcionar bem com 20 ou mais tags (busca + rolagem). Enter alterna o item destacado e o popover **não fecha** ao marcar.
 - **Regra do filtro: OU.** Aparece todo cartão que tenha **qualquer uma** das tags selecionadas.
@@ -263,6 +299,7 @@ Use **@dnd-kit**: um `DndContext` com `closestCorners`, um `SortableContext` por
   - o cartão que está "levantado" aparece no `DragOverlay` com `rotate(2deg)`, borda `border-strong`, a sombra da seção 3.4 e `cursor: grabbing`;
   - o lugar de origem fica como um espaço **tracejado** (`border-dashed border-strong`, mesma altura do cartão);
   - a **coluna de destino** ganha fundo `muted` e um contorno tracejado `border-strong` com raio 12;
+  - o contador das colunas só muda quando o cartão é solto;
   - uma **linha de 2 px** na cor `foreground` mostra exatamente onde o cartão vai cair, e abre-se um espaço vazio da altura do cartão. O cartão arrastado nunca cobre o texto de outros cartões.
 - **Teclado:** foco no cartão, `Espaço` pega, `↑` `↓` mudam a posição, `←` `→` mudam de coluna, `Espaço` solta e `Esc` cancela. Enquanto arrasta, mostre uma pílula fixa centralizada perto do rodapé (fundo `foreground`, texto `background`, 13 px): "Movendo para **Dominei**, posição 2 de 6 · ←→ coluna · ↑↓ posição · Espaço solta · Esc cancela".
 - **Anúncios para leitor de tela** (`announcements` do dnd-kit) em pt-BR:
@@ -281,13 +318,14 @@ Use **@dnd-kit**: um `DndContext` com `closestCorners`, um `SortableContext` por
    - o texto "Comece por um assunto. Ele entra em “Quero aprender” e você move quando começar a estudar." (14, `muted-foreground`);
    - um input de 46 px (placeholder **"Ex.: Inglês para viagem"**) e o botão primário **"Criar cartão"**, que cria o cartão em "Quero aprender";
    - a linha "Sugestões:" com 4 chips clicáveis de áreas diferentes (**Inglês**, **Violão**, **Finanças pessoais**, **Programação**), que preenchem o input.
+   - "Criar cartão" é o único primário: o "Novo cartão" do topo fica outline.
    - A barra de progresso mostra "0 de 0 dominados · 0%".
 2. **Coluna vazia (com outras colunas preenchidas):** uma caixa tracejada (`border-strong`, padding 28/20, texto 13 centralizado `muted-foreground`). Em "Quero aprender": "Nada por aqui. Adicione o próximo assunto que quer aprender." Em "Estudando": "Nada em estudo ainda. Arraste um cartão para cá quando começar." Em "Dominei": "Suas conquistas aparecem aqui." O botão "+ Novo cartão" continua logo abaixo.
 3. **Filtro sem resultado:** os cabeçalhos das colunas continuam visíveis (contadores "0 de N") e, embaixo, uma caixa tracejada ocupando as 3 colunas, com padding 72, contendo o ícone `SearchX`, "Nenhum cartão com a tag **Francês**" (com várias tags: "com essas tags"), o texto "Escolha outra tag ou limpe o filtro para ver o quadro inteiro." e o botão outline **"Limpar filtro"**. Nesse estado não aparece "+ Novo cartão".
 
 ### 4.9 Carregando e erro
 
-- **Carregando:** os títulos das colunas aparecem normalmente; os contadores e o texto do progresso viram `Skeleton`. Cada coluna mostra 3, 2 e 3 cartões-esqueleto no formato real do cartão: uma barra de título de 12 px com 72/58/80% de largura, duas linhas de descrição de 8 px (100% e 64%) e dois chips de 56×20 e 44×20. Use a cor `muted`, sem shimmer chamativo (no máximo um pulse suave, respeitando `prefers-reduced-motion`).
+- **Carregando:** os títulos das colunas aparecem normalmente. Depois de 300 ms de espera, os contadores e o texto do progresso viram `Skeleton`. Cada coluna mostra 3, 2 e 3 cartões-esqueleto no formato real do cartão: uma barra de título de 12 px com 72/58/80% de largura, duas linhas de descrição de 8 px (100% e 64%) e dois chips de 56×20 e 44×20. Use a cor `muted`, sem shimmer chamativo (no máximo um pulse suave, respeitando `prefers-reduced-motion`).
 - **Erro (Sonner):** toast no canto inferior direito, acima do rodapé, com 380 px de largura, fundo `card`, borda e a sombra da seção 3.4. Leva o ícone `CircleAlert` na cor `destructive`, o texto **"Não foi possível mover o cartão. Tente de novo."** e um botão `X` para fechar. Some sozinho depois de 6 s. Use o mesmo padrão para as outras falhas:
   - "Não foi possível salvar o cartão. Tente de novo."
   - "Não foi possível excluir o cartão. Tente de novo."
@@ -396,7 +434,7 @@ Use este conjunto em toda prévia, placeholder e exemplo (painel do login, prév
 - Ícones decorativos com `aria-hidden`. O painel visual do login é `aria-hidden`.
 - Arrastar funciona por teclado, com anúncios em pt-BR (seção 4.7).
 - Erros de formulário com `aria-invalid` e `aria-describedby` apontando para a mensagem.
-- `prefers-reduced-motion`: sem rotação nem transição no arrasto, e o Sheet abre sem slide.
+- `prefers-reduced-motion`: nada se move (seção 3.6, regra 12).
 - `lang="pt-BR"` no `<html>`.
 
 ---

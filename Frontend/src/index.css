@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
 
 @font-face {
   font-family: 'Geist';
@@ -24,6 +23,17 @@
 :root {
   color-scheme: light;
   --radius: 8px;
+  --duracao-micro: 120ms;
+  --duracao-padrao: 200ms;
+  --duracao-painel: 300ms;
+  --duracao-acesso: 750ms;
+  --fator-de-saida: 0.7;
+  --curva-entrada: cubic-bezier(0.16, 1, 0.3, 1);
+  --curva-saida: cubic-bezier(0.7, 0, 0.84, 0);
+  --curva-padrao: cubic-bezier(0.65, 0, 0.35, 1);
+  --intervalo-da-entrada: 25ms;
+  --espera-do-esqueleto: 300ms;
+  --inclinacao-do-arrasto: 2deg;
   --background: #fafaf9;
   --foreground: #0a0a0a;
   --card: #ffffff;
@@ -183,6 +193,16 @@
   --color-struck: var(--struck);
   --color-ghost-strong: var(--ghost-strong);
   --color-ghost-soft: var(--ghost-soft);
+  --transition-duration-micro: var(--duracao-micro);
+  --transition-duration-padrao: var(--duracao-padrao);
+  --transition-duration-painel: var(--duracao-painel);
+  --transition-duration-acesso: var(--duracao-acesso);
+  --ease-*: initial;
+  --ease-entrada: var(--curva-entrada);
+  --ease-saida: var(--curva-saida);
+  --ease-padrao: var(--curva-padrao);
+  --default-transition-duration: var(--duracao-micro);
+  --default-transition-timing-function: var(--curva-padrao);
   --text-xs--line-height: normal;
   --text-sm--line-height: normal;
   --text-base--line-height: normal;
@@ -235,9 +255,108 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  button,
+  [data-slot='button'] {
+    transition:
+      color var(--duracao-micro) var(--curva-padrao),
+      background-color var(--duracao-micro) var(--curva-padrao),
+      border-color var(--duracao-micro) var(--curva-padrao),
+      box-shadow var(--duracao-micro) var(--curva-padrao),
+      scale var(--duracao-micro) var(--curva-padrao);
+  }
+
+  button:not(:disabled):active,
+  [data-slot='button']:not(:disabled):active {
+    scale: 0.98;
+  }
+}
+
+@keyframes permanecer {
+  to {
+    visibility: visible;
+  }
+}
+
+@utility presenca {
+  transition-duration: var(--duracao, var(--duracao-painel));
+  transition-timing-function: var(--curva-entrada);
+
+  &[data-state='closed'] {
+    pointer-events: none;
+    animation: permanecer calc(var(--duracao, var(--duracao-painel)) * var(--fator-de-saida));
+    transition-duration: calc(var(--duracao, var(--duracao-painel)) * var(--fator-de-saida));
+    transition-timing-function: var(--curva-saida);
+  }
+}
+
+@utility depois-da-espera {
+  transition: opacity var(--duracao-micro) var(--espera-do-esqueleto);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+body [data-vaul-drawer][data-vaul-drawer-direction='bottom'][data-vaul-snap-points='false'][data-state],
+body [data-vaul-overlay][data-vaul-snap-points='false'][data-state] {
+  animation: none;
+}
+
+body [data-vaul-drawer][data-vaul-drawer-direction='bottom'][data-vaul-snap-points='false'][data-state='closed'],
+body [data-vaul-overlay][data-vaul-snap-points='false'][data-state='closed'] {
+  animation: permanecer calc(var(--duracao, var(--duracao-painel)) * var(--fator-de-saida));
+}
+
+[data-vaul-drawer][data-state='open']:not(.vaul-dragging) {
+  transition: transform var(--duracao, var(--duracao-painel)) var(--curva-entrada) !important;
+}
+
+[data-vaul-overlay][data-state='open']:not(:has(~ .vaul-dragging)) {
+  transition: opacity var(--duracao, var(--duracao-painel)) var(--curva-entrada) !important;
+}
+
+[data-vaul-drawer][data-state='closed'] {
+  transform: translate3d(0, 100%, 0) !important;
+  transition: transform calc(var(--duracao, var(--duracao-painel)) * var(--fator-de-saida)) var(--curva-saida) !important;
+}
+
+[data-vaul-overlay][data-state='closed'] {
+  opacity: 0 !important;
+  transition: opacity calc(var(--duracao, var(--duracao-painel)) * var(--fator-de-saida)) var(--curva-saida) !important;
+}
+
+@starting-style {
+  [data-vaul-drawer][data-state='open'] {
+    transform: translate3d(0, 100%, 0);
+  }
+
+  [data-vaul-overlay][data-state='open'] {
+    opacity: 0;
+  }
+}
+
+[data-sonner-toaster] [data-sonner-toast] {
+  animation-duration: var(--duracao-padrao) !important;
+  transition-duration: var(--duracao-padrao) !important;
+  transition-timing-function: var(--curva-entrada) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-removed='true'] {
+  transition-duration: calc(var(--duracao-padrao) * var(--fator-de-saida)) !important;
+  transition-timing-function: var(--curva-saida) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --duracao-micro: 0.01ms;
+    --duracao-padrao: 0.01ms;
+    --duracao-painel: 0.01ms;
+    --duracao-acesso: 0.01ms;
+    --intervalo-da-entrada: 0ms;
+    --inclinacao-do-arrasto: 0deg;
+  }
+
   *,
   *::before,
   *::after {

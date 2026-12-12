@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { CircleAlert, Info, Loader2, type LucideIcon } from 'lucide-react';
+import { CircleAlert, Info, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 
@@ -56,8 +56,7 @@ export function Aviso({ children }: { children: React.ReactNode }) {
 
 export function BotaoDeEnvio({ enviando, children }: { enviando: boolean; children: React.ReactNode }) {
   return (
-    <Button type="submit" size="lg" className="mt-1.5 w-full" disabled={enviando} aria-busy={enviando}>
-      {enviando && <Loader2 size={16} strokeWidth={1.5} className="animate-spin" aria-hidden />}
+    <Button type="submit" size="lg" className="mt-1.5 w-full" pendente={enviando}>
       {children}
     </Button>
   );
@@ -83,7 +82,7 @@ export function LinkSublinhado({ para, children }: { para: string; children: Rea
   return (
     <Link
       to={para}
-      className="rounded-xs text-foreground underline decoration-border-strong underline-offset-[3px] hover:decoration-foreground"
+      className="relative rounded-xs text-foreground max-md:after:absolute max-md:after:-inset-x-1 max-md:after:-inset-y-[13px] underline decoration-border-strong underline-offset-[3px] hover:decoration-foreground"
     >
       {children}
     </Link>
