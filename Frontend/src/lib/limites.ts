@@ -1,0 +1,5 @@
+export const TAMANHO_MAXIMO_DO_TITULO = 100;
+export const TAMANHO_MAXIMO_DA_DESCRICAO = 2000;
+export const TAMANHO_MAXIMO_DO_NOME_DA_TAG = 30;
+export const MAXIMO_DE_TAGS_NO_CARTAO = 10;
+export const MAXIMO_DE_TAGS = 100;

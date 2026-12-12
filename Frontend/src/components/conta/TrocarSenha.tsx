@@ -18,6 +18,7 @@ function FormularioDeTroca({ aoTrocar }: { aoTrocar: () => void }) {
   const { errors } = formState;
   const troca = useMutation({
     mutationFn: trocarSenha,
+    gcTime: 0,
     onSuccess: () => {
       aoTrocar();
       avisarSucesso('Senha alterada. As outras sessões foram encerradas.');
