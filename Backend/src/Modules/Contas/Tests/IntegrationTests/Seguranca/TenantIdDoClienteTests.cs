@@ -75,6 +75,26 @@ public sealed class TenantIdDoClienteTests : TestBase
         Assert.That(await resposta.Content.ReadFromJsonAsync<List<TagLida>>(), Is.Empty);
     }
 
+    [Test]
+    public async Task ObterQuadro_ComTenantIdDeOutraContaNaQuery_NaoRetornaCartoesDela()
+    {
+        var tokenDaOutraConta = await CadastrarERetornarTokenAsync();
+        var outraContaId = new JsonWebToken(tokenDaOutraConta).Subject;
+        using var cliente = NovoCliente(guardarCookies: false);
+        var criacao = await cliente.SendAsync(ComToken(
+            HttpMethod.Post,
+            "/api/v1/cartoes",
+            tokenDaOutraConta,
+            JsonContent.Create(new { titulo = "Segredo" })));
+        Assert.That(criacao.StatusCode, Is.EqualTo(HttpStatusCode.Created), await criacao.Content.ReadAsStringAsync());
+        var tokenDaConta = await CadastrarERetornarTokenAsync();
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Get, $"/api/v1/quadro?tenantId={outraContaId}", tokenDaConta));
+
+        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await resposta.Content.ReadAsStringAsync(), Does.Contain("QueroAprender").And.Not.Contain("Segredo"));
+    }
+
     private static async Task<IEnumerable<Guid>> IdsDasTagsAsync(HttpClient cliente, string token)
     {
         var resposta = await cliente.SendAsync(ComToken(HttpMethod.Get, "/api/v1/tags", token));

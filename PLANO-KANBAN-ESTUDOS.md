@@ -316,6 +316,8 @@ Fase B4: o quadro em si.
   entre colunas e reordenação dentro da coluna, gravando só o cartão movido (Posicao entre os
   vizinhos; rebalanceamento da coluna quando necessário). Evento CartaoMovidoDomainEvent.
 - Regras: os vizinhos precisam estar na coluna de destino; mover para a mesma posição não faz nada.
+  Os vizinhos não precisam ser consecutivos (com o filtro ligado há cartões ocultos entre eles):
+  o cartão entra logo depois do depoisDe. Sem vizinhos, vai para o fim da coluna.
 - ObterQuadroQuery(tagIds?): as 3 colunas, sempre presentes mesmo vazias, com os cartões em
   ordem de Posicao e as tags de cada cartão (id, nome, cor). Com filtro, aparecem só os
   cartões que têm pelo menos uma das tags.

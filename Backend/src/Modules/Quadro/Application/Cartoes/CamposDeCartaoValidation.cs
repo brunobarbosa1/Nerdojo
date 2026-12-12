@@ -1,5 +1,6 @@
 using FluentValidation;
 using Service.Kanban.Study.BuildingBlocks.Application.Validation;
+using Service.Kanban.Study.Modules.Quadro.Domain.Cartoes;
 using Service.Kanban.Study.Modules.Quadro.Domain.Cartoes.Rules;
 
 namespace Service.Kanban.Study.Modules.Quadro.Application.Cartoes;
@@ -20,6 +21,11 @@ internal static class CamposDeCartaoValidation
         descricao
             .MaximumLength(TamanhoMaximoDaDescricao).WithMessage($"A descrição do cartão deve ter no máximo {TamanhoMaximoDaDescricao} caracteres.")
             .WithoutControlCharactersExceptLineBreaksAndTabs().WithMessage("A descrição do cartão não pode ter caracteres de controle além de quebras de linha e tabulações.");
+
+    public static void ColunaDoQuadro<T>(this IRuleBuilder<T, string?> coluna) =>
+        coluna
+            .Must(nome => nome is null || Enum.GetNames<Coluna>().Contains(nome, StringComparer.Ordinal))
+            .WithMessage($"A coluna deve ser uma destas: {string.Join(", ", Enum.GetNames<Coluna>())}.");
 
     public static void TagsDeCartao<T>(this IRuleBuilderInitial<T, IReadOnlyList<Guid>> tagIds) =>
         tagIds

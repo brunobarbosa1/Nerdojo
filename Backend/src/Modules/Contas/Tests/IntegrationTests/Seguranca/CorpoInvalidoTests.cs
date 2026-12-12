@@ -41,4 +41,26 @@ public sealed class CorpoInvalidoTests : TestBase
             Assert.That(texto, Does.Not.Contain("Request"));
         });
     }
+
+    [TestCase("PUT", "/api/v1/tags/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b", "{}")]
+    [TestCase("PUT", "/api/v1/tags/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b", "{\"nome\":null,\"cor\":null}")]
+    [TestCase("PUT", "/api/v1/cartoes/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b", "{}")]
+    [TestCase("PUT", "/api/v1/cartoes/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b", "{\"titulo\":null,\"tagIds\":null}")]
+    [TestCase("POST", "/api/v1/cartoes/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b/mover", "{}")]
+    [TestCase("POST", "/api/v1/cartoes/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b/mover", "{\"coluna\":null}")]
+    [TestCase("POST", "/api/v1/cartoes/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b/mover", "{\"coluna\":\"7\"}")]
+    [TestCase("POST", "/api/v1/cartoes/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b/mover", "{\"coluna\":\"Dominei\",\"antesDeCartaoId\":\"00000000-0000-0000-0000-000000000000\"}")]
+    public async Task RotaComId_ComCamposNulosAusentesOuForaDaLista_Retorna400(string metodo, string rota, string corpo)
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+
+        var resposta = await cliente.SendAsync(ComToken(
+            new HttpMethod(metodo),
+            rota,
+            token,
+            new StringContent(corpo, Encoding.UTF8, "application/json")));
+
+        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await resposta.Content.ReadAsStringAsync());
+    }
 }

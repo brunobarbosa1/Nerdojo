@@ -10,6 +10,8 @@ public interface ICartaoRepository
 
     Task<Cartao?> ObterUltimoDaColunaAsync(Coluna coluna, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Cartao>> ObterDaColunaAsync(Coluna coluna, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Cartao>> ObterComTagAsync(TagId tagId, CancellationToken cancellationToken);
 
     Task<int> ContarAsync(CancellationToken cancellationToken);
