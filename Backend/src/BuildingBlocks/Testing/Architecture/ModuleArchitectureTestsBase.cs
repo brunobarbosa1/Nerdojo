@@ -162,7 +162,7 @@ public abstract class ModuleArchitectureTestsBase
             ValueObjectTypes.Where(type => type
                 .GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                 .Any(constructor => !constructor.IsPrivate)),
-            "Value objects are created through a static factory (e.g. Money.Of) that checks their rules.");
+            "Value objects are created through a static factory (e.g. Cor.Criar) that checks their rules.");
 
     [Test]
     public void ValueObjects_HavePrivateConstructorWithParametersForTheirState() =>
@@ -210,7 +210,7 @@ public abstract class ModuleArchitectureTestsBase
     public void Queries_AreSealedImmutableAndNamedQuery() =>
         AssertNoFailingTypes(
             QueryTypes.Where(type => !type.IsSealed || !IsImmutable(type) || !type.Name.EndsWith("Query", StringComparison.Ordinal)),
-            "Queries are immutable sealed records named Get{Something}Query.");
+            "Queries are immutable sealed records named Obter{Algo}Query.");
 
     [Test]
     public void CommandHandlers_AreInternalSealedAndNamedCommandHandler() =>

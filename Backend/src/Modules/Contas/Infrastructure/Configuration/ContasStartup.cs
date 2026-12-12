@@ -15,6 +15,8 @@ public static class ContasStartup
 
     public const bool IsTenantScoped = false;
 
+    private static readonly ModuleConnectionPools ConnectionPools = new(MaxWriteConnections: 10, MaxReadConnections: 10);
+
     public static IReadOnlyList<MigrationScript> MigrationScripts { get; } =
         MigrationScriptsLoader.Load(typeof(ContasStartup).Assembly, Name);
 
@@ -29,7 +31,7 @@ public static class ContasStartup
             IsTenantScoped);
 
         var services = new ServiceCollection();
-        services.AddModuleInfrastructure<ContasContext>(module, context);
+        services.AddModuleInfrastructure<ContasContext>(module, context, ConnectionPools);
         services.AddSingleton<ILookupNormalizer, NormalizadorDeEmail>();
         services.AddIdentityCore<Credencial>(ConfigurarIdentity).AddUserStore<CredencialStore>();
 

@@ -1,6 +1,6 @@
 # Convenções: modelo de domínio
 
-Referência viva: `src/Modules/{Contas,Quadro}/Domain` (o primeiro agregado chega na B1). Nomes seguem o ADR 0035: negócio em português, sufixos de padrão em inglês, sem comentários no código. Regras marcadas com ✅ são verificadas por testes de arquitetura.
+Referência viva: `src/Modules/{Contas,Quadro}/Domain`. Nomes seguem o ADR 0035: negócio em português, sufixos de padrão em inglês, sem comentários no código. Regras marcadas com ✅ são verificadas por testes de arquitetura.
 
 ## Pastas
 
@@ -41,18 +41,29 @@ public sealed class Tag : Entity, IAggregateRoot
 
     public TagId Id { get; private set; }
 
-    public static Tag Criar(string nome, Cor cor, IVerificadorDeNomeDeTag verificador)
+    public static Tag Criar(string nome, Cor cor, int quantidadeDeTagsNoQuadro, IVerificadorDeNomeDeTag verificador)
     {
-        CheckRule(new NomeDaTagNaoPodeSerVazioRule(nome));
-        CheckRule(new NomeDaTagDeveSerUnicoNoQuadroRule(verificador, nome));
-        return new Tag(nome.Trim(), cor);
+        var nomeSemEspacos = nome?.Trim() ?? string.Empty;
+
+        CheckRule(new NomeDaTagDeveTerEntre1E30CaracteresRule(nomeSemEspacos));
+        CheckRule(new NomeDaTagDeveSerUnicoNoQuadroRule(verificador, nomeSemEspacos, excetoTag: null));
+        CheckRule(new QuadroPodeTerNoMaximo100TagsRule(quantidadeDeTagsNoQuadro));
+
+        return new Tag(nomeSemEspacos, cor);
     }
 
     public void Renomear(string novoNome, IVerificadorDeNomeDeTag verificador)
     {
-        CheckRule(new NomeDaTagNaoPodeSerVazioRule(novoNome));
-        CheckRule(new NomeDaTagDeveSerUnicoNoQuadroRule(verificador, novoNome));
-        _nome = novoNome.Trim();
+        var nomeSemEspacos = novoNome?.Trim() ?? string.Empty;
+        if (nomeSemEspacos == _nome)
+        {
+            return;
+        }
+
+        CheckRule(new NomeDaTagDeveTerEntre1E30CaracteresRule(nomeSemEspacos));
+        CheckRule(new NomeDaTagDeveSerUnicoNoQuadroRule(verificador, nomeSemEspacos, Id));
+
+        _nome = nomeSemEspacos;
         AddDomainEvent(new TagRenomeadaDomainEvent(Id, _nome));
     }
 }
@@ -156,16 +167,18 @@ public sealed class NomeDaTagDeveSerUnicoNoQuadroRule : IBusinessRule
 {
     private readonly IVerificadorDeNomeDeTag _verificador;
     private readonly string _nome;
+    private readonly TagId? _excetoTag;
 
-    internal NomeDaTagDeveSerUnicoNoQuadroRule(IVerificadorDeNomeDeTag verificador, string nome)
+    internal NomeDaTagDeveSerUnicoNoQuadroRule(IVerificadorDeNomeDeTag verificador, string nome, TagId? excetoTag)
     {
         _verificador = verificador;
         _nome = nome;
+        _excetoTag = excetoTag;
     }
 
     public string Message => $"Já existe uma tag chamada '{_nome}' neste quadro.";
 
-    public bool IsBroken() => _verificador.EstaEmUso(_nome);
+    public bool IsBroken() => _verificador.EstaEmUso(_nome, _excetoTag);
 }
 ```
 

@@ -5,3 +5,8 @@
 .claude/settings.local.json
 .claude/.verify-state/
 node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key

@@ -1,0 +1,12 @@
+**/bin
+**/obj
+**/.idea
+**/.vs
+**/Tests
+**/TestResults
+**/*.user
+**/appsettings.*.local.json
+**/.env*
+.git
+docs
+Dockerfile

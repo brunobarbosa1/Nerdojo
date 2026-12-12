@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Service.Kanban.Study.BuildingBlocks.Application;
 
 namespace Service.Kanban.Study.API.Configuration.ExecutionContext;
@@ -9,8 +8,7 @@ internal sealed class ExecutionContextAccessor(IHttpContextAccessor httpContextA
     {
         get
         {
-            var user = httpContextAccessor.HttpContext?.User;
-            var subject = user?.FindFirst("sub")?.Value ?? user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var subject = httpContextAccessor.HttpContext?.User.FindFirst("sub")?.Value;
 
             return Guid.TryParse(subject, out var userId)
                 ? userId

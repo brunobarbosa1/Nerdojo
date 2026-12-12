@@ -52,3 +52,4 @@ cada ADR diz a **origem** e se a decisão foi **mantida**, **modernizada** ou é
 | [0037](0037-per-account-quotas.md) | Cotas por conta: 100 tags e 1000 cartões, como regra de domínio | Revisão de segurança da B2 | Nova |
 | [0038](0038-serialize-commands-per-account.md) | Commands de cada conta rodam um por vez (trava do PostgreSQL por tenant, com fila em memória por conta na API) | Revisão de segurança da B2 | Nova |
 | [0039](0039-card-position-with-fractional-indexing.md) | Posição do cartão por fractional indexing, com implementação própria | Plano do projeto (B3) | Nova |
+| [0040](0040-resource-limits-reverse-proxy-and-containers.md) | Limites de leituras e conexões por conta e módulo, proxy reverso confiável e contêineres | Plano do projeto (B5) | Nova |

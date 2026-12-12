@@ -21,7 +21,8 @@ public static class ModuleServiceCollectionExtensions
     public static IServiceCollection AddModuleInfrastructure<TContext>(
         this IServiceCollection services,
         ModuleDescriptor module,
-        ModuleStartupContext context)
+        ModuleStartupContext context,
+        ModuleConnectionPools connectionPools)
         where TContext : ModuleDbContext
     {
         services.AddSingleton(module);
@@ -30,9 +31,9 @@ public static class ModuleServiceCollectionExtensions
         services.AddSingleton(context.LoggerFactory);
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
 
-        services.AddSingleton(_ => NpgsqlDataSource.Create(context.ConnectionString));
+        services.AddSingleton(_ => NpgsqlDataSource.Create(connectionPools.ReadConnectionString(context.ConnectionString, module)));
         services.AddDbContext<TContext>(options => options
-            .UseNpgsql(context.ConnectionString)
+            .UseNpgsql(connectionPools.WriteConnectionString(context.ConnectionString, module))
             .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
         services.AddScoped<DbContext>(serviceProvider => serviceProvider.GetRequiredService<TContext>());
         services.AddScoped<ISqlConnectionFactory, SqlConnectionFactory>();

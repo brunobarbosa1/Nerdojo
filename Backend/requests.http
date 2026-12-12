@@ -1,0 +1,89 @@
+@api = http://localhost:5080/api/v1
+@senha = uma-senha-boa
+
+### 1. Cadastro (já entra logado: o cookie de sessão fica guardado)
+< {% client.global.set("email", "ana-" + Date.now() + "@exemplo.com") %}
+POST {{api}}/contas/cadastro
+Content-Type: application/json
+
+{ "nome": "Ana", "email": "{{email}}", "senha": "{{senha}}" }
+
+### 2. Login
+POST {{api}}/contas/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "senha": "{{senha}}" }
+
+### 3. Conta logada
+GET {{api}}/contas/atual
+
+### 4. Criar a tag DDD
+POST {{api}}/tags
+Content-Type: application/json
+
+{ "nome": "DDD", "cor": "azul" }
+
+> {% client.global.set("tagDdd", response.body) %}
+
+### 5. Criar a tag CQRS
+POST {{api}}/tags
+Content-Type: application/json
+
+{ "nome": "CQRS", "cor": "verde" }
+
+> {% client.global.set("tagCqrs", response.body) %}
+
+### 6. Editar a tag CQRS
+PUT {{api}}/tags/{{tagCqrs}}
+Content-Type: application/json
+
+{ "nome": "CQRS", "cor": "roxo" }
+
+### 7. Criar um cartão com tags (sem coluna: entra em Quero aprender)
+POST {{api}}/cartoes
+Content-Type: application/json
+
+{ "titulo": "Estudar agregados", "descricao": "Livro azul, capítulo 5", "tagIds": ["{{tagDdd}}", "{{tagCqrs}}"] }
+
+> {% client.global.set("cartaoAgregados", response.body) %}
+
+### 8. Criar um cartão direto em Estudando
+POST {{api}}/cartoes
+Content-Type: application/json
+
+{ "titulo": "Praticar CQRS", "coluna": "Estudando" }
+
+> {% client.global.set("cartaoCqrs", response.body) %}
+
+### 9. Editar o cartão
+PUT {{api}}/cartoes/{{cartaoAgregados}}
+Content-Type: application/json
+
+{ "titulo": "Estudar agregados e invariantes", "descricao": "Livro azul, capítulos 5 e 6", "tagIds": ["{{tagDdd}}"] }
+
+### 10. Mover para Estudando, antes do outro cartão
+POST {{api}}/cartoes/{{cartaoAgregados}}/mover
+Content-Type: application/json
+
+{ "coluna": "Estudando", "antesDeCartaoId": "{{cartaoCqrs}}" }
+
+### 11. Quadro
+GET {{api}}/quadro
+
+### 12. Quadro filtrado por tag (repita tagIds para mais de uma)
+GET {{api}}/quadro?tagIds={{tagDdd}}
+
+### 13. Tags com a quantidade de cartões
+GET {{api}}/tags
+
+### 14. Excluir a tag DDD (sai dos cartões)
+DELETE {{api}}/tags/{{tagDdd}}
+
+### 15. Excluir o cartão
+DELETE {{api}}/cartoes/{{cartaoAgregados}}
+
+### 16. Logout
+POST {{api}}/contas/logout
+
+### 17. Sem sessão, o quadro responde 401
+GET {{api}}/quadro

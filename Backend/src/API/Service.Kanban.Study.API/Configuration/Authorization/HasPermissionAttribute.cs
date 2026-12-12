@@ -8,8 +8,5 @@ public sealed class HasPermissionAttribute : AuthorizeAttribute
     public HasPermissionAttribute(string permission)
         : base(PermissionAuthorization.PolicyFor(permission))
     {
-        Permission = permission;
     }
-
-    public string Permission { get; }
 }

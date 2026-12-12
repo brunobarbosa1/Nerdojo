@@ -35,3 +35,4 @@ As regras abaixo estavam em comentários dos `.props` e `.csproj`; o código nã
 ## Ajustes posteriores
 
 - [ADR 0034](0034-no-asynchronous-messaging.md): a menção ao ADR 0028 (SQL Stream Store) e o motivo do descarte do Polly (tentativas por ciclo no outbox) ficam só como histórico.
+- [ADR 0040](0040-resource-limits-reverse-proxy-and-containers.md): `Swashbuckle.AspNetCore.SwaggerUI` entra só como tela, em Development. O documento continua vindo do OpenAPI nativo.
