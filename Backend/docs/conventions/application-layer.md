@@ -48,6 +48,8 @@ O handler **só orquestra**: converte primitivos em tipos de domínio, carrega o
 - chamar outro módulo. Módulos não se conhecem (ADR 0034).
 - Comandos, queries e requests nunca recebem `tenantId` (ADR 0033).
 
+O pipeline registra como `Warning`, sem stack trace, o command recusado por validação, regra de negócio, índice único ou id não encontrado (respostas 400, 409 e 404, que um cliente consegue provocar à vontade). Qualquer outra exceção é `Error` com stack trace.
+
 Primary constructors em handlers e serviços: nunca reatribua os parâmetros.
 
 ## Validator

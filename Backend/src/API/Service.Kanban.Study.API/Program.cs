@@ -41,8 +41,8 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
 
 app.UseExceptionHandler();
 app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();
 

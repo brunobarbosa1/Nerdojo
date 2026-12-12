@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Dapper;
+using Npgsql;
 using Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
 using Microsoft.IdentityModel.JsonWebTokens;
 
@@ -29,6 +31,28 @@ public sealed class TenantIdDoClienteTests : TestBase
             Assert.That(await IdsDasTagsAsync(cliente, tokenDaConta), Is.EqualTo(new[] { tagId }));
             Assert.That(await IdsDasTagsAsync(cliente, tokenDaOutraConta), Is.Empty);
         });
+    }
+
+    [Test]
+    public async Task CriarCartao_ComTenantIdDeOutraContaNoCorpoENaQuery_CriaNaContaDoCookie()
+    {
+        var tokenDaConta = await CadastrarERetornarTokenAsync();
+        var tokenDaOutraConta = await CadastrarERetornarTokenAsync();
+        var contaId = Guid.Parse(new JsonWebToken(tokenDaConta).Subject);
+        var outraContaId = new JsonWebToken(tokenDaOutraConta).Subject;
+        using var cliente = NovoCliente(guardarCookies: false);
+
+        var criacao = await cliente.SendAsync(ComToken(
+            HttpMethod.Post,
+            $"/api/v1/cartoes?tenantId={outraContaId}",
+            tokenDaConta,
+            JsonContent.Create(new { titulo = "Estudar DDD", tenantId = outraContaId, contaId = outraContaId })));
+
+        Assert.That(criacao.StatusCode, Is.EqualTo(HttpStatusCode.Created), await criacao.Content.ReadAsStringAsync());
+        var cartaoId = await criacao.Content.ReadFromJsonAsync<Guid>();
+        await using var conexao = new NpgsqlConnection(ContasApi.Database.ConnectionString);
+        var contaDoCartao = await conexao.ExecuteScalarAsync<Guid>("SELECT tenant_id FROM quadro.cartoes WHERE id = @Id", new { Id = cartaoId });
+        Assert.That(contaDoCartao, Is.EqualTo(contaId));
     }
 
     [Test]

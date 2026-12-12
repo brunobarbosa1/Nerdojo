@@ -80,7 +80,7 @@ internal sealed class CommandProcessingPipeline(
 
                 return result;
             }
-            catch (Exception exception) when (exception is BusinessRuleValidationException or InvalidCommandException or UniqueConstraintViolationException)
+            catch (Exception exception) when (exception is BusinessRuleValidationException or InvalidCommandException or UniqueConstraintViolationException or NotFoundException)
             {
                 logger.LogWarning("Command {Command} rejected: {Reason}", commandName, exception.Message);
                 throw;

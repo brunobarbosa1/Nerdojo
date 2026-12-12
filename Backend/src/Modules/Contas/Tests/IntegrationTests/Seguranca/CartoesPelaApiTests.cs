@@ -132,6 +132,19 @@ public sealed class CartoesPelaApiTests : TestBase
         Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await resposta.Content.ReadAsStringAsync());
     }
 
+    [TestCase("POST")]
+    [TestCase("PUT")]
+    public async Task GravarCartao_ComTagIdVazio_Retorna400(string metodo)
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        var cartaoId = await CriarCartaoAsync(cliente, token, "Estudar CQRS");
+
+        var resposta = await cliente.SendAsync(Gravacao(metodo, cartaoId, token, Guid.Empty));
+
+        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await resposta.Content.ReadAsStringAsync());
+    }
+
     [Test]
     public async Task CriarCartao_ComIdEscolhidoPeloCliente_GeraOProprioId()
     {

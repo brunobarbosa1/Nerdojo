@@ -28,5 +28,6 @@ internal static class CamposDeCartaoValidation
             .Cascade(CascadeMode.Stop)
             .NotNull().WithMessage("Informe as tags do cartão, ou uma lista vazia.")
             .Must(ids => ids.Count <= MaximoDeTags).WithMessage($"O cartão pode ter no máximo {MaximoDeTags} tags.")
+            .Must(ids => !ids.Contains(Guid.Empty)).WithMessage("Cada tag do cartão precisa de um id válido.")
             .Must(ids => ids.Distinct().Count() == ids.Count).WithMessage("O cartão não pode ter a mesma tag mais de uma vez.");
 }

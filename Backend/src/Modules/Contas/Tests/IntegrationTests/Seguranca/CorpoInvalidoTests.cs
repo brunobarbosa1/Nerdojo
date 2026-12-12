@@ -12,6 +12,7 @@ public sealed class CorpoInvalidoTests : TestBase
     [TestCase("/api/v1/cartoes", "{\"titulo\":\"Estudar DDD\",\"tagIds\":[\"nao-e-guid\"]}")]
     [TestCase("/api/v1/cartoes", "{\"titulo\":\"Estudar DDD\",\"tagIds\":\"nao-e-lista\"}")]
     [TestCase("/api/v1/tags", "{\"nome\":")]
+    [TestCase("/api/v1/cartoes", "{\"titulo\":\"surrogate solto \\ud800\"}")]
     public async Task Rota_ComJsonQueNaoCabeNoRequest_Retorna400SemRevelarTiposInternos(string rota, string corpo)
     {
         var token = await CadastrarERetornarTokenAsync();
