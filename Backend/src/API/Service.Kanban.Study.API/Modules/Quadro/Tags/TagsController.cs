@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Service.Kanban.Study.API.Modules.Quadro.Tags;
 
 [ApiController]
-[Route("api/tags")]
+[Route("api/v1/tags")]
 public sealed class TagsController(IQuadroModule quadroModule) : ControllerBase
 {
     [HttpGet]
@@ -29,7 +29,7 @@ public sealed class TagsController(IQuadroModule quadroModule) : ControllerBase
     {
         var tagId = await quadroModule.ExecuteCommandAsync(new CriarTagCommand(request.Nome, request.Cor), cancellationToken);
 
-        return Created($"/api/tags/{tagId}", tagId);
+        return Created($"/api/v1/tags/{tagId}", tagId);
     }
 
     [HttpPut("{id:guid}")]

@@ -16,7 +16,7 @@ API/Modules/{Modulo}/
 
 ```csharp
 [ApiController]
-[Route("api/tags")]
+[Route("api/v1/tags")]
 public sealed class TagsController(IQuadroModule quadroModule) : ControllerBase
 {
     [HttpPost]
@@ -28,7 +28,7 @@ public sealed class TagsController(IQuadroModule quadroModule) : ControllerBase
             new CriarTagCommand(request.Nome, request.Cor),
             cancellationToken);
 
-        return Created($"api/tags/{tagId}", tagId);
+        return Created($"api/v1/tags/{tagId}", tagId);
     }
 }
 ```
@@ -37,7 +37,9 @@ Regras:
 
 - Um controller por recurso; `public sealed class ...Controller : ControllerBase` com `[ApiController]`.
 - Construtor primário recebendo **só** a fachada `I{Modulo}Module`. A exceção é o `ContasController`, que também recebe o `AccessTokenSession` para gravar e apagar o cookie de sessão (ADR 0036).
-- Rotas em português, como na tabela da seção 4 do plano: `api/contas/...`, `api/quadro`, `api/cartoes`, `api/tags`. Ids na rota com constraint: `{id:guid}`.
+- ✅ `Controllers_RouteUnderApiV1` e `CommandsQueriesRequestsAndActions_DoNotReceiveTenantId`: toda rota de negócio começa por `api/v1/`, e nenhum command, query, request ou parâmetro de action se chama `TenantId`.
+- Toda rota de negócio começa por `api/v1/` (decisão do usuário em 2026-12-11); `/health` e `/openapi` ficam fora do prefixo. Um `v2` só nasce com uma mudança incompatível, e as rotas `v1` continuam até o front migrar.
+- Rotas em português, como na tabela da seção 4 do plano: `api/v1/contas/...`, `api/v1/quadro`, `api/v1/cartoes`, `api/v1/tags`. Ids na rota com constraint: `{id:guid}`.
 - Verbos: `POST` cria (`201` com o id), `PUT {id}` altera (`204`), `POST {id}/{acao}` para ações de negócio que não são CRUD (`mover`), `DELETE {id}` exclui (`204`), `GET` lê (`ActionResult<T>`; `NotFound()` quando a query devolve null).
 - **Toda** action: `[HasPermission({Modulo}Permissions.X)]` ou `[AllowAnonymous]`, nunca os dois (somando os atributos do controller). ✅ `ControllerActions_HavePermissionOrAllowAnonymous` e `ControllerActions_DoNotCombineAllowAnonymousWithPermission`; o host também não sobe sem isso (`EndpointsPermissionGuard`). Todas as rotas do plano exigem `QuadroPermissions.Gerenciar`. Anônimo só em cadastro, login, health e OpenAPI. Hoje o OpenAPI é anônimo em qualquer ambiente; a B5 o restringe a Development, como no plano.
 - Documente respostas com `[ProducesResponseType<T>(...)]`.

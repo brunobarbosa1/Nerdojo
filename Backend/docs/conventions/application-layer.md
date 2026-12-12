@@ -54,6 +54,8 @@ Primary constructors em handlers e serviços: nunca reatribua os parâmetros.
 
 Valida **formato** (obrigatório, tamanho, faixa), com os mesmos limites do domínio e das colunas. Invariantes de negócio continuam no domínio. Mensagens em português.
 
+Todo texto livre que vai para o banco ou para uma mensagem de regra usa `WithoutControlCharacters()` (`BuildingBlocks.Application.Validation`): o PostgreSQL recusa NUL (seria 500), e uma quebra de linha numa mensagem de regra forja uma linha de log.
+
 ```csharp
 internal sealed class CriarTagCommandValidator : AbstractValidator<CriarTagCommand>
 {

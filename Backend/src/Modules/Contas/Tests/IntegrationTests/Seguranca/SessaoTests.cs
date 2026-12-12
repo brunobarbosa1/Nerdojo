@@ -85,7 +85,7 @@ public sealed partial class SessaoTests : TestBase
     {
         var token = await CadastrarERetornarTokenAsync();
         using var cliente = NovoCliente(guardarCookies: false);
-        var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/contas/atual");
+        var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/v1/contas/atual");
         requisicao.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
         var resposta = await cliente.SendAsync(requisicao);

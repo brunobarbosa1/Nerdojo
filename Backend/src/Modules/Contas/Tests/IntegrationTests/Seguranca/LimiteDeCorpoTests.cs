@@ -29,8 +29,8 @@ public sealed class LimiteDeCorpoTests : TestBase
         _factoryComKestrel.Dispose();
     }
 
-    [TestCase("/api/contas/cadastro")]
-    [TestCase("/api/contas/login")]
+    [TestCase("/api/v1/contas/cadastro")]
+    [TestCase("/api/v1/contas/login")]
     public async Task RotaAnonima_ComCorpoAcimaDe64KB_Retorna413(string rota)
     {
         var resposta = await _cliente.SendAsync(RequisicaoComCorpo(rota, LimiteEmBytes + 1));
@@ -38,8 +38,8 @@ public sealed class LimiteDeCorpoTests : TestBase
         Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge));
     }
 
-    [TestCase("POST", "/api/tags")]
-    [TestCase("PUT", "/api/tags/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b")]
+    [TestCase("POST", "/api/v1/tags")]
+    [TestCase("PUT", "/api/v1/tags/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b")]
     public async Task RotaAutenticada_ComCorpoAcimaDe64KB_Retorna413(string metodo, string rota)
     {
         var token = await CadastrarERetornarTokenAsync();
@@ -51,7 +51,19 @@ public sealed class LimiteDeCorpoTests : TestBase
         Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge));
     }
 
-    [TestCase("/api/contas/login")]
+    [Test]
+    public async Task RotaAutenticada_ComCorpoChunkedAcimaDe64KB_Retorna413()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        var requisicao = RequisicaoComCorpo("/api/v1/tags", LimiteEmBytes + 1, token);
+        requisicao.Headers.TransferEncodingChunked = true;
+
+        var resposta = await _cliente.SendAsync(requisicao);
+
+        Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge));
+    }
+
+    [TestCase("/api/v1/contas/login")]
     public async Task Login_ComCorpoDeExatos64KB_ChegaAoLogin(string rota)
     {
         var resposta = await _cliente.SendAsync(RequisicaoComCorpo(rota, LimiteEmBytes));

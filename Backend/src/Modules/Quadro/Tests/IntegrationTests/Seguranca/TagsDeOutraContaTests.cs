@@ -22,20 +22,22 @@ public sealed class TagsDeOutraContaTests : TestBase
     }
 
     [Test]
-    public async Task EditarTag_DeOutraConta_LancaNotFoundExceptionENaoAltera()
+    public async Task EditarTag_DeOutraContaEntreEdicoesDaDona_SoADonaAltera()
     {
         var contaDona = TenantId;
         var tagId = await QuadroModule.ExecuteCommandAsync(new CriarTagCommand("DDD", "azul"));
+        await QuadroModule.ExecuteCommandAsync(new EditarTagCommand(tagId, "DDD tatico", "azul"));
         SwitchToTenant(Guid.NewGuid());
 
         Assert.ThrowsAsync<NotFoundException>(() => QuadroModule.ExecuteCommandAsync(new EditarTagCommand(tagId, "Invadida", "vermelho")));
 
         SwitchToTenant(contaDona);
+        await QuadroModule.ExecuteCommandAsync(new EditarTagCommand(tagId, "DDD", "verde"));
         var tag = (await QuadroModule.ExecuteQueryAsync(new ObterTagsQuery())).Single();
         Assert.Multiple(() =>
         {
             Assert.That(tag.Nome, Is.EqualTo("DDD"));
-            Assert.That(tag.Cor, Is.EqualTo("azul"));
+            Assert.That(tag.Cor, Is.EqualTo("verde"));
         });
     }
 

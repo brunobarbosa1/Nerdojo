@@ -52,7 +52,7 @@ public sealed class CookieTests : TestBase
     {
         var token = await CadastrarERetornarTokenAsync();
         using var cliente = NovoCliente(guardarCookies: false);
-        var requisicao = new HttpRequestMessage(HttpMethod.Post, "/api/contas/logout");
+        var requisicao = new HttpRequestMessage(HttpMethod.Post, "/api/v1/contas/logout");
         requisicao.Headers.Add(HeaderNames.Cookie, $"{NomeDoCookie}={token}");
 
         var resposta = await cliente.SendAsync(requisicao);

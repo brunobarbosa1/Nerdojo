@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Service.Kanban.Study.API.Modules.Contas.Contas;
 
 [ApiController]
-[Route("api/contas")]
+[Route("api/v1/contas")]
 public sealed class ContasController(IContasModule contasModule, AccessTokenSession accessTokenSession) : ControllerBase
 {
     private const string LoginInvalido = "E-mail ou senha inválidos";
@@ -30,7 +30,7 @@ public sealed class ContasController(IContasModule contasModule, AccessTokenSess
 
         accessTokenSession.Start(Response, contaId);
 
-        return Created("/api/contas/atual", contaId);
+        return Created("/api/v1/contas/atual", contaId);
     }
 
     [HttpPost("login")]

@@ -25,10 +25,10 @@ public abstract class TestBase
     protected static string NovoEmail() => $"{Guid.NewGuid():N}@teste.com.br";
 
     protected static Task<HttpResponseMessage> CadastrarAsync(HttpClient cliente, string email, string senha = "senha-forte-123") =>
-        cliente.PostAsJsonAsync("/api/contas/cadastro", new { nome = "Pessoa de Teste", email, senha });
+        cliente.PostAsJsonAsync("/api/v1/contas/cadastro", new { nome = "Pessoa de Teste", email, senha });
 
     protected static Task<HttpResponseMessage> EntrarAsync(HttpClient cliente, string email, string senha) =>
-        cliente.PostAsJsonAsync("/api/contas/login", new { email, senha });
+        cliente.PostAsJsonAsync("/api/v1/contas/login", new { email, senha });
 
     protected static SetCookieHeaderValue? CookieDeAcesso(HttpResponseMessage resposta)
     {
@@ -49,9 +49,16 @@ public abstract class TestBase
         return CookieDeAcesso(resposta)?.Value.ToString() ?? throw new InvalidOperationException("O cadastro não devolveu o cookie de acesso.");
     }
 
+    protected static HttpRequestMessage ComToken(HttpMethod metodo, string rota, string token, HttpContent? conteudo = null)
+    {
+        var requisicao = new HttpRequestMessage(metodo, rota) { Content = conteudo };
+        requisicao.Headers.Add(HeaderNames.Cookie, $"{NomeDoCookie}={token}");
+        return requisicao;
+    }
+
     protected static Task<HttpResponseMessage> ObterContaAtualComTokenAsync(HttpClient cliente, string token)
     {
-        var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/contas/atual");
+        var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/v1/contas/atual");
         requisicao.Headers.Add(HeaderNames.Cookie, $"{NomeDoCookie}={token}");
         return cliente.SendAsync(requisicao);
     }

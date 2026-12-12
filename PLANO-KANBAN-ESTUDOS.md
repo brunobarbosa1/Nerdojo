@@ -136,19 +136,19 @@ Todas as rotas exigem `Quadro.Gerenciar`, exceto cadastro e login (anônimos).
 
 | Método | Rota | Ação |
 |---|---|---|
-| POST | `/api/contas/cadastro` | Cadastro (já entra logado) |
-| POST | `/api/contas/login` | Login (define o cookie) |
-| POST | `/api/contas/logout` | Apaga o cookie |
-| GET | `/api/contas/atual` | Conta logada |
-| GET | `/api/quadro?tagIds=...` | As 3 colunas com os cartões em ordem e as tags de cada cartão |
-| POST | `/api/cartoes` | Criar cartão (titulo, descricao, tagIds, coluna opcional) |
-| PUT | `/api/cartoes/{id}` | Editar título, descrição e tags |
-| POST | `/api/cartoes/{id}/mover` | `{ coluna, antesDeCartaoId?, depoisDeCartaoId? }` |
-| DELETE | `/api/cartoes/{id}` | Excluir cartão |
-| GET | `/api/tags` | Tags com a quantidade de cartões em cada uma (usada no aviso de exclusão) |
-| POST | `/api/tags` | Criar tag (nome, cor) |
-| PUT | `/api/tags/{id}` | Renomear ou mudar a cor |
-| DELETE | `/api/tags/{id}` | Excluir (remove dos cartões) |
+| POST | `/api/v1/contas/cadastro` | Cadastro (já entra logado) |
+| POST | `/api/v1/contas/login` | Login (define o cookie) |
+| POST | `/api/v1/contas/logout` | Apaga o cookie |
+| GET | `/api/v1/contas/atual` | Conta logada |
+| GET | `/api/v1/quadro?tagIds=...` | As 3 colunas com os cartões em ordem e as tags de cada cartão |
+| POST | `/api/v1/cartoes` | Criar cartão (titulo, descricao, tagIds, coluna opcional) |
+| PUT | `/api/v1/cartoes/{id}` | Editar título, descrição e tags |
+| POST | `/api/v1/cartoes/{id}/mover` | `{ coluna, antesDeCartaoId?, depoisDeCartaoId? }` |
+| DELETE | `/api/v1/cartoes/{id}` | Excluir cartão |
+| GET | `/api/v1/tags` | Tags com a quantidade de cartões em cada uma (usada no aviso de exclusão) |
+| POST | `/api/v1/tags` | Criar tag (nome, cor) |
+| PUT | `/api/v1/tags/{id}` | Renomear ou mudar a cor |
+| DELETE | `/api/v1/tags/{id}` | Excluir (remove dos cartões) |
 
 ## 5. Como começar (no Mac)
 
@@ -317,13 +317,13 @@ Fase B4: o quadro em si.
 - ObterQuadroQuery(tagIds?): as 3 colunas, sempre presentes mesmo vazias, com os cartões em
   ordem de Posicao e as tags de cada cartão (id, nome, cor). Com filtro, aparecem só os
   cartões que têm pelo menos uma das tags.
-- QuadroController (GET /api/quadro) e POST /api/cartoes/{id}/mover.
+- QuadroController (GET /api/v1/quadro) e POST /api/v1/cartoes/{id}/mover.
 - Testes de segurança: outra conta não move cartões; vizinho de outra conta ao mover → 404;
   o filtro por tag nunca traz cartões de outra conta.
 - Valide o comportamento (mover, reordenar, rebalancear, filtrar) pelo roteiro curl abaixo, não
   por testes automatizados.
 Pronto quando: build + testes verdes e um roteiro curl que cria 3 cartões, move entre as
-colunas e mostra o GET /api/quadro antes e depois. Pare e aguarde.
+colunas e mostra o GET /api/v1/quadro antes e depois. Pare e aguarde.
 ```
 
 ### Prompt B5: fechamento do backend
@@ -374,7 +374,7 @@ Fase F2: o quadro.
 - Quadro com as 3 colunas (Quero aprender, Estudando, Dominei), cartões com título, trecho da
   descrição e chips de tags coloridas.
 - dnd-kit: arrastar entre colunas e reordenar dentro da coluna, funcionando com mouse, toque
-  e teclado. Atualização otimista: move na hora, chama POST /api/cartoes/{id}/mover com
+  e teclado. Atualização otimista: move na hora, chama POST /api/v1/cartoes/{id}/mover com
   antesDeCartaoId/depoisDeCartaoId e desfaz com um toast se der erro.
 - Criar cartão (botão em cada coluna), editar em um painel lateral e excluir com confirmação.
 - Tags: campo com autocomplete que cria a tag na hora se ela não existir; gerenciador de tags

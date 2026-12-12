@@ -33,6 +33,43 @@ public static partial class TenantIsolationAssertions
             "These views do not filter by tenant. Add: WHERE tenant_id = current_setting('app.tenant_id')::uuid");
     }
 
+    public static async Task AssertEveryViewIsEmptyForAnotherTenantAsync(string connectionString, string schema)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        var tables = (await connection.QueryAsync<string>(
+            "SELECT tablename FROM pg_tables WHERE schemaname = @Schema",
+            new { Schema = schema })).ToList();
+        var storedRows = 0L;
+        foreach (var table in tables)
+        {
+            storedRows += await connection.ExecuteScalarAsync<long>($"SELECT count(*) FROM \"{schema}\".\"{table}\"");
+        }
+
+        Assert.That(storedRows, Is.Positive, $"Store data in {schema} before calling this assertion, or it proves nothing.");
+
+        await connection.ExecuteAsync(
+            "SELECT set_config('app.tenant_id', @TenantId, false)",
+            new { TenantId = Guid.NewGuid().ToString() });
+
+        var views = (await connection.QueryAsync<string>(
+            "SELECT viewname FROM pg_views WHERE schemaname = @Schema",
+            new { Schema = schema })).ToList();
+        Assert.That(views, Is.Not.Empty, $"The schema {schema} has no views, so there is nothing to check.");
+
+        var leakingViews = new List<string>();
+        foreach (var view in views)
+        {
+            if (await connection.ExecuteScalarAsync<long>($"SELECT count(*) FROM \"{schema}\".\"{view}\"") > 0)
+            {
+                leakingViews.Add($"{schema}.{view}");
+            }
+        }
+
+        Assert.That(leakingViews, Is.Empty, "These views return rows of another tenant.");
+    }
+
     public static async Task AssertEveryTableHasTenantIdAsync(string connectionString, string schema)
     {
         await using var connection = new NpgsqlConnection(connectionString);
