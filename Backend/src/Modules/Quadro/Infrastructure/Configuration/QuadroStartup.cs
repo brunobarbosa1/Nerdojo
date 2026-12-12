@@ -12,6 +12,8 @@ public static class QuadroStartup
 
     public const bool IsTenantScoped = true;
 
+    private static readonly ModuleConnectionPools ConnectionPools = new(MaxWriteConnections: 20, MaxReadConnections: 30);
+
     public static IReadOnlyList<MigrationScript> MigrationScripts { get; } =
         MigrationScriptsLoader.Load(typeof(QuadroStartup).Assembly, Name);
 
@@ -26,7 +28,7 @@ public static class QuadroStartup
             IsTenantScoped);
 
         var services = new ServiceCollection();
-        services.AddModuleInfrastructure<QuadroContext>(module, context);
+        services.AddModuleInfrastructure<QuadroContext>(module, context, ConnectionPools);
 
         var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {

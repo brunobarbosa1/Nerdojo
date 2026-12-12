@@ -13,20 +13,43 @@ internal sealed class SqlConnectionFactory(NpgsqlDataSource dataSource) : ISqlCo
     private NpgsqlConnection? _connection;
     private string? _appliedTenantId;
 
+    private static string CurrentTenantId => TenantScope.Current?.ToString() ?? string.Empty;
+
     public IDbConnection GetOpenConnection()
     {
-        if (_connection is null)
-        {
-            _connection = dataSource.OpenConnection();
-            _appliedTenantId = null;
-        }
-        else if (_connection.State != ConnectionState.Open)
+        _connection ??= dataSource.CreateConnection();
+        if (_connection.State != ConnectionState.Open)
         {
             _connection.Open();
             _appliedTenantId = null;
         }
 
-        ApplyCurrentTenant(_connection);
+        if (CurrentTenantId != _appliedTenantId)
+        {
+            _connection.Execute(SetTenantSql, new { TenantId = CurrentTenantId });
+            _appliedTenantId = CurrentTenantId;
+        }
+
+        return _connection;
+    }
+
+    public async Task<IDbConnection> GetOpenConnectionAsync(CancellationToken cancellationToken)
+    {
+        _connection ??= dataSource.CreateConnection();
+        if (_connection.State != ConnectionState.Open)
+        {
+            await _connection.OpenAsync(cancellationToken);
+            _appliedTenantId = null;
+        }
+
+        if (CurrentTenantId != _appliedTenantId)
+        {
+            await _connection.ExecuteAsync(new CommandDefinition(
+                SetTenantSql,
+                new { TenantId = CurrentTenantId },
+                cancellationToken: cancellationToken));
+            _appliedTenantId = CurrentTenantId;
+        }
 
         return _connection;
     }
@@ -34,17 +57,5 @@ internal sealed class SqlConnectionFactory(NpgsqlDataSource dataSource) : ISqlCo
     public void Dispose()
     {
         _connection?.Dispose();
-    }
-
-    private void ApplyCurrentTenant(NpgsqlConnection connection)
-    {
-        var tenantId = TenantScope.Current?.ToString() ?? string.Empty;
-        if (tenantId == _appliedTenantId)
-        {
-            return;
-        }
-
-        connection.Execute(SetTenantSql, new { TenantId = tenantId });
-        _appliedTenantId = tenantId;
     }
 }

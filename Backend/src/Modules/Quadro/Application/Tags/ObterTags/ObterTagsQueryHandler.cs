@@ -18,7 +18,7 @@ internal sealed class ObterTagsQueryHandler(ISqlConnectionFactory sqlConnectionF
             ORDER BY lower(tag.nome), tag.id
             """;
 
-        var connection = sqlConnectionFactory.GetOpenConnection();
+        var connection = await sqlConnectionFactory.GetOpenConnectionAsync(cancellationToken);
         var tags = await connection.QueryAsync<TagDto>(new CommandDefinition(sql, cancellationToken: cancellationToken));
         return tags.ToList();
     }

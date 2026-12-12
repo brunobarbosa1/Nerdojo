@@ -2,6 +2,7 @@ using Service.Kanban.Study.BuildingBlocks.Application.Exceptions;
 using Service.Kanban.Study.BuildingBlocks.Application.Tenancy;
 using Service.Kanban.Study.BuildingBlocks.Application.Validation;
 using Service.Kanban.Study.BuildingBlocks.Domain;
+using Service.Kanban.Study.BuildingBlocks.Infrastructure.Database;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,6 +10,8 @@ namespace Service.Kanban.Study.API.Configuration.Errors;
 
 internal sealed class ApplicationExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
 {
+    private const string SecondsToRetryWhenBusy = "5";
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         var problemDetails = exception switch
@@ -47,6 +50,12 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
                 Status = badRequest.StatusCode,
                 Title = "Requisição recusada",
             },
+            _ when DatabaseAvailability.IsUnavailable(exception) => new ProblemDetails
+            {
+                Status = StatusCodes.Status503ServiceUnavailable,
+                Title = "Serviço ocupado",
+                Detail = "Espere o tempo indicado em Retry-After, em segundos, e tente de novo.",
+            },
             _ => null,
         };
 
@@ -56,6 +65,10 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
         }
 
         httpContext.Response.StatusCode = problemDetails.Status!.Value;
+        if (problemDetails.Status == StatusCodes.Status503ServiceUnavailable)
+        {
+            httpContext.Response.Headers.RetryAfter = SecondsToRetryWhenBusy;
+        }
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {

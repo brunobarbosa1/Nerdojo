@@ -4,6 +4,7 @@ using Service.Kanban.Study.API.Configuration.Errors;
 using Service.Kanban.Study.API.Configuration.ExecutionContext;
 using Service.Kanban.Study.API.Configuration.Modules;
 using Service.Kanban.Study.API.Configuration.RateLimiting;
+using Service.Kanban.Study.API.Configuration.ReverseProxy;
 using Service.Kanban.Study.API.Configuration.Tenancy;
 using Service.Kanban.Study.BuildingBlocks.Application;
 using Serilog;
@@ -25,6 +26,7 @@ builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddTrustedReverseProxy();
 
 builder.Services.AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>();
 
@@ -41,6 +43,7 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseAuthentication();
@@ -48,7 +51,11 @@ app.UseRateLimiter();
 app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();
 
-app.MapOpenApi().AllowAnonymous();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+}
+
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
 

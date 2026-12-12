@@ -27,7 +27,7 @@ internal sealed class ObterQuadroQueryHandler(ISqlConnectionFactory sqlConnectio
             ORDER BY cartao.posicao, cartao.id
             """;
 
-        var connection = sqlConnectionFactory.GetOpenConnection();
+        var connection = await sqlConnectionFactory.GetOpenConnectionAsync(cancellationToken);
         await using var resultados = await connection.QueryMultipleAsync(new CommandDefinition(
             sql,
             new { TagIds = query.TagIds.ToArray() },

@@ -83,6 +83,8 @@ internal sealed class CriarTagCommandValidator : AbstractValidator<CriarTagComma
 
 ## Consulta
 
+Use `GetOpenConnectionAsync`: a espera por uma conexão do pool não pode prender thread (ADR 0040). `GetOpenConnection` é só para os verificadores chamados pelo domínio, que são síncronos.
+
 ```csharp
 public sealed record ObterTagsQuery : IQuery<IReadOnlyList<TagDto>>;
 
@@ -98,7 +100,7 @@ internal sealed class ObterTagsQueryHandler(ISqlConnectionFactory sqlConnectionF
             FROM quadro.v_tags AS tag
             ORDER BY tag.nome
             """;
-        var connection = sqlConnectionFactory.GetOpenConnection();
+        var connection = await sqlConnectionFactory.GetOpenConnectionAsync(cancellationToken);
         var tags = await connection.QueryAsync<TagDto>(new CommandDefinition(sql, cancellationToken: cancellationToken));
         return tags.ToList();
     }

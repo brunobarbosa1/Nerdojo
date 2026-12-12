@@ -103,3 +103,4 @@ SELECT id, nome, cor
 FROM quadro.tags
 WHERE tenant_id = current_setting('app.tenant_id')::uuid;
 ```
+- **Pools por módulo** (ADR 0040): cada `{Modulo}Startup` declara `ModuleConnectionPools` com o máximo de conexões de escrita e de leitura. A soma de todos os módulos fica abaixo do `max_connections` do PostgreSQL; módulo novo refaz a conta.

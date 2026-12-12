@@ -19,7 +19,7 @@ internal sealed class ObterContaAtualQueryHandler(
             WHERE conta.id = @ContaId
             """;
 
-        var connection = sqlConnectionFactory.GetOpenConnection();
+        var connection = await sqlConnectionFactory.GetOpenConnectionAsync(cancellationToken);
         return await connection.QuerySingleOrDefaultAsync<ContaDto>(new CommandDefinition(
             sql,
             new { ContaId = executionContextAccessor.UserId },

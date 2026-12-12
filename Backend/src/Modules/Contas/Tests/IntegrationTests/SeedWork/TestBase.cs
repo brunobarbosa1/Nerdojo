@@ -12,7 +12,7 @@ public abstract class TestBase
 
     private static int _ultimoIp;
 
-    protected static HttpClient NovoCliente(bool guardarCookies = true)
+    protected static HttpClient NovoCliente(bool guardarCookies = true, string? ip = null)
     {
         var cliente = ContasApi.Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -20,7 +20,7 @@ public abstract class TestBase
             HandleCookies = guardarCookies,
             AllowAutoRedirect = false,
         });
-        cliente.DefaultRequestHeaders.Add(ApiFactory.CabecalhoDeIpDoCliente, NovoIp());
+        cliente.DefaultRequestHeaders.Add(ApiFactory.CabecalhoDeIpDoCliente, ip ?? NovoIp());
         return cliente;
     }
 

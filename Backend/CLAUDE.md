@@ -52,13 +52,17 @@ src/BuildingBlocks/                  bases genéricas: Domain, Application, Infr
 src/Modules/Contas/                  módulo global: Domain | Application | Infrastructure | Tests/{ArchTests,IntegrationTests}
 src/Modules/Quadro/                  módulo por tenant, mesma forma; modelo do skill /new-module
 src/Tests/ArchTests/                 regras entre módulos, da API e a guarda contra comentários
+Dockerfile                           imagem da API; o compose fica na raiz do monorepo
+requests.http                        todos os endpoints, em ordem de uso
 docs/adr | docs/conventions | docs/domain | docs/architecture
 ```
 
 ## Comandos
 
 ```bash
-(cd .. && docker compose up -d)                        # PostgreSQL local (compose na raiz do monorepo)
+(cd .. && cp -n .env.example .env)                     # uma vez: preencha a senha do banco (postgres) e a chave do JWT
+(cd .. && docker compose up -d database)               # só o PostgreSQL, para rodar a API com dotnet run
+(cd .. && docker compose up -d --build)                # PostgreSQL + API em http://localhost:5080 (ADR 0040)
 dotnet user-secrets set "Authentication:Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/API/Service.Kanban.Study.API   # uma vez; sem a chave a API não sobe (ADR 0036)
 dotnet build                                           # Debug: avisos não quebram
 dotnet build -c Release                                # critério de pronto: zero avisos

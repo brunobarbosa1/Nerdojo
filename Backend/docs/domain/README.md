@@ -5,5 +5,5 @@ O domínio do Kanban de Estudos está decidido no plano do monorepo (`PLANO-KANB
 | Arquivo | Conteúdo |
 |---|---|
 | [glossary.md](glossary.md) | Linguagem ubíqua: termo, definição, módulo onde vale |
-| `modules/contas.md` | Módulo Contas: agregado, invariantes, eventos (escrito ao fim do backend, fase B5) |
-| `modules/quadro.md` | Módulo Quadro: agregados, invariantes, eventos (escrito ao fim do backend, fase B5) |
+| [modules/contas.md](modules/contas.md) | Módulo Contas: agregado, invariantes, eventos |
+| [modules/quadro.md](modules/quadro.md) | Módulo Quadro: agregados, invariantes, eventos |
