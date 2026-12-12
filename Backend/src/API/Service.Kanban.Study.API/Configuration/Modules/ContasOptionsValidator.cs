@@ -11,6 +11,8 @@ internal sealed class ContasOptionsValidator(IHostEnvironment environment) : IVa
 
     public const string EmailSection = "Email";
 
+    private const int SmallestHourlyMaximum = 4;
+
     public ValidateOptionsResult Validate(string? name, ContasOptions options)
     {
         var failures = Failures(options).ToList();
@@ -51,6 +53,11 @@ internal sealed class ContasOptionsValidator(IHostEnvironment environment) : IVa
             || (smtp.Seguranca == SegurancaDoSmtp.Nenhuma && !environment.IsDevelopment() && !IsThisMachine(smtp.Servidor)))
         {
             yield return $"{EmailSection}:Seguranca needs Tls or StartTls outside Development, unless the server is this machine.";
+        }
+
+        if (smtp.MaximoPorHora < SmallestHourlyMaximum)
+        {
+            yield return $"{EmailSection}:MaximoPorHora needs {SmallestHourlyMaximum} or more.";
         }
 
         if (smtp.Usuario.Length > 0 != smtp.Senha.Length > 0)

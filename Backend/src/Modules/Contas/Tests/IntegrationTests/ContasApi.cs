@@ -22,14 +22,27 @@ public sealed class ContasApi
     public static CaixaDeEntrada CaixaDeEntrada =>
         _caixaDeEntrada ?? throw new InvalidOperationException("Mail server not started.");
 
+    public static async Task ReiniciarAsync(int maximoDeEmailsPorHora = 100_000)
+    {
+        if (_factory is not null)
+        {
+            await _factory.DisposeAsync();
+        }
+
+        _factory = new ApiFactory(
+            Database.ConnectionString,
+            ApiFactory.ChaveDeAssinatura,
+            configuracao: new Dictionary<string, string> { ["Email:MaximoPorHora"] = $"{maximoDeEmailsPorHora}" });
+        _factory.CreateClient().Dispose();
+    }
+
     [OneTimeSetUp]
     public async Task StartAsync()
     {
         Logs.Capturar();
         _database = await PostgresTestDatabase.StartAsync([]);
         _caixaDeEntrada = await SeedWork.CaixaDeEntrada.StartAsync();
-        _factory = new ApiFactory(_database.ConnectionString, ApiFactory.ChaveDeAssinatura);
-        _factory.CreateClient().Dispose();
+        await ReiniciarAsync();
     }
 
     [OneTimeTearDown]

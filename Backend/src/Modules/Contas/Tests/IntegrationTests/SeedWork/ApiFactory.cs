@@ -36,6 +36,7 @@ public sealed class ApiFactory(
         builder.UseSetting("Email:Porta", $"{ContasApi.CaixaDeEntrada.Porta}");
         builder.UseSetting("Email:Seguranca", "Nenhuma");
         builder.UseSetting("Email:Remetente", "Nerdojo <nao-responda@nerdojo.exemplo>");
+        builder.UseSetting("Email:MaximoPorHora", "100000");
         foreach (var (nome, valor) in configuracao ?? new Dictionary<string, string>())
         {
             builder.UseSetting(nome, valor);

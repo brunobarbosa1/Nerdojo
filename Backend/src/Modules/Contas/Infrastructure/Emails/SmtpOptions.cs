@@ -13,4 +13,6 @@ public sealed class SmtpOptions
     public string Senha { get; set; } = string.Empty;
 
     public string Remetente { get; set; } = string.Empty;
+
+    public int MaximoPorHora { get; set; } = 200;
 }

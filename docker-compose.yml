@@ -42,6 +42,7 @@ services:
       Email__Usuario: ${EMAIL_USUARIO?defina EMAIL_USUARIO no .env (veja .env.example)}
       Email__Senha: ${EMAIL_SENHA?defina EMAIL_SENHA no .env (veja .env.example)}
       Email__Remetente: ${EMAIL_REMETENTE:?defina EMAIL_REMETENTE no .env (veja .env.example)}
+      Email__MaximoPorHora: ${EMAIL_MAXIMO_POR_HORA:-200}
     read_only: true
     tmpfs:
       - /tmp

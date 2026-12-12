@@ -2,7 +2,6 @@ using Service.Kanban.Study.API.Configuration.Authentication;
 using Service.Kanban.Study.API.Configuration.Authorization;
 using Service.Kanban.Study.API.Configuration.RateLimiting;
 using Service.Kanban.Study.API.Modules.Quadro;
-using Service.Kanban.Study.BuildingBlocks.Application.Exceptions;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.CadastrarConta;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.ConfirmarEmail;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.EncerrarSessoes;
@@ -38,21 +37,15 @@ public sealed class ContasController(
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Cadastro)]
     [LimitPerHour(PedidosPorEmail)]
+    [RespondeIgualSeOEmailJaTemConta]
     [ProducesResponseType<MensagemDto>(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> Cadastrar(CadastrarContaRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            await contasModule.ExecuteCommandAsync(
-                new CadastrarContaCommand(request.Nome, request.Email, request.Senha),
-                cancellationToken);
-        }
-        catch (UniqueConstraintViolationException)
-        {
-            return CadastroRecebido();
-        }
+        await contasModule.ExecuteCommandAsync(
+            new CadastrarContaCommand(request.Nome, request.Email, request.Senha),
+            cancellationToken);
 
-        return CadastroRecebido();
+        return Accepted(MensagemDto.CadastroRecebido);
     }
 
     [HttpPost("confirmar-email")]
@@ -177,6 +170,4 @@ public sealed class ContasController(
 
         return conta is null ? NotFound() : conta;
     }
-
-    private AcceptedResult CadastroRecebido() => Accepted(new MensagemDto("Enviamos um link para o seu e-mail."));
 }

@@ -6,7 +6,7 @@ using MimeKit;
 
 namespace Service.Kanban.Study.Modules.Contas.Infrastructure.Emails;
 
-internal sealed class RemetenteDeEmails(ContasOptions options) : IRemetenteDeEmails
+internal sealed class RemetenteDeEmails(ContasOptions options, LimiteDeEnvios limiteDeEnvios) : IRemetenteDeEmails
 {
     private static readonly TimeSpan TempoMaximoDoEnvio = TimeSpan.FromSeconds(30);
 
@@ -14,6 +14,11 @@ internal sealed class RemetenteDeEmails(ContasOptions options) : IRemetenteDeEma
 
     public async Task EnviarAsync(EmailDaConta email, CancellationToken cancellationToken)
     {
+        if (!limiteDeEnvios.TentarReservar(email.UsaAReservaDeEnvios))
+        {
+            throw new EnvioDeEmailFalhouException(nameof(LimiteDeEnvios), definitivo: true);
+        }
+
         using var tempoMaximo = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         tempoMaximo.CancelAfter(TempoMaximoDoEnvio);
 
@@ -24,7 +29,13 @@ internal sealed class RemetenteDeEmails(ContasOptions options) : IRemetenteDeEma
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new EnvioDeEmailFalhouException(TipoDoErro(exception), NuncaVaiDarCerto(exception));
+            var definitivo = NuncaVaiDarCerto(exception);
+            if (!definitivo)
+            {
+                limiteDeEnvios.Devolver();
+            }
+
+            throw new EnvioDeEmailFalhouException(TipoDoErro(exception), definitivo);
         }
     }
 

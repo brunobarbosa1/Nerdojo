@@ -12,6 +12,7 @@ public sealed class ConfiguracaoDeEmailTests
     [TestCase("Email:Servidor", "", "Email needs Servidor")]
     [TestCase("Email:Remetente", "", "Email:Remetente")]
     [TestCase("Email:Usuario", "usuario-sem-senha", "Usuario and Senha")]
+    [TestCase("Email:MaximoPorHora", "0", "Email:MaximoPorHora")]
     public void Api_ForaDeDevelopmentComConfiguracaoInsegura_NaoSobe(string nome, string valor, string mensagem)
     {
         using var factory = new ApiFactory(

@@ -144,7 +144,7 @@ internal sealed class ServicoDeCredenciais(
     }
 
     private static TokenDaContaDto ParaOLink(Credencial credencial, string token) =>
-        new(credencial.Id, credencial.Email!, WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)));
+        new(credencial.Id, credencial.Email!, WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)), credencial.EmailConfirmed);
 
     private static string DoLink(string token)
     {

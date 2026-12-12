@@ -113,6 +113,7 @@ São os únicos testes de comportamento do projeto (com os de arquitetura e o `P
 | Contas (B6) | Link de confirmação ou de redefinição reutilizado, vencido ou de outra conta → 400; link sempre com `App:UrlPublica`, mesmo com header `Host` forjado |
 | API (B6) | Sessão anterior a um logout, uma troca ou uma redefinição de senha → 401 |
 | Contas (B6) | Envios recusados pelo SMTP não atrasam o e-mail de outra pessoa; SMTP travado não muda a resposta |
+| Contas (B6) | Limite de envios por hora na API inteira, com parte reservada para redefinir a senha; a resposta não muda |
 | Contas (B6) | Logs dos fluxos de conta sem e-mail, senha ou token |
 | Contas (B6) | 4º pedido de link na mesma hora para o mesmo e-mail, de IPs diferentes → 429 |
 | ArchTests | Toda action tem `[HasPermission]` ou `[AllowAnonymous]`; nenhum comentário no código; regras de arquitetura do template |

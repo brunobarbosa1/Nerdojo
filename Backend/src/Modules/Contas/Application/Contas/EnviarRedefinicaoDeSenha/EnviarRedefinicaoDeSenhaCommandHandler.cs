@@ -17,7 +17,7 @@ internal sealed class EnviarRedefinicaoDeSenhaCommandHandler(
         }
 
         await remetenteDeEmails.EnviarAsync(
-            EmailsDaConta.Redefinicao(token.Email, linksDoSite.RedefinirSenha(token)),
+            EmailsDaConta.Redefinicao(token.Email, linksDoSite.RedefinirSenha(token)) with { UsaAReservaDeEnvios = token.EmailConfirmado },
             cancellationToken);
     }
 }

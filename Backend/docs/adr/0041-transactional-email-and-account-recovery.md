@@ -78,6 +78,8 @@ Opção 3. Não é mensageria entre módulos, que continua proibida pelo ADR 003
 | Confirmar e redefinir | 10 por minuto, somados | 10 por hora por conta, em cada rota |
 | Trocar senha | — | 10 por hora por conta |
 
+**Na API inteira:** no máximo `Email:MaximoPorHora` envios por hora (padrão 200), contados em memória na hora de enviar (`LimiteDeEnvios`). Um quarto fica reservado para a redefinição de senha de contas com e-mail confirmado. Acima do limite, o pedido é descartado com erro no log, e a resposta da rota não muda. Falha passageira do SMTP devolve a vaga.
+
 O limite por e-mail conta o e-mail digitado, com ou sem conta, então o 429 também não revela nada. Ele fica num filtro da API (o rate limiter nativo roda antes de o corpo ser lido) e em memória, por instância.
 
 ## Consequências

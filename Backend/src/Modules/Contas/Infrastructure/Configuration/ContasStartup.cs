@@ -44,6 +44,7 @@ public static class ContasStartup
             .AddTokenProvider<ProvedorDeTokenDeRedefinicao>(ProvedorDeTokenDeRedefinicao.Nome);
         services.AddDataProtection().SetApplicationName(NomeDaAplicacaoNasChaves).PersistKeysToDbContext<ContasContext>();
         services.AddSingleton(options);
+        services.AddSingleton<LimiteDeEnvios>();
         services.AddSingleton<CanalDeEmails>();
         services.AddSingleton<ProcessadorDeEmails>();
 
