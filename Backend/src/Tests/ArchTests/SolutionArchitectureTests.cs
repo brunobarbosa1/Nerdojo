@@ -3,6 +3,7 @@ using Service.Kanban.Study.API.Configuration.Authorization;
 using Service.Kanban.Study.BuildingBlocks.Testing.Architecture;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
 using static Service.Kanban.Study.BuildingBlocks.Testing.Architecture.ArchitectureAssertions;
 
 namespace Service.Kanban.Study.ArchTests;
@@ -144,6 +145,23 @@ public sealed class SolutionArchitectureTests
             controllersOutsideV1,
             Is.Empty,
             "Every controller needs [Route(\"api/v1/...\")]: business routes are versioned by URL.");
+    }
+
+    [Test]
+    public void ControllerActions_DoNotEscapeTheControllerRoute()
+    {
+        var actionsWithAbsoluteRoute = ControllerActions()
+            .Where(action => action.GetCustomAttributes()
+                .OfType<IRouteTemplateProvider>()
+                .Any(route => route.Template is { } template
+                    && (template.StartsWith('/') || template.StartsWith('~'))))
+            .Select(Describe)
+            .ToList();
+
+        Assert.That(
+            actionsWithAbsoluteRoute,
+            Is.Empty,
+            "An action route starting with / or ~/ ignores the controller's api/v1 prefix.");
     }
 
     [Test]

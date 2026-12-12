@@ -1,4 +1,6 @@
+using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Net.Http.Headers;
 
@@ -61,6 +63,26 @@ public abstract class TestBase
         var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/v1/contas/atual");
         requisicao.Headers.Add(HeaderNames.Cookie, $"{NomeDoCookie}={token}");
         return cliente.SendAsync(requisicao);
+    }
+
+    protected static async Task<string> CorpoComIdTrocadoAsync(HttpResponseMessage resposta, Guid id)
+    {
+        var corpo = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
+        corpo.Remove("traceId");
+        return corpo.ToJsonString().Replace(id.ToString(), "{id}", StringComparison.OrdinalIgnoreCase);
+    }
+
+    protected static async Task ConferirRecusaPorExcessoAsync(HttpResponseMessage resposta)
+    {
+        var corpo = await resposta.Content.ReadAsStringAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+            Assert.That(resposta.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
+            Assert.That(resposta.Headers.RetryAfter?.Delta, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(1)));
+            Assert.That(corpo, Does.Contain("Muitas requisições").Or.Contain("Muitas requisi\\u00E7\\u00F5es"));
+        });
     }
 
     protected static string NovoIp()

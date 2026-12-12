@@ -69,6 +69,29 @@ public sealed class TagsPelaApiTests : TestBase
     }
 
     [Test]
+    public async Task CriarTag_EmRajadaNoLimiteDaCota_NaoPassaDe100()
+    {
+        var token = await CadastrarERetornarTokenAsync();
+        using var cliente = NovoCliente(guardarCookies: false);
+        for (var numero = 1; numero <= 99; numero++)
+        {
+            await CriarTagAsync(cliente, token, $"tag {numero}");
+        }
+
+        var respostas = await Task.WhenAll(
+            Enumerable.Range(1, 20).Select(numero => cliente.SendAsync(NovaTag(token, $"rajada {numero}"))));
+
+        var tags = await cliente.SendAsync(ComToken(HttpMethod.Get, "/api/v1/tags", token));
+        var quantidadeDeTags = JsonNode.Parse(await tags.Content.ReadAsStringAsync())!.AsArray().Count;
+        Assert.Multiple(() =>
+        {
+            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Created), Is.EqualTo(1));
+            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Conflict), Is.EqualTo(19));
+            Assert.That(quantidadeDeTags, Is.EqualTo(100));
+        });
+    }
+
+    [Test]
     public async Task CriarTag_DuasVezesAoMesmoTempo_UmaCriaEOutraRetorna409()
     {
         var token = await CadastrarERetornarTokenAsync();
@@ -100,11 +123,4 @@ public sealed class TagsPelaApiTests : TestBase
         metodo == "PUT"
             ? ComToken(HttpMethod.Put, $"/api/v1/tags/{tagId}", token, JsonContent.Create(new { nome = "Invadida", cor = "vermelho" }))
             : ComToken(HttpMethod.Delete, $"/api/v1/tags/{tagId}", token);
-
-    private static async Task<string> CorpoComIdTrocadoAsync(HttpResponseMessage resposta, Guid tagId)
-    {
-        var corpo = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
-        corpo.Remove("traceId");
-        return corpo.ToJsonString().Replace(tagId.ToString(), "{id}", StringComparison.OrdinalIgnoreCase);
-    }
 }

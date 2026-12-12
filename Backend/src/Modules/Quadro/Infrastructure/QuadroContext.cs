@@ -9,4 +9,7 @@ internal sealed class QuadroContext(DbContextOptions<QuadroContext> options, Mod
 {
     public DbSet<Service.Kanban.Study.Modules.Quadro.Domain.Tags.Tag> Tags =>
         Set<Service.Kanban.Study.Modules.Quadro.Domain.Tags.Tag>();
+
+    public DbSet<Service.Kanban.Study.Modules.Quadro.Domain.Cartoes.Cartao> Cartoes =>
+        Set<Service.Kanban.Study.Modules.Quadro.Domain.Cartoes.Cartao>();
 }

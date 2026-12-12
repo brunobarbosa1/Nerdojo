@@ -24,7 +24,7 @@ flowchart TB
     subgraph Module[Módulo]
         facade[I{Modulo}Module<br/>Application/Contracts]
         subgraph Write[Escrita]
-            pipeline[CommandProcessingPipeline<br/>log → validação → handler → UoW]
+            pipeline[CommandProcessingPipeline<br/>log → validação → trava da conta → handler → UoW]
             handler[CommandHandler]
             agg[Agregado<br/>Domain]
             repo[Repository<br/>EF Core]
@@ -53,10 +53,11 @@ sequenceDiagram
 
     API->>Pipeline: ExcluirTagCommand (tenant da claim)
     Pipeline->>Pipeline: validators
+    Pipeline->>DB: BEGIN + trava da conta (ADR 0038)
     Pipeline->>Tag: tag.Excluir() → TagExcluidaDomainEvent
     Pipeline->>Handler: despacha o evento (unit of work)
     Handler->>Handler: cartao.RemoverTag(tagId) em cada cartão
-    Pipeline->>DB: SaveChanges (1 transação: tag e cartões)
+    Pipeline->>DB: SaveChanges + COMMIT (1 transação: tag e cartões)
     Pipeline-->>API: 204
 ```
 

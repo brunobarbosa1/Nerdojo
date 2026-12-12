@@ -6,6 +6,8 @@ public interface ITagRepository
 
     Task<Tag> ObterPorIdAsync(TagId tagId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Tag>> ObterPorIdsAsync(IReadOnlyCollection<TagId> tagIds, CancellationToken cancellationToken);
+
     Task<int> ContarAsync(CancellationToken cancellationToken);
 
     void Remover(Tag tag);

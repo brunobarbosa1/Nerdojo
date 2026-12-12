@@ -13,6 +13,17 @@ internal sealed class TagRepository(QuadroContext context) : ITagRepository
         await context.Tags.FirstOrDefaultAsync(tag => tag.Id == tagId, cancellationToken)
             ?? throw new NotFoundException(nameof(Tag), tagId.Value);
 
+    public async Task<IReadOnlyList<Tag>> ObterPorIdsAsync(IReadOnlyCollection<TagId> tagIds, CancellationToken cancellationToken)
+    {
+        var tags = new List<Tag>(tagIds.Count);
+        foreach (var tagId in tagIds)
+        {
+            tags.Add(await ObterPorIdAsync(tagId, cancellationToken));
+        }
+
+        return tags;
+    }
+
     public async Task<int> ContarAsync(CancellationToken cancellationToken) =>
         await context.Tags.CountAsync(cancellationToken);
 

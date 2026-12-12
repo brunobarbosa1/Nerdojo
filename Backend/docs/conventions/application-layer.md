@@ -43,10 +43,12 @@ internal sealed class CriarTagCommandHandler(
 O handler **só orquestra**: converte primitivos em tipos de domínio, carrega o agregado, chama **um** método e adiciona o agregado se for novo. Proibido no handler:
 
 - `if` com regra de negócio (vai para o agregado como `Rule`);
-- `SaveChanges`, transações, log de entrada e saída, validação de formato (o pipeline faz);
+- `SaveChanges`, transações, travas, log de entrada e saída, validação de formato (o pipeline faz). Em módulo por tenant, o pipeline abre a transação e pega a trava da conta antes do handler, então os commands de uma mesma conta rodam um por vez (ADR 0038): o handler pode ler e depois gravar (cota, unicidade, última posição) sem se preocupar com outro command da mesma conta;
 - alterar mais de um agregado. Se a mudança em um agregado precisa refletir em outro, o primeiro emite um evento de domínio e um `IDomainEventHandler` faz o resto na mesma transação (ADR 0021, 0034);
 - chamar outro módulo. Módulos não se conhecem (ADR 0034).
 - Comandos, queries e requests nunca recebem `tenantId` (ADR 0033).
+
+O pipeline registra como `Warning`, sem stack trace, o command recusado por validação, regra de negócio, índice único ou id não encontrado (respostas 400, 409 e 404, que um cliente consegue provocar à vontade). Qualquer outra exceção é `Error` com stack trace.
 
 Primary constructors em handlers e serviços: nunca reatribua os parâmetros.
 
@@ -56,14 +58,25 @@ Valida **formato** (obrigatório, tamanho, faixa), com os mesmos limites do dom�
 
 Valores de uma lista fixa (a paleta de `Cor`) também são conferidos no validator, para responder 400; a regra de domínio continua como segunda proteção.
 
-Todo texto livre que vai para o banco ou para uma mensagem de regra usa `WithoutControlCharacters()` (`BuildingBlocks.Application.Validation`): o PostgreSQL recusa NUL (seria 500), e uma quebra de linha numa mensagem de regra forja uma linha de log.
+Todo texto livre que vai para o banco ou para uma mensagem de regra usa `WithoutControlCharacters()` (`BuildingBlocks.Application.Validation`): o PostgreSQL recusa NUL (seria 500), e uma quebra de linha numa mensagem de regra forja uma linha de log. Texto de várias linhas que nunca entra em mensagem de regra nem em log (a descrição do cartão) usa `WithoutControlCharactersExceptLineBreaksAndTabs()`.
+
+Listas vindas do cliente têm tamanho máximo e proibição de repetidos no validator (as tags do cartão): assim a requisição é recusada com 400 antes de qualquer consulta ao banco.
+
+A resposta traz os erros de todos os campos de uma vez, um por campo: `RuleLevelCascadeMode = CascadeMode.Stop` no começo do construtor e **um único** `RuleFor` por campo, com tudo encadeado. Dois `RuleFor` para o mesmo campo devolvem dois erros. Não use `ClassLevelCascadeMode`, que esconderia os erros dos outros campos.
+
+Regras de formato usadas por mais de um command do mesmo agregado ficam numa classe estática `internal` na pasta do agregado (`Cartoes/CamposDeCartaoValidation`), com os limites lidos das constantes das regras de domínio. Com mais de um validator encadeado, ponha `WithMessage` depois de **cada** um: ele vale só para o validator imediatamente anterior.
 
 ```csharp
 internal sealed class CriarTagCommandValidator : AbstractValidator<CriarTagCommand>
 {
     public CriarTagCommandValidator()
     {
-        RuleFor(command => command.Nome).NotEmpty().MaximumLength(30).WithMessage("O nome da tag deve ter de 1 a 30 caracteres.");
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
+        RuleFor(command => command.Nome)
+            .NotEmpty().WithMessage("O nome da tag deve ter entre 1 e 30 caracteres.")
+            .MaximumLength(30).WithMessage("O nome da tag deve ter entre 1 e 30 caracteres.")
+            .WithoutControlCharacters().WithMessage("O nome da tag não pode ter quebras de linha nem caracteres de controle.");
     }
 }
 ```

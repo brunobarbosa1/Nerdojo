@@ -67,7 +67,9 @@ public sealed class Tag : Entity, IAggregateRoot
 - ✅ Referência a outro agregado **somente por id tipado**. Nunca navegação.
 - ✅ Nenhuma dependência de infraestrutura. Datas via `SystemClock.Now`.
 - Perguntas que o agregado não responde sozinho (unicidade, contagens) viram interface de serviço de domínio, passada como parâmetro do método.
-- Cotas por conta (ADR 0037): o handler conta pelo repositório (`ContarAsync`) e passa a quantidade para a fábrica, que aplica a regra (`QuadroPodeTerNoMaximo100TagsRule`).
+- Cotas por conta (ADR 0037): o handler conta pelo repositório (`ContarAsync`) e passa a quantidade para a fábrica, que aplica a regra (`QuadroPodeTerNoMaximo100TagsRule`, `QuadroPodeTerNoMaximo1000CartoesRule`).
+- Quando o método precisa do estado de **outra instância do mesmo agregado** (o último cartão da coluna, os vizinhos ao mover), receba a instância e leia o campo privado dela (`ultimoCartaoDaColuna?._posicao`). Não exponha o estado numa propriedade pública.
+- Coleção de ids de outro agregado: `private readonly List<TagId> _tagIds = [];`, alterada só pelos métodos do agregado.
 - O agregado não conhece o tenant (ADR 0033).
 
 ## Entidade filha
@@ -120,6 +122,8 @@ public sealed record Cor : ValueObject
 - ✅ Só construtores privados, com parâmetros que casam com as propriedades públicas (o EF Core usa esse construtor).
 - A fábrica estática valida as regras.
 - Enumerações de negócio com comportamento ou validação são VOs com `Valor` string e instâncias estáticas.
+- Lista fixa sem comportamento (as colunas do quadro): `enum` simples (`Coluna`), gravado como texto. O validator confere o nome exato, porque `Enum.Parse` aceita número e lista separada por vírgula, e o agregado confere `Enum.IsDefined` como segunda proteção (`ColunaDeveExistirNoQuadroRule`).
+- O domínio não usa pacotes de terceiros. Um algoritmo de que o VO precisa fica dentro dele (`Posicao`, ADR 0039).
 
 ## Id tipado
 
@@ -183,5 +187,6 @@ public interface ITagRepository
 
 - ✅ Interface, só para aggregate root, nome `I{Agregado}Repository`.
 - `ObterPorIdAsync` lança `NotFoundException` quando não acha (a API devolve 404, inclusive para id de outra conta).
+- Referência a outros agregados vinda do cliente (as tags de um cartão): o repositório do agregado referenciado tem `ObterPorIdsAsync`, que lança `NotFoundException` no primeiro id que não existe na conta. O handler passa para o agregado os ids dos objetos **carregados**, nunca os ids crus do command.
 - `Remover` só para um agregado que tem método de exclusão: o handler chama `tag.Excluir()` (regras e `TagExcluidaDomainEvent`) e depois `tagRepository.Remover(tag)`. A remoção vai ao banco no `SaveChanges` do unit of work, junto com os efeitos do evento (decisão do usuário em 2026-12-11).
 - Sem `Update` genérico, `SaveChanges`, `IQueryable` ou métodos de consulta para tela.

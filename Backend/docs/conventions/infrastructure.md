@@ -40,6 +40,10 @@ Dentro de `...Infrastructure` existe o namespace `...Infrastructure.Domain`; por
 - Value objects: `OwnsOne<Cor>("_cor", ...)`. Com uma propriedade só, a coluna leva o nome do campo (`cor`); com várias, `{campo}_{propriedade}`.
 - Entidades filhas com tabela própria (`OwnsMany`) não são usadas em módulo tenant-scoped (ADR 0033, ajuste de 2026-12-11). Em módulo global: `OwnsMany<Filha>("_filhas", ...)`, FK `{agregado}_id`, chave `"Id"` mapeada por nome, `ValueGeneratedNever()`.
 - Ids tipados: nada a configurar (conversão automática); sempre `ValueGeneratedNever()` na chave.
+- Coleção de ids tipados numa coluna `uuid[]`: `builder.PrimitiveCollection<List<TagId>>("_tagIds").HasColumnName("tag_ids").HasColumnType("uuid[]").IsRequired().ElementType(id => id.HasConversion<TypedIdValueConverter<TagId>>())`. `Contains` sobre o campo vira `= ANY (tag_ids)` no SQL (`CartaoRepository.ObterComTagAsync`).
+- `enum` de domínio: `HasConversion<string>()` com `HasMaxLength`, para gravar o nome e não o número.
+- Texto que precisa de ordem byte a byte (a `Posicao`, ADR 0039): `UseCollation("C")` no mapeamento e `COLLATE "C"` na coluna.
+- Campo privado numa consulta do repositório: `EF.Property<Coluna>(cartao, "_coluna")`; propriedade de um VO owned: `EF.Property<Posicao>(cartao, "_posicao").Valor`.
 - Nada de lazy loading, navegação entre agregados ou `Include` de outro agregado.
 
 ## Repositório
@@ -77,6 +81,7 @@ Vale para módulos com `{Modulo}Startup.IsTenantScoped = true` (hoje, o Quadro).
 - **Toda view `v_*`** termina com `WHERE tenant_id = current_setting('app.tenant_id')::uuid`.
 - **Índices únicos de negócio** começam por `tenant_id`, como em `ux_tags_tenant_id_nome (tenant_id, lower(nome))`.
 - **Query Dapper só lê views**, nunca tabelas. É o que garante o filtro na leitura.
+- **Os commands de uma conta rodam um por vez.** O `UnitOfWork` abre a transação do command e pega `pg_advisory_xact_lock` com a chave `{schema}:{tenant}` antes do handler (ADR 0038). Não abra transações nem pegue travas em repositórios ou handlers. Quem espera essa trava segura uma conexão, então a API enfileira em memória as alterações de cada conta antes do pipeline (`docs/conventions/api.md`); um chamador que não passe pelo HTTP precisa de uma fila equivalente.
 - **Não use `IgnoreQueryFilters()`**, a não ser em código de plataforma revisado e com ADR.
 - ✅ `Seguranca/IsolamentoPorTenantTests` falha se uma tabela não tiver `tenant_id`, se um índice único não começar por `tenant_id` ou se uma view não filtrar por tenant.
 

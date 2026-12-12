@@ -17,6 +17,6 @@ Para diffs grandes, delegue ao subagente `ddd-reviewer` (contexto limpo). Para d
    - **Tenant**: `tenantId` em comando, query, request ou agregado; view sem filtro de `app.tenant_id`; índice único sem `tenant_id` (ADR 0033).
    - **Leitura**: consulta lendo tabela em vez de view, ou usando EF Core; SQL concatenado.
    - **Banco**: migração existente editada; coluna sem limite alinhado ao validator; unicidade sem índice único.
-   - **Testes**: teste de segurança da seção 4 do plano faltando; teste unitário ou de funcionalidade criado (não deveria existir, ADR 0035).
+   - **Testes**: teste de segurança da seção 4 do plano faltando; teste unitário ou de funcionalidade criado (não deveria existir, ADR 0035; única exceção: `PosicaoTests`, ADR 0039).
    - **Decisões**: desvio de ADR sem ADR novo.
 3. Responda com uma tabela `Severidade | Arquivo:linha | Problema | Correção sugerida` (Severidade: bloqueante / importante / sugestão), seguida de um resumo de uma linha. Não reescreva código que não foi pedido.

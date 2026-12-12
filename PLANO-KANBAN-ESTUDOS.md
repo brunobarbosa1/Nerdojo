@@ -22,7 +22,7 @@ Plano para criar o projeto a partir do template `mmddd` (1.1.0) e guiar o Claude
 | Tags | Livres, criadas na hora, com cor. Renomear, mudar cor e excluir; excluir remove a tag dos cartões, com aviso da quantidade |
 | Filtro | Quadro filtrável por tag |
 | Front | React + Vite + TypeScript, dnd-kit, shadcn/ui + Tailwind, TanStack Query |
-| Testes | **Só de segurança** (lista na seção 4, "Testes de segurança") + os **testes de arquitetura**, que garantem o padrão do código e alimentam o hook. Nada de unitários ou integração de funcionalidade. Front sem testes |
+| Testes | **Só de segurança** (lista na seção 4, "Testes de segurança") + os **testes de arquitetura**, que garantem o padrão do código e alimentam o hook. Nada de unitários ou integração de funcionalidade (única exceção: o teste da `Posicao`, ADR 0039). Front sem testes |
 | Segurança | Agente separado `security-reviewer` (`.claude/agents/`) revisa o diff ao fim de **toda** fase; bloqueantes são corrigidos antes de pedir aprovação |
 | Deploy | Local com docker compose; VPS depois, com Nginx servindo o front e fazendo proxy de /api para a API, no mesmo domínio (TLS no Nginx) |
 | Execução | Backend primeiro, por fases, com o agente narrando o que faz. A estrutura é aprovada antes de criar o projeto. Depois, o front |
@@ -92,7 +92,7 @@ Não existe comunicação assíncrona entre módulos: criar conta não precisa a
 
 ### Testes de segurança
 
-São os únicos testes de comportamento do projeto (com os de arquitetura). Ficam em `Tests/IntegrationTests/Seguranca/` de cada módulo e em `Tests/ArchTests`. Cada fase acrescenta os da sua parte.
+São os únicos testes de comportamento do projeto (com os de arquitetura e o `PosicaoTests`, exceção aprovada no ADR 0039). Ficam em `Tests/IntegrationTests/Seguranca/` de cada módulo e em `Tests/ArchTests`. Cada fase acrescenta os da sua parte.
 
 | Onde | Teste |
 |---|---|
@@ -105,6 +105,7 @@ São os únicos testes de comportamento do projeto (com os de arquitetura). Fica
 | Quadro (B2-B4) | Outra conta não lê, não edita, não move e não exclui cartões e tags (→ 404); tag de outra conta num cartão → 404; vizinho de outra conta ao mover → 404 |
 | Quadro (B2) | Toda view filtra por tenant (`TenantIsolationAssertions`); chamada sem tenant → `TenantNotResolvedException` |
 | Quadro (B2-B4) | `tenantId` enviado no corpo ou na query é ignorado |
+| API (B5) | Rajada de leituras de uma conta → zero 500 para outra conta |
 | API (B5) | `X-Forwarded-For` só é aceito vindo do proxy; de outra origem, o rate limit usa o IP da conexão |
 | ArchTests | Toda action tem `[HasPermission]` ou `[AllowAnonymous]`; nenhum comentário no código; regras de arquitetura do template |
 
@@ -290,12 +291,13 @@ com o cookie da B1. Pare e aguarde.
 Fase B3: Quadro, parte dos cartões: criar, editar, excluir (seção 4, agregado Cartao).
 
 - Agregado Cartao: Titulo, Descricao, Coluna, até 10 tags sem repetição e o value object
-  Posicao (fractional indexing, incluindo o rebalanceamento).
+  Posicao (fractional indexing, incluindo o rebalanceamento), com o algoritmo implementado no
+  próprio value object, sem pacote, e um arquivo de teste dele (ADR 0039).
 - Eventos CartaoCriadoDomainEvent e CartaoExcluidoDomainEvent. Tag excluída: handler de
   TagExcluidaDomainEvent, síncrono e na mesma transação, remove a tag dos cartões. Atualize
   ObterTagsQuery com a quantidade real de cartões.
-- Migration: quadro.cartoes e quadro.cartao_tags (filha do cartão) com tenant_id, e as views
-  v_cartoes e v_cartao_tags filtradas por tenant.
+- Migration: quadro.cartoes com tenant_id e as tags do cartão na coluna tag_ids (uuid[], sem
+  tabela filha), a view v_cartoes filtrada por tenant e a v_tags com a quantidade de cartões.
 - Commands CriarCartaoCommand (entra no fim da coluna indicada, padrão QueroAprender),
   EditarCartaoCommand e ExcluirCartaoCommand.
 - CartoesController: POST, PUT e DELETE.
@@ -339,6 +341,10 @@ Fase B5: fechar o backend antes do front.
   da convenção da seção 4 e comentários que tenham sobrado.
 - ForwardedHeaders confiando só no container do Nginx (X-Forwarded-For e X-Forwarded-Proto),
   para o rate limit enxergar o IP real do cliente.
+- Condição de saída da fase: uma conta não degrada as outras (ADR 0038). Limite os pools de
+  conexão (a soma abaixo do max_connections do PostgreSQL) e a concorrência de leituras por
+  conta. Pool esgotado responde 503 com Retry-After, nunca 500. Teste de segurança: rajada de
+  leituras de uma conta e zero 500 para a outra.
 - Atualize docs/domain (glossário, modules/contas.md e modules/quadro.md) e o CLAUDE.md.
 - `dotnet build -c Release` sem avisos e testes verdes; suba com docker compose e execute o
   requests.http de ponta a ponta mostrando as respostas.
@@ -376,6 +382,9 @@ Fase F2: o quadro.
 - dnd-kit: arrastar entre colunas e reordenar dentro da coluna, funcionando com mouse, toque
   e teclado. Atualização otimista: move na hora, chama POST /api/v1/cartoes/{id}/mover com
   antesDeCartaoId/depoisDeCartaoId e desfaz com um toast se der erro.
+- As alterações saem uma por vez: todas as mutations do quadro usam o mesmo escopo do TanStack
+  Query (scope: { id }), porque a API enfileira as alterações de cada conta e responde 429 acima
+  de 20 em espera (ADR 0038). No 429, espere o Retry-After e tente de novo.
 - Criar cartão (botão em cada coluna), editar em um painel lateral e excluir com confirmação.
 - Tags: campo com autocomplete que cria a tag na hora se ela não existir; gerenciador de tags
   (renomear, mudar a cor, excluir com o aviso "será removida de N cartões").
