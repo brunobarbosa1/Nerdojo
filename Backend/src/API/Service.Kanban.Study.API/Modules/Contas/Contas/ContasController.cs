@@ -2,10 +2,15 @@ using Service.Kanban.Study.API.Configuration.Authentication;
 using Service.Kanban.Study.API.Configuration.Authorization;
 using Service.Kanban.Study.API.Configuration.RateLimiting;
 using Service.Kanban.Study.API.Modules.Quadro;
+using Service.Kanban.Study.BuildingBlocks.Application.Exceptions;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.CadastrarConta;
+using Service.Kanban.Study.Modules.Contas.Application.Contas.ConfirmarEmail;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.EncerrarSessoes;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.Entrar;
+using Service.Kanban.Study.Modules.Contas.Application.Contas.EsqueciASenha;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.ObterContaAtual;
+using Service.Kanban.Study.Modules.Contas.Application.Contas.RedefinirSenha;
+using Service.Kanban.Study.Modules.Contas.Application.Contas.ReenviarConfirmacao;
 using Service.Kanban.Study.Modules.Contas.Application.Contas.TrocarSenha;
 using Service.Kanban.Study.Modules.Contas.Application.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -23,20 +28,91 @@ public sealed class ContasController(
 {
     private const string LoginInvalido = "E-mail ou senha inválidos";
 
+    private const int PedidosPorEmail = 3;
+
+    private const int TentativasPorConta = 10;
+
     [HttpPost("cadastro")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Cadastro)]
-    [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
+    [LimitPerHour(PedidosPorEmail)]
+    [ProducesResponseType<MensagemDto>(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> Cadastrar(CadastrarContaRequest request, CancellationToken cancellationToken)
     {
-        var contaId = await contasModule.ExecuteCommandAsync(
-            new CadastrarContaCommand(request.Nome, request.Email, request.Senha),
+        try
+        {
+            await contasModule.ExecuteCommandAsync(
+                new CadastrarContaCommand(request.Nome, request.Email, request.Senha),
+                cancellationToken);
+        }
+        catch (UniqueConstraintViolationException)
+        {
+            return CadastroRecebido();
+        }
+
+        return CadastroRecebido();
+    }
+
+    [HttpPost("confirmar-email")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.UsoDeLink)]
+    [LimitPerHour(TentativasPorConta)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ConfirmarEmail(ConfirmarEmailRequest request, CancellationToken cancellationToken)
+    {
+        var confirmado = await contasModule.ExecuteCommandAsync(
+            new ConfirmarEmailCommand(request.Conta, request.Token, request.Senha),
             cancellationToken);
 
-        var sessao = await contasModule.ExecuteCommandAsync(new EntrarCommand(request.Email, request.Senha), cancellationToken);
-        accessTokenSession.Start(Response, sessao!);
+        return confirmado
+            ? NoContent()
+            : Problem(statusCode: StatusCodes.Status400BadRequest, title: "Link inválido ou vencido, ou senha incorreta");
+    }
 
-        return Created("/api/v1/contas/atual", contaId);
+    [HttpPost("reenviar-confirmacao")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PedidoDeLink)]
+    [LimitPerHour(PedidosPorEmail)]
+    [ProducesResponseType<MensagemDto>(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> ReenviarConfirmacao(ReenviarConfirmacaoRequest request, CancellationToken cancellationToken)
+    {
+        await contasModule.ExecuteCommandAsync(new ReenviarConfirmacaoCommand(request.Email), cancellationToken);
+
+        return Accepted(new MensagemDto("Se existir uma conta com esse e-mail aguardando confirmação, enviamos um novo link."));
+    }
+
+    [HttpPost("esqueci-a-senha")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PedidoDeLink)]
+    [LimitPerHour(PedidosPorEmail)]
+    [ProducesResponseType<MensagemDto>(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> EsqueciASenha(EsqueciASenhaRequest request, CancellationToken cancellationToken)
+    {
+        await contasModule.ExecuteCommandAsync(new EsqueciASenhaCommand(request.Email), cancellationToken);
+
+        return Accepted(new MensagemDto("Se existir uma conta com esse e-mail, enviamos um link."));
+    }
+
+    [HttpPost("redefinir-senha")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.UsoDeLink)]
+    [LimitPerHour(TentativasPorConta)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RedefinirSenha(RedefinirSenhaRequest request, CancellationToken cancellationToken)
+    {
+        var redefinida = await contasModule.ExecuteCommandAsync(
+            new RedefinirSenhaCommand(request.Conta, request.Token, request.NovaSenha),
+            cancellationToken);
+        if (!redefinida)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Link inválido ou vencido");
+        }
+
+        sessoesVigentes.Esquecer(request.Conta);
+
+        return NoContent();
     }
 
     [HttpPost("login")]
@@ -99,4 +175,6 @@ public sealed class ContasController(
 
         return conta is null ? NotFound() : conta;
     }
+
+    private AcceptedResult CadastroRecebido() => Accepted(new MensagemDto("Enviamos um link para o seu e-mail."));
 }

@@ -45,7 +45,7 @@ public sealed class RateLimitTests : TestBase
         await ConferirRecusaPorExcessoAsync(sexto);
         Assert.Multiple(() =>
         {
-            Assert.That(respostasPermitidas, Has.All.EqualTo(HttpStatusCode.Created));
+            Assert.That(respostasPermitidas, Has.All.EqualTo(HttpStatusCode.Accepted));
             Assert.That(sexto.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
         });
     }

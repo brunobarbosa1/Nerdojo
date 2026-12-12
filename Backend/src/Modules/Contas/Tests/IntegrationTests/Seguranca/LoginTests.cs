@@ -11,9 +11,8 @@ public sealed class LoginTests : TestBase
     [Test]
     public async Task Entrar_ComEmailInexistenteOuComSenhaErrada_DevolveAMesmaResposta()
     {
-        var email = NovoEmail();
+        var email = await NovaContaConfirmadaAsync("senha-correta-123");
         using var cliente = NovoCliente(guardarCookies: false);
-        await CadastrarAsync(cliente, email, "senha-correta-123");
 
         var emailInexistente = await EntrarAsync(cliente, NovoEmail(), "senha-correta-123");
         var senhaErrada = await EntrarAsync(cliente, email, "senha-errada-1234");

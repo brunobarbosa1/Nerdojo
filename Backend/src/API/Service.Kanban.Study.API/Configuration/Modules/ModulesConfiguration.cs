@@ -3,9 +3,11 @@ using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using Service.Kanban.Study.Modules.Contas.Application.Contracts;
 using Service.Kanban.Study.Modules.Contas.Infrastructure;
 using Service.Kanban.Study.Modules.Contas.Infrastructure.Configuration;
+using Service.Kanban.Study.Modules.Contas.Infrastructure.Emails;
 using Service.Kanban.Study.Modules.Quadro.Application.Contracts;
 using Service.Kanban.Study.Modules.Quadro.Infrastructure;
 using Service.Kanban.Study.Modules.Quadro.Infrastructure.Configuration;
+using Microsoft.Extensions.Options;
 
 namespace Service.Kanban.Study.API.Configuration.Modules;
 
@@ -22,20 +24,33 @@ internal static class ModulesConfiguration
         services.AddSingleton<IContasModule, ContasModule>();
         services.AddSingleton<IQuadroModule, QuadroModule>();
 
+        services.AddSingleton<IValidateOptions<ContasOptions>, ContasOptionsValidator>();
+        services.AddOptions<ContasOptions>()
+            .Configure<IConfiguration>((options, configuration) =>
+            {
+                options.UrlPublica = configuration[ContasOptionsValidator.UrlPublicaSetting] ?? string.Empty;
+                configuration.GetSection(ContasOptionsValidator.EmailSection).Bind(options.Smtp);
+            })
+            .ValidateOnStart();
         services.AddHostedService<ModulesHostedService>();
 
         return services;
     }
 
-    public static void InitializeModules(ModuleStartupContext context)
+    public static async Task InitializeModulesAsync(
+        ModuleStartupContext context,
+        ContasOptions contasOptions,
+        CancellationToken cancellationToken)
     {
-        ContasStartup.Initialize(context);
+        ContasStartup.Initialize(context, contasOptions);
         QuadroStartup.Initialize(context);
+
+        await ContasStartup.StartSendingEmailsAsync(cancellationToken);
     }
 
-    public static async Task StopModulesAsync()
+    public static async Task StopModulesAsync(CancellationToken cancellationToken)
     {
-        await ContasStartup.StopAsync();
+        await ContasStartup.StopAsync(cancellationToken);
         await QuadroStartup.StopAsync();
     }
 

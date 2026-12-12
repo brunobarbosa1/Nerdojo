@@ -8,6 +8,12 @@ internal static class CamposDeContaValidation
 {
     private const string EmailInvalido = "Informe um e-mail válido.";
 
+    private const string LinkIncompleto = "O link está incompleto.";
+
+    private const string UmEnderecoSo = @"^\s*[^\s@<>()\[\]\\,;:""]+@[^\s@<>()\[\]\\,;:""]+\s*$";
+
+    private const int TamanhoMaximoDoToken = 2000;
+
     private static readonly string SenhaForaDoTamanho =
         $"A senha deve ter entre {SenhaDeveTerEntre8E128CaracteresRule.TamanhoMinimo} e {SenhaDeveTerEntre8E128CaracteresRule.TamanhoMaximo} caracteres.";
 
@@ -16,7 +22,15 @@ internal static class CamposDeContaValidation
             .NotEmpty().WithMessage(EmailInvalido)
             .MaximumLength(254).WithMessage(EmailInvalido)
             .WithoutControlCharacters().WithMessage(EmailInvalido)
-            .EmailAddress().WithMessage(EmailInvalido);
+            .Matches(UmEnderecoSo).WithMessage(EmailInvalido);
+
+    public static IRuleBuilderOptions<T, string> TokenDoLink<T>(this IRuleBuilder<T, string> campo) =>
+        campo
+            .NotEmpty().WithMessage(LinkIncompleto)
+            .MaximumLength(TamanhoMaximoDoToken).WithMessage(LinkIncompleto);
+
+    public static IRuleBuilderOptions<T, Guid> ContaDoLink<T>(this IRuleBuilder<T, Guid> campo) =>
+        campo.NotEmpty().WithMessage(LinkIncompleto);
 
     public static IRuleBuilderOptions<T, string> SenhaInformada<T>(this IRuleBuilder<T, string> campo) =>
         campo

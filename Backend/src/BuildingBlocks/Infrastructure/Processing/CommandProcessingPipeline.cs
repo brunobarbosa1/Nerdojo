@@ -13,6 +13,7 @@ namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Processing;
 internal sealed class CommandProcessingPipeline(
     IServiceProvider serviceProvider,
     IUnitOfWork unitOfWork,
+    AfterCommitActions afterCommitActions,
     IExecutionContextAccessor executionContextAccessor,
     ModuleDescriptor module,
     ILogger<CommandProcessingPipeline> logger)
@@ -75,12 +76,13 @@ internal sealed class CommandProcessingPipeline(
                 var result = await handle();
 
                 await unitOfWork.CommitAsync(cancellationToken);
+                afterCommitActions.Run();
 
                 logger.LogInformation("Command {Command} processed successfully", commandName);
 
                 return result;
             }
-            catch (Exception exception) when (exception is BusinessRuleValidationException or InvalidCommandException or UniqueConstraintViolationException or NotFoundException)
+            catch (Exception exception) when (exception is BusinessRuleValidationException or InvalidCommandException or UniqueConstraintViolationException or ConcurrentChangeException or NotFoundException)
             {
                 logger.LogWarning("Command {Command} rejected: {Reason}", commandName, exception.Message);
                 throw;

@@ -61,8 +61,8 @@ docs/adr | docs/conventions | docs/domain | docs/architecture
 
 ```bash
 (cd .. && cp -n .env.example .env)                     # uma vez: preencha a senha do banco (postgres) e a chave do JWT
-(cd .. && docker compose up -d database)               # só o PostgreSQL, para rodar a API com dotnet run
-(cd .. && docker compose up -d --build)                # PostgreSQL + API em http://localhost:5080 (ADR 0040)
+(cd .. && docker compose up -d database mailpit)       # só o PostgreSQL e o Mailpit, para rodar a API com dotnet run
+(cd .. && docker compose up -d --build)                # PostgreSQL + API em http://localhost:5080 (ADR 0040) + Mailpit em http://localhost:8025 (ADR 0041)
 dotnet user-secrets set "Authentication:Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/API/Service.Kanban.Study.API   # uma vez; sem a chave a API não sobe (ADR 0036)
 dotnet build                                           # Debug: avisos não quebram
 dotnet build -c Release                                # critério de pronto: zero avisos

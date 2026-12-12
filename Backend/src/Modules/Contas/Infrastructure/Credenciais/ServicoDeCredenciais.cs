@@ -3,7 +3,9 @@ using System.Text;
 using Service.Kanban.Study.BuildingBlocks.Application.Exceptions;
 using Service.Kanban.Study.Modules.Contas.Application.Contas;
 using Service.Kanban.Study.Modules.Contas.Domain.Contas;
+using Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais.Tokens;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais;
 
@@ -52,7 +54,7 @@ internal sealed class ServicoDeCredenciais(
             return null;
         }
 
-        return await userManager.CheckPasswordAsync(credencial, senha) ? SessaoDe(credencial) : null;
+        return await userManager.CheckPasswordAsync(credencial, senha) && credencial.EmailConfirmed ? SessaoDe(credencial) : null;
     }
 
     public async Task<SessaoDaContaDto?> TrocarSenhaAsync(
@@ -73,12 +75,86 @@ internal sealed class ServicoDeCredenciais(
             : throw FalhaDoIdentity("A senha não foi trocada", resultado);
     }
 
-    public async Task EncerrarSessoesAsync(ContaId contaId, CancellationToken cancellationToken)
+    public async Task EncerrarSessoesAsync(ContaId contaId, CancellationToken cancellationToken) =>
+        await InvalidarTokensESessoesAsync(await ObterAsync(contaId));
+
+    public void CalcularHashDescartavel(Senha senha) => passwordHasher.HashPassword(CredencialInexistente, senha.Valor);
+
+    public async Task<TokenDaContaDto?> GerarTokenDeConfirmacaoAsync(string email, CancellationToken cancellationToken)
     {
-        var resultado = await userManager.UpdateSecurityStampAsync(await ObterAsync(contaId));
+        var credencial = await userManager.FindByEmailAsync(email);
+
+        return credencial is null or { EmailConfirmed: true }
+            ? null
+            : ParaOLink(credencial, await userManager.GenerateEmailConfirmationTokenAsync(credencial));
+    }
+
+    public async Task<bool> ConfirmarEmailAsync(ContaId contaId, string token, string senha, CancellationToken cancellationToken)
+    {
+        var credencial = await userManager.FindByIdAsync(contaId.Value.ToString());
+        if (credencial is null)
+        {
+            passwordHasher.VerifyHashedPassword(CredencialInexistente, HashDeCredencialInexistente.Value, senha);
+            return false;
+        }
+
+        var senhaConfere = passwordHasher.VerifyHashedPassword(credencial, credencial.PasswordHash!, senha) != PasswordVerificationResult.Failed;
+        var linkVale = await userManager.VerifyUserTokenAsync(
+            credencial,
+            ProvedorDeTokenDeConfirmacao.Nome,
+            UserManager<Credencial>.ConfirmEmailTokenPurpose,
+            DoLink(token));
+        if (!senhaConfere || !linkVale)
+        {
+            return false;
+        }
+
+        credencial.EmailConfirmed = true;
+        await InvalidarTokensESessoesAsync(credencial);
+        return true;
+    }
+
+    public async Task<TokenDaContaDto?> GerarTokenDeRedefinicaoAsync(string email, CancellationToken cancellationToken)
+    {
+        var credencial = await userManager.FindByEmailAsync(email);
+
+        return credencial is null
+            ? null
+            : ParaOLink(credencial, await userManager.GeneratePasswordResetTokenAsync(credencial));
+    }
+
+    public async Task<bool> RedefinirSenhaAsync(ContaId contaId, string token, Senha novaSenha, CancellationToken cancellationToken)
+    {
+        var credencial = await userManager.FindByIdAsync(contaId.Value.ToString());
+        if (credencial is null)
+        {
+            return false;
+        }
+
+        var resultado = await userManager.ResetPasswordAsync(credencial, DoLink(token), novaSenha.Valor);
         if (!resultado.Succeeded)
         {
-            throw FalhaDoIdentity("As sessões não foram encerradas", resultado);
+            return resultado.Errors.All(erro => erro.Code == nameof(IdentityErrorDescriber.InvalidToken))
+                ? false
+                : throw FalhaDoIdentity("A senha não foi redefinida", resultado);
+        }
+
+        credencial.EmailConfirmed = true;
+        return true;
+    }
+
+    private static TokenDaContaDto ParaOLink(Credencial credencial, string token) =>
+        new(credencial.Id, credencial.Email!, WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)));
+
+    private static string DoLink(string token)
+    {
+        try
+        {
+            return Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
+        }
+        catch (FormatException)
+        {
+            return string.Empty;
         }
     }
 
@@ -91,4 +167,13 @@ internal sealed class ServicoDeCredenciais(
     private async Task<Credencial> ObterAsync(ContaId contaId) =>
         await userManager.FindByIdAsync(contaId.Value.ToString())
             ?? throw new NotFoundException(nameof(Credencial), contaId);
+
+    private async Task InvalidarTokensESessoesAsync(Credencial credencial)
+    {
+        var resultado = await userManager.UpdateSecurityStampAsync(credencial);
+        if (!resultado.Succeeded)
+        {
+            throw FalhaDoIdentity("As sessões não foram encerradas", resultado);
+        }
+    }
 }

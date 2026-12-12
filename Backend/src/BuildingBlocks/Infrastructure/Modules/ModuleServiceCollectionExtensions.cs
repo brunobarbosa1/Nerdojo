@@ -41,6 +41,8 @@ public static class ModuleServiceCollectionExtensions
         services.AddScoped<IDomainEventsAccessor, DomainEventsAccessor>();
         services.AddScoped<IDomainEventsDispatcher, DomainEventsDispatcher>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<AfterCommitActions>();
+        services.AddScoped<IAfterCommitActions>(serviceProvider => serviceProvider.GetRequiredService<AfterCommitActions>());
         services.AddScoped<CommandProcessingPipeline>();
 
         services.AddClosedGenericImplementations(module.ApplicationAssembly, typeof(ICommandHandler<>));

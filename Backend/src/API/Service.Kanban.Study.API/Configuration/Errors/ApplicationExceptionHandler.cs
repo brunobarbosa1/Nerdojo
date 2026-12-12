@@ -47,6 +47,12 @@ internal sealed partial class ApplicationExceptionHandler(
                 Title = "Regra de negócio violada",
                 Detail = "Já existe um registro com esses dados.",
             },
+            ConcurrentChangeException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Alteração simultânea",
+                Detail = "Estes dados foram alterados ao mesmo tempo. Confira e tente de novo.",
+            },
             BadHttpRequestException badRequest => new ProblemDetails
             {
                 Status = badRequest.StatusCode,

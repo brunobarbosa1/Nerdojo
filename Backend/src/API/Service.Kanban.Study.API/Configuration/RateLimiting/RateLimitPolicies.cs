@@ -12,6 +12,10 @@ public static class RateLimitPolicies
 
     public const string Cadastro = "cadastro";
 
+    public const string PedidoDeLink = "pedido-de-link";
+
+    public const string UsoDeLink = "uso-de-link";
+
     public const string TrocaDeSenha = "troca-de-senha";
 
     public const int ChangesWaitingPerAccount = 20;
@@ -32,6 +36,7 @@ public static class RateLimitPolicies
 
     public static IServiceCollection AddRateLimitPolicies(this IServiceCollection services)
     {
+        services.AddSingleton<HourlyRequestLimiter>();
         services.AddRateLimiter(_ => { });
         services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((options, configuration) =>
         {
@@ -44,6 +49,8 @@ public static class RateLimitPolicies
                 PartitionedRateLimiter.Create<HttpContext, string>(context => ReadsOfAllAccounts(context, readsAtATime)));
             options.AddPolicy(Login, context => PerClientIp(context, permitLimit: 10, window: TimeSpan.FromMinutes(1)));
             options.AddPolicy(Cadastro, context => PerClientIp(context, permitLimit: 5, window: TimeSpan.FromHours(1)));
+            options.AddPolicy(PedidoDeLink, context => PerClientIp(context, permitLimit: 10, window: TimeSpan.FromHours(1)));
+            options.AddPolicy(UsoDeLink, context => PerClientIp(context, permitLimit: 10, window: TimeSpan.FromMinutes(1)));
             options.AddPolicy(TrocaDeSenha, context => PerAccount(context, permitLimit: 10, window: TimeSpan.FromHours(1)));
         });
 

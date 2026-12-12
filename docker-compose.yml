@@ -35,6 +35,13 @@ services:
       ConnectionStrings__Database: Host=database;Port=5432;Database=${POSTGRES_DB:-app};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}
       Database__MigrateOnStartup: "true"
       Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY:?defina JWT_SIGNING_KEY no .env (veja .env.example)}
+      App__UrlPublica: ${APP_URL_PUBLICA:?defina APP_URL_PUBLICA no .env (veja .env.example)}
+      Email__Servidor: ${EMAIL_SERVIDOR:?defina EMAIL_SERVIDOR no .env (veja .env.example)}
+      Email__Porta: ${EMAIL_PORTA:?defina EMAIL_PORTA no .env (veja .env.example)}
+      Email__Seguranca: ${EMAIL_SEGURANCA:?defina EMAIL_SEGURANCA no .env (veja .env.example)}
+      Email__Usuario: ${EMAIL_USUARIO?defina EMAIL_USUARIO no .env (veja .env.example)}
+      Email__Senha: ${EMAIL_SENHA?defina EMAIL_SENHA no .env (veja .env.example)}
+      Email__Remetente: ${EMAIL_REMETENTE:?defina EMAIL_REMETENTE no .env (veja .env.example)}
     read_only: true
     tmpfs:
       - /tmp

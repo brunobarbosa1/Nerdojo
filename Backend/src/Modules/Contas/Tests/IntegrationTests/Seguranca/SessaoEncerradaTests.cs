@@ -7,17 +7,15 @@ namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.Seguranca;
 [TestFixture]
 public sealed class SessaoEncerradaTests : TestBase
 {
-    private const string Senha = "senha-forte-123";
-
     private const string NovaSenha = "outra-senha-456";
 
     [Test]
     public async Task Sair_EncerraTodasAsSessoesDaConta()
     {
-        var conta = await NovaContaAsync();
+        var conta = await NovaContaConfirmadaAsync();
         using var cliente = NovoCliente(guardarCookies: false);
-        var tokenDeUmAparelho = await EntrarERetornarTokenAsync(conta, Senha);
-        var tokenDeOutroAparelho = await EntrarERetornarTokenAsync(conta, Senha);
+        var tokenDeUmAparelho = await EntrarERetornarTokenAsync(conta, SenhaPadrao);
+        var tokenDeOutroAparelho = await EntrarERetornarTokenAsync(conta, SenhaPadrao);
         var antes = await ObterContaAtualComTokenAsync(cliente, tokenDeOutroAparelho);
 
         var saida = await cliente.SendAsync(ComToken(HttpMethod.Post, "/api/v1/contas/logout", tokenDeUmAparelho));
@@ -36,19 +34,19 @@ public sealed class SessaoEncerradaTests : TestBase
     [Test]
     public async Task TrocarSenha_EncerraAsOutrasSessoesEMantemADeQuemTrocou()
     {
-        var conta = await NovaContaAsync();
+        var conta = await NovaContaConfirmadaAsync();
         using var cliente = NovoCliente(guardarCookies: false);
-        var tokenDeQuemTroca = await EntrarERetornarTokenAsync(conta, Senha);
-        var tokenDeOutroAparelho = await EntrarERetornarTokenAsync(conta, Senha);
+        var tokenDeQuemTroca = await EntrarERetornarTokenAsync(conta, SenhaPadrao);
+        var tokenDeOutroAparelho = await EntrarERetornarTokenAsync(conta, SenhaPadrao);
         await ObterContaAtualComTokenAsync(cliente, tokenDeOutroAparelho);
 
-        var troca = await TrocarSenhaAsync(cliente, tokenDeQuemTroca, Senha, NovaSenha);
+        var troca = await TrocarSenhaAsync(cliente, tokenDeQuemTroca, SenhaPadrao, NovaSenha);
 
         var tokenNovo = CookieDeAcesso(troca)?.Value.ToString();
         var comTokenNovo = await ObterContaAtualComTokenAsync(cliente, tokenNovo!);
         var comTokenAntigo = await ObterContaAtualComTokenAsync(cliente, tokenDeQuemTroca);
         var doOutroAparelho = await ObterContaAtualComTokenAsync(cliente, tokenDeOutroAparelho);
-        var loginComSenhaAntiga = await EntrarAsync(cliente, conta, Senha);
+        var loginComSenhaAntiga = await EntrarAsync(cliente, conta, SenhaPadrao);
         var loginComSenhaNova = await EntrarAsync(cliente, conta, NovaSenha);
         Assert.Multiple(() =>
         {
@@ -64,9 +62,9 @@ public sealed class SessaoEncerradaTests : TestBase
     [Test]
     public async Task TrocarSenha_ComSenhaAtualErrada_RecusaEMantemASessaoEASenha()
     {
-        var conta = await NovaContaAsync();
+        var conta = await NovaContaConfirmadaAsync();
         using var cliente = NovoCliente(guardarCookies: false);
-        var token = await EntrarERetornarTokenAsync(conta, Senha);
+        var token = await EntrarERetornarTokenAsync(conta, SenhaPadrao);
 
         var troca = await TrocarSenhaAsync(cliente, token, "senha-atual-errada", NovaSenha);
 
@@ -84,8 +82,8 @@ public sealed class SessaoEncerradaTests : TestBase
     [Test]
     public async Task TrocarSenha_DecimaPrimeiraTentativaNaMesmaHora_Retorna429MesmoDeOutroIp()
     {
-        var conta = await NovaContaAsync();
-        var token = await EntrarERetornarTokenAsync(conta, Senha);
+        var conta = await NovaContaConfirmadaAsync();
+        var token = await EntrarERetornarTokenAsync(conta, SenhaPadrao);
         var respostasPermitidas = new List<HttpStatusCode>();
         for (var tentativa = 1; tentativa <= 10; tentativa++)
         {
@@ -94,7 +92,7 @@ public sealed class SessaoEncerradaTests : TestBase
         }
 
         using var outroCliente = NovoCliente(guardarCookies: false);
-        var decimaPrimeira = await TrocarSenhaAsync(outroCliente, token, Senha, NovaSenha);
+        var decimaPrimeira = await TrocarSenhaAsync(outroCliente, token, SenhaPadrao, NovaSenha);
 
         Assert.That(respostasPermitidas, Has.All.EqualTo(HttpStatusCode.Conflict));
         await ConferirRecusaPorExcessoAsync(decimaPrimeira);
@@ -106,13 +104,4 @@ public sealed class SessaoEncerradaTests : TestBase
             "/api/v1/contas/trocar-senha",
             token,
             JsonContent.Create(new { senhaAtual, novaSenha })));
-
-    private static async Task<string> NovaContaAsync()
-    {
-        var email = NovoEmail();
-        using var cliente = NovoCliente(guardarCookies: false);
-        var cadastro = await CadastrarAsync(cliente, email, Senha);
-        Assert.That(cadastro.IsSuccessStatusCode, Is.True, await cadastro.Content.ReadAsStringAsync());
-        return email;
-    }
 }
