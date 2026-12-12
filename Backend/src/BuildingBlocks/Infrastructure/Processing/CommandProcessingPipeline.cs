@@ -70,6 +70,8 @@ internal sealed class CommandProcessingPipeline(
 
                 await ValidateAsync(command, cancellationToken);
 
+                await unitOfWork.BeginAsync(cancellationToken);
+
                 var result = await handle();
 
                 await unitOfWork.CommitAsync(cancellationToken);

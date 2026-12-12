@@ -43,7 +43,7 @@ internal sealed class CriarTagCommandHandler(
 O handler **só orquestra**: converte primitivos em tipos de domínio, carrega o agregado, chama **um** método e adiciona o agregado se for novo. Proibido no handler:
 
 - `if` com regra de negócio (vai para o agregado como `Rule`);
-- `SaveChanges`, transações, log de entrada e saída, validação de formato (o pipeline faz);
+- `SaveChanges`, transações, travas, log de entrada e saída, validação de formato (o pipeline faz). Em módulo por tenant, o pipeline abre a transação e pega a trava da conta antes do handler, então os commands de uma mesma conta rodam um por vez (ADR 0038): o handler pode ler e depois gravar (cota, unicidade, última posição) sem se preocupar com outro command da mesma conta;
 - alterar mais de um agregado. Se a mudança em um agregado precisa refletir em outro, o primeiro emite um evento de domínio e um `IDomainEventHandler` faz o resto na mesma transação (ADR 0021, 0034);
 - chamar outro módulo. Módulos não se conhecem (ADR 0034).
 - Comandos, queries e requests nunca recebem `tenantId` (ADR 0033).

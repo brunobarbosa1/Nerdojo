@@ -1,3 +1,4 @@
+using Service.Kanban.Study.BuildingBlocks.Application.Exceptions;
 using Service.Kanban.Study.Modules.Contas.Application.Contas;
 using Service.Kanban.Study.Modules.Contas.Domain.Contas;
 using Microsoft.AspNetCore.Identity;
@@ -8,6 +9,9 @@ internal sealed class ServicoDeCredenciais(
     UserManager<Credencial> userManager,
     IPasswordHasher<Credencial> passwordHasher) : IServicoDeCredenciais
 {
+    private static readonly string[] CodigosDeDuplicidade =
+        [nameof(IdentityErrorDescriber.DuplicateEmail), nameof(IdentityErrorDescriber.DuplicateUserName)];
+
     private static readonly Credencial CredencialInexistente = new();
 
     private static readonly Lazy<string> HashDeCredencialInexistente = new(() =>
@@ -23,11 +27,18 @@ internal sealed class ServicoDeCredenciais(
         };
 
         var resultado = await userManager.CreateAsync(credencial, senha.Valor);
-        if (!resultado.Succeeded)
+        if (resultado.Succeeded)
         {
-            var codigos = string.Join(", ", resultado.Errors.Select(erro => erro.Code));
-            throw new InvalidOperationException($"A credencial da conta não foi criada: {codigos}.");
+            return;
         }
+
+        var codigos = resultado.Errors.Select(erro => erro.Code).ToList();
+        if (codigos.All(CodigosDeDuplicidade.Contains))
+        {
+            throw new UniqueConstraintViolationException();
+        }
+
+        throw new InvalidOperationException($"A credencial da conta não foi criada: {string.Join(", ", codigos)}.");
     }
 
     public async Task<Guid?> VerificarAsync(string email, string senha, CancellationToken cancellationToken)

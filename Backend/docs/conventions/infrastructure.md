@@ -77,6 +77,7 @@ Vale para módulos com `{Modulo}Startup.IsTenantScoped = true` (hoje, o Quadro).
 - **Toda view `v_*`** termina com `WHERE tenant_id = current_setting('app.tenant_id')::uuid`.
 - **Índices únicos de negócio** começam por `tenant_id`, como em `ux_tags_tenant_id_nome (tenant_id, lower(nome))`.
 - **Query Dapper só lê views**, nunca tabelas. É o que garante o filtro na leitura.
+- **Os commands de uma conta rodam um por vez.** O `UnitOfWork` abre a transação do command e pega `pg_advisory_xact_lock` com a chave `{schema}:{tenant}` antes do handler (ADR 0038). Não abra transações nem pegue travas em repositórios ou handlers.
 - **Não use `IgnoreQueryFilters()`**, a não ser em código de plataforma revisado e com ADR.
 - ✅ `Seguranca/IsolamentoPorTenantTests` falha se uma tabela não tiver `tenant_id`, se um índice único não começar por `tenant_id` ou se uma view não filtrar por tenant.
 
