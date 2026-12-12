@@ -38,4 +38,5 @@ Todo command de um módulo por tenant roda dentro de uma transação que começa
 - O command que tem a trava ainda precisa de uma segunda conexão para as leituras Dapper. Hoje o EF Core e o Dapper usam pools separados (`UseNpgsql(connectionString)` e o `NpgsqlDataSource` do módulo), então os commands em espera não tiram essa conexão de quem tem a trava. Se um dia os dois passarem a dividir o mesmo pool, uma rajada maior que o pool travaria até o tempo limite: reveja esta decisão antes.
 - Uma colisão do hash entre duas contas só faz uma esperar a outra; não mistura dados.
 - A violação de índice único continua mapeada para 409, como segunda proteção.
-- Testes de segurança: `CriarTag_EmRajadaNoLimiteDaCota_NaoPassaDe100` e `CriarTag_DuasVezesAoMesmoTempo_UmaCriaEOutraRetorna409`; a B3 acrescenta o da cota de cartões.
+- Um cartão não fica apontando para uma tag excluída: criar o cartão e excluir a tag ao mesmo tempo roda em fila, então ou a criação recebe 404, ou o handler de `TagExcluidaDomainEvent` já encontra o cartão.
+- Testes de segurança: `CriarTag_EmRajadaNoLimiteDaCota_NaoPassaDe100`, `CriarTag_DuasVezesAoMesmoTempo_UmaCriaEOutraRetorna409`, `CriarCartao_EmRajadaNoLimiteDaCota_NaoPassaDe1000NemAfetaOutraConta` e `ExcluirTag_EnquantoUmCartaoEhCriadoComEla_NenhumCartaoFicaComTagExcluida`. Sem a trava, os de rajada e o da tag excluída falham.

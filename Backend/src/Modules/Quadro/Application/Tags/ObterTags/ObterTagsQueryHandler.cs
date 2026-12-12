@@ -13,7 +13,7 @@ internal sealed class ObterTagsQueryHandler(ISqlConnectionFactory sqlConnectionF
             SELECT tag.id AS "{nameof(TagDto.Id)}",
                    tag.nome AS "{nameof(TagDto.Nome)}",
                    tag.cor AS "{nameof(TagDto.Cor)}",
-                   0 AS "{nameof(TagDto.QuantidadeDeCartoes)}"
+                   tag.quantidade_de_cartoes AS "{nameof(TagDto.QuantidadeDeCartoes)}"
             FROM quadro.v_tags AS tag
             ORDER BY lower(tag.nome), tag.id
             """;

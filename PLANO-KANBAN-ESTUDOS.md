@@ -294,8 +294,8 @@ Fase B3: Quadro, parte dos cartões: criar, editar, excluir (seção 4, agregado
 - Eventos CartaoCriadoDomainEvent e CartaoExcluidoDomainEvent. Tag excluída: handler de
   TagExcluidaDomainEvent, síncrono e na mesma transação, remove a tag dos cartões. Atualize
   ObterTagsQuery com a quantidade real de cartões.
-- Migration: quadro.cartoes e quadro.cartao_tags (filha do cartão) com tenant_id, e as views
-  v_cartoes e v_cartao_tags filtradas por tenant.
+- Migration: quadro.cartoes com tenant_id e as tags do cartão na coluna tag_ids (uuid[], sem
+  tabela filha), a view v_cartoes filtrada por tenant e a v_tags com a quantidade de cartões.
 - Commands CriarCartaoCommand (entra no fim da coluna indicada, padrão QueroAprender),
   EditarCartaoCommand e ExcluirCartaoCommand.
 - CartoesController: POST, PUT e DELETE.

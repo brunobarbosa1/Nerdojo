@@ -40,6 +40,10 @@ Dentro de `...Infrastructure` existe o namespace `...Infrastructure.Domain`; por
 - Value objects: `OwnsOne<Cor>("_cor", ...)`. Com uma propriedade só, a coluna leva o nome do campo (`cor`); com várias, `{campo}_{propriedade}`.
 - Entidades filhas com tabela própria (`OwnsMany`) não são usadas em módulo tenant-scoped (ADR 0033, ajuste de 2026-12-11). Em módulo global: `OwnsMany<Filha>("_filhas", ...)`, FK `{agregado}_id`, chave `"Id"` mapeada por nome, `ValueGeneratedNever()`.
 - Ids tipados: nada a configurar (conversão automática); sempre `ValueGeneratedNever()` na chave.
+- Coleção de ids tipados numa coluna `uuid[]`: `builder.PrimitiveCollection<List<TagId>>("_tagIds").HasColumnName("tag_ids").HasColumnType("uuid[]").IsRequired().ElementType(id => id.HasConversion<TypedIdValueConverter<TagId>>())`. `Contains` sobre o campo vira `@>` no SQL (`CartaoRepository.ObterComTagAsync`).
+- `enum` de domínio: `HasConversion<string>()` com `HasMaxLength`, para gravar o nome e não o número.
+- Texto que precisa de ordem byte a byte (a `Posicao`, ADR 0039): `UseCollation("C")` no mapeamento e `COLLATE "C"` na coluna.
+- Campo privado numa consulta do repositório: `EF.Property<Coluna>(cartao, "_coluna")`; propriedade de um VO owned: `EF.Property<Posicao>(cartao, "_posicao").Valor`.
 - Nada de lazy loading, navegação entre agregados ou `Include` de outro agregado.
 
 ## Repositório

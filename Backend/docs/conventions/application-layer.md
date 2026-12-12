@@ -56,14 +56,21 @@ Valida **formato** (obrigatório, tamanho, faixa), com os mesmos limites do dom�
 
 Valores de uma lista fixa (a paleta de `Cor`) também são conferidos no validator, para responder 400; a regra de domínio continua como segunda proteção.
 
-Todo texto livre que vai para o banco ou para uma mensagem de regra usa `WithoutControlCharacters()` (`BuildingBlocks.Application.Validation`): o PostgreSQL recusa NUL (seria 500), e uma quebra de linha numa mensagem de regra forja uma linha de log.
+Todo texto livre que vai para o banco ou para uma mensagem de regra usa `WithoutControlCharacters()` (`BuildingBlocks.Application.Validation`): o PostgreSQL recusa NUL (seria 500), e uma quebra de linha numa mensagem de regra forja uma linha de log. Texto de várias linhas que nunca entra em mensagem de regra nem em log (a descrição do cartão) usa `WithoutControlCharactersExceptLineBreaksAndTabs()`.
+
+Listas vindas do cliente têm tamanho máximo e proibição de repetidos no validator (as tags do cartão): assim a requisição é recusada com 400 antes de qualquer consulta ao banco.
+
+Regras de formato usadas por mais de um command do mesmo agregado ficam numa classe estática `internal` na pasta do agregado (`Cartoes/CamposDeCartaoValidation`), com os limites lidos das constantes das regras de domínio. Com mais de um validator encadeado, ponha `WithMessage` depois de **cada** um: ele vale só para o validator imediatamente anterior.
 
 ```csharp
 internal sealed class CriarTagCommandValidator : AbstractValidator<CriarTagCommand>
 {
     public CriarTagCommandValidator()
     {
-        RuleFor(command => command.Nome).NotEmpty().MaximumLength(30).WithMessage("O nome da tag deve ter de 1 a 30 caracteres.");
+        RuleFor(command => command.Nome)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("O nome da tag deve ter entre 1 e 30 caracteres.")
+            .MaximumLength(30).WithMessage("O nome da tag deve ter entre 1 e 30 caracteres.");
     }
 }
 ```

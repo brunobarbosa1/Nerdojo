@@ -123,11 +123,4 @@ public sealed class TagsPelaApiTests : TestBase
         metodo == "PUT"
             ? ComToken(HttpMethod.Put, $"/api/v1/tags/{tagId}", token, JsonContent.Create(new { nome = "Invadida", cor = "vermelho" }))
             : ComToken(HttpMethod.Delete, $"/api/v1/tags/{tagId}", token);
-
-    private static async Task<string> CorpoComIdTrocadoAsync(HttpResponseMessage resposta, Guid tagId)
-    {
-        var corpo = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
-        corpo.Remove("traceId");
-        return corpo.ToJsonString().Replace(tagId.ToString(), "{id}", StringComparison.OrdinalIgnoreCase);
-    }
 }

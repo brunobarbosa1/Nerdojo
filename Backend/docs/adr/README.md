@@ -51,3 +51,4 @@ cada ADR diz a **origem** e se a decisão foi **mantida**, **modernizada** ou é
 | [0036](0036-cookie-jwt-authentication-with-identity-in-contas.md) | Cookie httpOnly com JWT emitido pela API; credencial no Identity do módulo Contas | Plano do projeto, seções 1 e 4 | Nova |
 | [0037](0037-per-account-quotas.md) | Cotas por conta: 100 tags e 1000 cartões, como regra de domínio | Revisão de segurança da B2 | Nova |
 | [0038](0038-serialize-commands-per-account.md) | Commands de cada conta rodam um por vez (trava do PostgreSQL por tenant) | Revisão de segurança da B2 | Nova (proposta) |
+| [0039](0039-card-position-with-fractional-indexing-package.md) | Posição do cartão por fractional indexing, com o pacote FractionalIndexing | Plano do projeto (B3) | Nova (proposta) |

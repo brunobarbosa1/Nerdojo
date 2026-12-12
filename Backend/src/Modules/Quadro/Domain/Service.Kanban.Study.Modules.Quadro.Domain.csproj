@@ -5,6 +5,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="FractionalIndexing" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Domain\Service.Kanban.Study.BuildingBlocks.Domain.csproj" />
   </ItemGroup>
 

@@ -10,12 +10,17 @@ Termos da seção 4 do plano. No código, sem acento nem cedilha (ADR 0035).
 | Senha | `Senha` | Valor de 8 a 128 caracteres. O domínio só valida o tamanho; a senha não é guardada, só o hash na credencial | Contas |
 | Credencial | `Credencial` (infraestrutura) | Hash da senha da conta, guardado pelo ASP.NET Core Identity na tabela `contas.credenciais`, com o mesmo id da conta | Contas |
 | Quadro | módulo `Quadro` | O kanban de estudos de uma conta, com as três colunas fixas | Quadro |
-| Cartão | `Cartao`, `CartaoId` | Algo que a pessoa quer estudar: título, descrição opcional, coluna, posição e até 10 tags | Quadro |
+| Cartão | `Cartao`, `CartaoId` | Algo que a pessoa quer estudar: título (1 a 100 caracteres), descrição opcional (até 2000, com quebras de linha), coluna, posição e até 10 tags do próprio quadro, sem repetição. No máximo 1000 por conta | Quadro |
+| Criar cartão | `Cartao.Criar` | O cartão entra no fim da coluna escolhida; sem coluna, no fim de Quero aprender (`Cartao.ColunaInicial`) | Quadro |
+| Editar cartão | `Cartao.Editar` | Trocar título, descrição e tags de uma vez. Não muda coluna nem posição | Quadro |
+| Excluir cartão | `Cartao.Excluir` | Apagar o cartão | Quadro |
+| Remover tag | `Cartao.RemoverTag` | Tirar uma tag do cartão. É o que acontece em cada cartão quando a tag é excluída | Quadro |
 | Coluna | `Coluna` | Onde o cartão está: Quero aprender (`QueroAprender`), Estudando (`Estudando`) ou Dominei (`Dominei`) | Quadro |
-| Posição | `Posicao` | Ordem do cartão dentro da coluna, um texto ordenável (fractional indexing) | Quadro |
+| Posição | `Posicao` | Ordem do cartão dentro da coluna, um texto ordenável de até 50 caracteres (fractional indexing, ADR 0039) | Quadro |
+| Rebalancear | `Posicao.Distribuir` | Dar posições novas e curtas a todos os cartões de uma coluna quando não cabe mais uma posição entre dois vizinhos (ligado ao mover na B4) | Quadro |
 | Mover | `MoverPara` | Levar um cartão para qualquer coluna, entre dois vizinhos, em qualquer direção | Quadro |
 | Tag | `Tag`, `TagId` | Rótulo livre com nome único no quadro (sem diferenciar maiúsculas) e uma cor. No máximo 100 por conta | Quadro |
 | Cor | `Cor` | Uma das 8 cores da paleta fixa de tags, guardada pelo nome: `cinza`, `vermelho`, `laranja`, `amarelo`, `verde`, `azul`, `roxo`, `rosa`. O front escolhe o tom de cada uma | Quadro |
 | Renomear | `Tag.Renomear` | Trocar o nome da tag, mantendo-o único no quadro | Quadro |
 | Alterar a cor | `Tag.AlterarCor` | Trocar a cor da tag por outra da paleta | Quadro |
-| Excluir tag | `Tag.Excluir` | Apagar a tag. Ela sai de todos os cartões na mesma transação (a partir da B3) | Quadro |
+| Excluir tag | `Tag.Excluir` | Apagar a tag. Ela sai de todos os cartões da conta na mesma transação (`TagExcluidaDomainEventHandler`) | Quadro |

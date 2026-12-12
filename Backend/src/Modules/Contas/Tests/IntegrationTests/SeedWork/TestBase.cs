@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Net.Http.Headers;
 
@@ -61,6 +62,13 @@ public abstract class TestBase
         var requisicao = new HttpRequestMessage(HttpMethod.Get, "/api/v1/contas/atual");
         requisicao.Headers.Add(HeaderNames.Cookie, $"{NomeDoCookie}={token}");
         return cliente.SendAsync(requisicao);
+    }
+
+    protected static async Task<string> CorpoComIdTrocadoAsync(HttpResponseMessage resposta, Guid id)
+    {
+        var corpo = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
+        corpo.Remove("traceId");
+        return corpo.ToJsonString().Replace(id.ToString(), "{id}", StringComparison.OrdinalIgnoreCase);
     }
 
     protected static string NovoIp()
