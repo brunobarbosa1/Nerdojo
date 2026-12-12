@@ -71,6 +71,32 @@ public sealed class Cartao : Entity, IAggregateRoot
         _tagIds.AddRange(tagIds);
     }
 
+    public void MoverPara(Coluna coluna, Cartao? antesDe, Cartao? depoisDe, IReadOnlyList<Cartao> cartoesDaColuna)
+    {
+        CheckRule(new ColunaDeveExistirNoQuadroRule(coluna));
+        CheckRule(new CartaoNaoPodeSerVizinhoDeleMesmoRule(Id, antesDe?.Id, depoisDe?.Id));
+        CheckRule(new VizinhosDevemEstarNaColunaDeDestinoRule(coluna, antesDe?._coluna, depoisDe?._coluna));
+
+        var outrosCartoes = cartoesDaColuna.Where(cartao => cartao.Id != Id).ToList();
+        var (inicio, fim) = IntervaloDeDestino(outrosCartoes, antesDe, depoisDe);
+        CheckRule(new VizinhosDevemEstarNaOrdemDaColunaRule(inicio, fim));
+
+        if (_coluna == coluna && JaEstaNoIntervalo(outrosCartoes, inicio, fim))
+        {
+            return;
+        }
+
+        if (!Posicao.HaEspacoEntre(PosicaoEm(outrosCartoes, inicio - 1), PosicaoEm(outrosCartoes, inicio)))
+        {
+            Rebalancear(outrosCartoes);
+        }
+
+        var colunaDeOrigem = _coluna;
+        _coluna = coluna;
+        _posicao = Posicao.Entre(PosicaoEm(outrosCartoes, inicio - 1), PosicaoEm(outrosCartoes, inicio));
+        AddDomainEvent(new CartaoMovidoDomainEvent(Id, colunaDeOrigem, coluna));
+    }
+
     public void RemoverTag(TagId tagId)
     {
         _tagIds.Remove(tagId);
@@ -79,6 +105,31 @@ public sealed class Cartao : Entity, IAggregateRoot
     public void Excluir()
     {
         AddDomainEvent(new CartaoExcluidoDomainEvent(Id));
+    }
+
+    private static (int Inicio, int Fim) IntervaloDeDestino(List<Cartao> cartoes, Cartao? antesDe, Cartao? depoisDe)
+    {
+        var fim = antesDe is null ? cartoes.Count : cartoes.IndexOf(antesDe);
+        var inicio = depoisDe is null ? fim : cartoes.IndexOf(depoisDe) + 1;
+
+        return (inicio, antesDe is null ? inicio : fim);
+    }
+
+    private static Posicao? PosicaoEm(List<Cartao> cartoes, int indice) => cartoes.ElementAtOrDefault(indice)?._posicao;
+
+    private static void Rebalancear(List<Cartao> cartoes)
+    {
+        foreach (var (cartao, posicao) in cartoes.Zip(Posicao.Distribuir(cartoes.Count)))
+        {
+            cartao._posicao = posicao;
+        }
+    }
+
+    private bool JaEstaNoIntervalo(List<Cartao> outrosCartoes, int inicio, int fim)
+    {
+        var indiceAtual = outrosCartoes.Count(cartao => string.CompareOrdinal(cartao._posicao.Valor, _posicao.Valor) < 0);
+
+        return inicio <= indiceAtual && indiceAtual <= fim;
     }
 
     private static string SemEspacosNasPontas(string? texto) => texto?.Trim() ?? string.Empty;

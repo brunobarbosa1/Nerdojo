@@ -17,8 +17,9 @@ Termos da seção 4 do plano. No código, sem acento nem cedilha (ADR 0035).
 | Remover tag | `Cartao.RemoverTag` | Tirar uma tag do cartão. É o que acontece em cada cartão quando a tag é excluída | Quadro |
 | Coluna | `Coluna` | Onde o cartão está: Quero aprender (`QueroAprender`), Estudando (`Estudando`) ou Dominei (`Dominei`) | Quadro |
 | Posição | `Posicao` | Ordem do cartão dentro da coluna, um texto ordenável de até 50 caracteres (fractional indexing, ADR 0039) | Quadro |
-| Rebalancear | `Posicao.Distribuir` | Dar posições novas e curtas a todos os cartões de uma coluna quando não cabe mais uma posição entre dois vizinhos (ligado ao mover na B4) | Quadro |
-| Mover | `MoverPara` | Levar um cartão para qualquer coluna, entre dois vizinhos, em qualquer direção | Quadro |
+| Rebalancear | `Posicao.Distribuir` | Dar posições novas e curtas a todos os cartões de uma coluna quando não cabe mais uma posição entre dois vizinhos | Quadro |
+| Mover | `Cartao.MoverPara` | Levar um cartão para qualquer coluna ou mudar a ordem dentro dela. `antesDe` é o cartão que fica logo abaixo do movido; `depoisDe`, o que fica logo acima. Com os dois, o cartão entra logo depois do `depoisDe`, mesmo que haja outros entre eles (cartões ocultos pelo filtro). Sem nenhum, vai para o fim da coluna. Se já está no lugar pedido, nada acontece | Quadro |
+| Filtrar | `ObterQuadroQuery` | Mostrar só os cartões com pelo menos uma das tags escolhidas. As três colunas aparecem sempre | Quadro |
 | Tag | `Tag`, `TagId` | Rótulo livre com nome único no quadro (sem diferenciar maiúsculas) e uma cor. No máximo 100 por conta | Quadro |
 | Cor | `Cor` | Uma das 8 cores da paleta fixa de tags, guardada pelo nome: `cinza`, `vermelho`, `laranja`, `amarelo`, `verde`, `azul`, `roxo`, `rosa`. O front escolhe o tom de cada uma | Quadro |
 | Renomear | `Tag.Renomear` | Trocar o nome da tag, mantendo-o único no quadro | Quadro |

@@ -21,6 +21,13 @@ internal sealed class CartaoRepository(QuadroContext context) : ICartaoRepositor
             .ThenByDescending(cartao => cartao.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Cartao>> ObterDaColunaAsync(Coluna coluna, CancellationToken cancellationToken) =>
+        await context.Cartoes
+            .Where(cartao => EF.Property<Coluna>(cartao, "_coluna") == coluna)
+            .OrderBy(cartao => EF.Property<Posicao>(cartao, "_posicao").Valor)
+            .ThenBy(cartao => cartao.Id)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Cartao>> ObterComTagAsync(TagId tagId, CancellationToken cancellationToken) =>
         await context.Cartoes
             .Where(cartao => EF.Property<List<TagId>>(cartao, "_tagIds").Contains(tagId))

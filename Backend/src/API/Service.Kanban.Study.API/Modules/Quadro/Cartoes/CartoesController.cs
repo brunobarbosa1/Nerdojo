@@ -2,6 +2,7 @@ using Service.Kanban.Study.API.Configuration.Authorization;
 using Service.Kanban.Study.Modules.Quadro.Application.Cartoes.CriarCartao;
 using Service.Kanban.Study.Modules.Quadro.Application.Cartoes.EditarCartao;
 using Service.Kanban.Study.Modules.Quadro.Application.Cartoes.ExcluirCartao;
+using Service.Kanban.Study.Modules.Quadro.Application.Cartoes.MoverCartao;
 using Service.Kanban.Study.Modules.Quadro.Application.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,6 +31,18 @@ public sealed class CartoesController(IQuadroModule quadroModule) : ControllerBa
     {
         await quadroModule.ExecuteCommandAsync(
             new EditarCartaoCommand(id, request.Titulo, request.Descricao, request.TagIds ?? []),
+            cancellationToken);
+
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/mover")]
+    [HasPermission(QuadroPermissions.Gerenciar)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> MoverCartao(Guid id, MoverCartaoRequest request, CancellationToken cancellationToken)
+    {
+        await quadroModule.ExecuteCommandAsync(
+            new MoverCartaoCommand(id, request.Coluna, request.AntesDeCartaoId, request.DepoisDeCartaoId),
             cancellationToken);
 
         return NoContent();

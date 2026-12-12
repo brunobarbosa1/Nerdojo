@@ -41,4 +41,4 @@ Verificações feitas na implementação:
 - Mover um cartão grava só esse cartão, e o rebalanceamento é raro.
 - O código do algoritmo é nosso para manter. Mudar o formato das chaves exige migrar as posições gravadas.
 - Toda consulta que ordena cartões precisa usar a coluna `posicao` (collation `"C"`); ordenar em memória com comparação de cultura dá a ordem errada.
-- `HaEspacoEntre` e `Distribuir` ficam sem uso em produção até a B4.
+- O mover (`Cartao.MoverPara`) carrega a coluna de destino inteira (no máximo 1000 cartões) para achar os vizinhos reais e rebalancear. Grava só o cartão movido; no rebalanceamento, a coluna toda, na mesma transação.

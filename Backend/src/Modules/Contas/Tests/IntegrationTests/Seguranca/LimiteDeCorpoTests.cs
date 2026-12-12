@@ -42,6 +42,7 @@ public sealed class LimiteDeCorpoTests : TestBase
     [TestCase("PUT", "/api/v1/tags/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b")]
     [TestCase("POST", "/api/v1/cartoes")]
     [TestCase("PUT", "/api/v1/cartoes/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b")]
+    [TestCase("POST", "/api/v1/cartoes/9b2f5a7e-3c1d-4e8f-a6b0-1d2c3e4f5a6b/mover")]
     public async Task RotaAutenticada_ComCorpoAcimaDe64KB_Retorna413(string metodo, string rota)
     {
         var token = await CadastrarERetornarTokenAsync();

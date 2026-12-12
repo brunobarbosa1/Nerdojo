@@ -316,6 +316,8 @@ Fase B4: o quadro em si.
   entre colunas e reordenação dentro da coluna, gravando só o cartão movido (Posicao entre os
   vizinhos; rebalanceamento da coluna quando necessário). Evento CartaoMovidoDomainEvent.
 - Regras: os vizinhos precisam estar na coluna de destino; mover para a mesma posição não faz nada.
+  Os vizinhos não precisam ser consecutivos (com o filtro ligado há cartões ocultos entre eles):
+  o cartão entra logo depois do depoisDe. Sem vizinhos, vai para o fim da coluna.
 - ObterQuadroQuery(tagIds?): as 3 colunas, sempre presentes mesmo vazias, com os cartões em
   ordem de Posicao e as tags de cada cartão (id, nome, cor). Com filtro, aparecem só os
   cartões que têm pelo menos uma das tags.
@@ -345,6 +347,9 @@ Fase B5: fechar o backend antes do front.
   conexão (a soma abaixo do max_connections do PostgreSQL) e a concorrência de leituras por
   conta. Pool esgotado responde 503 com Retry-After, nunca 500. Teste de segurança: rajada de
   leituras de uma conta e zero 500 para a outra.
+  O limite de leituras é de concorrência e segura a vaga até o fim da resposta (leitor lento de um
+  GET /quadro de conta cheia consome memória, não conexão). O teste usa GET /quadro com 1000
+  cartões grandes e um caso de leitor lento. Limite de memória no container da API.
 - Atualize docs/domain (glossário, modules/contas.md e modules/quadro.md) e o CLAUDE.md.
 - `dotnet build -c Release` sem avisos e testes verdes; suba com docker compose e execute o
   requests.http de ponta a ponta mostrando as respostas.
@@ -388,7 +393,8 @@ Fase F2: o quadro.
 - Criar cartão (botão em cada coluna), editar em um painel lateral e excluir com confirmação.
 - Tags: campo com autocomplete que cria a tag na hora se ela não existir; gerenciador de tags
   (renomear, mudar a cor, excluir com o aviso "será removida de N cartões").
-- Filtro por tag no topo do quadro.
+- Filtro por tag no topo do quadro (repita a chave: tagIds=a&tagIds=b; com tagIds[] a API ignora
+  o filtro).
 - Layout clean e responsivo (no celular, as colunas viram abas ou rolagem horizontal), com
   estados de carregando, vazio e erro.
 Pronto quando: build e lint verdes e o fluxo completo funcionando no navegador. Pare e aguarde.
