@@ -75,6 +75,6 @@ dotnet new mmddd -n Service.Kanban.Study --multitenant -o /tmp/mmddd-referencia
 ## Consequências
 
 - Menos código, nenhuma tabela de infraestrutura nos schemas e nenhum processamento em background.
-- Efeitos colaterais de um evento de domínio acontecem na mesma transação ou não acontecem. Qualquer efeito fora da transação (e-mail, integração externa) vai exigir reintroduzir o outbox.
+- Efeitos colaterais de um evento de domínio acontecem na mesma transação ou não acontecem. Qualquer efeito fora da transação (e-mail, integração externa) vai exigir reintroduzir o outbox. Exceção: os e-mails de conta usam uma fila em memória interna do módulo Contas, com perda aceita ([ADR 0041](0041-transactional-email-and-account-recovery.md)).
 - Os módulos ficam isolados por regra de arquitetura: Contas e Quadro compartilham só o `tenant_id`.
 - Skills, convenções e o `Backend/CLAUDE.md` foram atualizados para não oferecer mais as peças removidas.

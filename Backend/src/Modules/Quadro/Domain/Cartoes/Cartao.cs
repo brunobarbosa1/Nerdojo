@@ -14,6 +14,8 @@ public sealed class Cartao : Entity, IAggregateRoot
     private string? _descricao;
     private Coluna _coluna;
     private Posicao _posicao;
+    private DateTime _criadoEm;
+    private DateTime _movidoEm;
 
     private Cartao()
     {
@@ -26,6 +28,8 @@ public sealed class Cartao : Entity, IAggregateRoot
         _descricao = descricao;
         _coluna = coluna;
         _posicao = posicao;
+        _criadoEm = SystemClock.Now;
+        _movidoEm = _criadoEm;
         _tagIds.AddRange(tagIds);
         AddDomainEvent(new CartaoCriadoDomainEvent(Id, _coluna));
     }
@@ -93,6 +97,7 @@ public sealed class Cartao : Entity, IAggregateRoot
 
         var colunaDeOrigem = _coluna;
         _coluna = coluna;
+        _movidoEm = colunaDeOrigem == coluna ? _movidoEm : SystemClock.Now;
         _posicao = Posicao.Entre(PosicaoEm(outrosCartoes, inicio - 1), PosicaoEm(outrosCartoes, inicio));
         AddDomainEvent(new CartaoMovidoDomainEvent(Id, colunaDeOrigem, coluna));
     }

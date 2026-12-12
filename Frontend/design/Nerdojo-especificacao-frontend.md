@@ -144,8 +144,10 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 - **Entrar:** título "Entrar", subtítulo "Continue de onde você parou.", campos **E-mail** e **Senha**, botão **"Entrar"** e o texto "Ainda não tem conta? **Criar conta**".
 - **Criar conta:** título "Criar conta", subtítulo "Entre no dojo e monte o seu quadro de treino.", campos **Nome** (placeholder "Como o grupo te chama?"), **E-mail** (placeholder "voce@email.com") e **Senha** (à direita do rótulo, em mono: "mín. 8 caracteres"), botão **"Criar conta"** e o texto "Já tem conta? **Entrar**".
 - Campos com **44 px** de altura, texto 15 px, rótulo 14/500, gap de 22 px entre os blocos. Botão principal com 46 px. O campo de senha tem um botão de olho ("Mostrar senha" / "Ocultar senha") de 36×36.
+- **Entrar:** à direita do rótulo "Senha", o link discreto **"Esqueceu a senha?"** (13 px, `muted-foreground`, sublinhado no hover), que leva a `/esqueci-a-senha`.
+- **Depois de criar a conta** a pessoa **não** entra direto: vai para a tela "Confirme seu e-mail" (seção 4.12).
 - **Erro de login:** alerta acima dos campos com o ícone `CircleAlert` e o texto **"E-mail ou senha inválidos."** (cores da seção 3.1). Os dois campos ganham borda `destructive` e `aria-invalid`. A mensagem é sempre genérica: nunca diga qual dos dois está errado.
-- **Não existe "Esqueceu a senha?"** nesta versão. Não crie esse link.
+- O erro de login é o mesmo para e-mail inexistente, senha errada **e conta com e-mail ainda não confirmado**. Abaixo do alerta, uma linha discreta: "Acabou de criar a conta? Confirme o e-mail antes de entrar. **Reenviar link**" (leva a `/confirmar-email/reenviar`).
 
 **Lado direito (painel `aria-hidden`, só decorativo):**
 - Fundo `card` com grade de **pontos** sutis: `radial-gradient(<dot> 1px, transparent 1.2px)` a cada 24 px. Dot: `#E6E6E3` no claro, `#232323` no escuro. Borda esquerda de 1 px.
@@ -164,7 +166,7 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 - Centro: botão **"Filtrar"** (outline, ícone `ListFilter` e `kbd` "F" quando não há seleção). Quando há tags selecionadas: borda `foreground`, um badge mono com a quantidade, os **chips das tags selecionadas** (cada um com botão "x", `aria-label="Remover filtro <Tag>"`) e o botão ghost **"Limpar"**. **Nunca mostre todas as tags no topo.**
 - Direita: botão primário **"Novo cartão"** (ícone `Plus` e `kbd` "N" dentro do botão) e o avatar com iniciais (28 px) + `ChevronDown`, que abre o **menu da conta**.
 
-**Menu da conta (DropdownMenu):** nome e e-mail no cabeçalho, depois **Tema** com 3 opções em ícones (`Sun` "Claro", `Moon` "Escuro", `Monitor` "Sistema"; o padrão é Sistema), **"Gerenciar tags"** e **"Sair"**.
+**Menu da conta (DropdownMenu):** nome e e-mail no cabeçalho, depois **Tema** com 3 opções em ícones (`Sun` "Claro", `Moon` "Escuro", `Monitor` "Sistema"; o padrão é Sistema), **"Gerenciar tags"**, **"Trocar senha"** (seção 4.12) e **"Sair"**. Sair encerra a sessão em **todos os aparelhos**: abaixo de "Sair", uma linha em 12 px `muted-foreground` diz "Em todos os aparelhos".
 
 **Linha de progresso** logo abaixo do topo: à esquerda "Progresso do quadro"; à direita, em mono, "**12** de 30 dominados · 40%". Embaixo, uma barra de 2 px (trilho `border`, preenchimento `foreground`) com `role="progressbar"`. O valor é `cartões em Dominei / total de cartões`.
 
@@ -296,6 +298,34 @@ Atalhos de uma letra **não disparam** quando o foco está em input, textarea ou
 - No toque, arrastar entre colunas acontece **dentro da coluna** (reordenar). Para mudar de coluna, o caminho principal é o seletor "Coluna" do painel.
 - Áreas de toque de no mínimo **44×44** em tudo.
 
+### 4.12 Conta: confirmação de e-mail, senha esquecida e troca de senha
+
+Todas as telas abaixo, exceto "Trocar senha", usam o **mesmo layout de Entrar/Criar conta** (formulário à esquerda, painel com a headline riscada à direita), com título 52/300 e subtítulo em `muted-foreground`. As respostas da API são **genéricas de propósito** (para não revelar quem tem conta): o front nunca diz "esse e-mail não existe".
+
+1. **Confirme seu e-mail** (`/confirme-seu-email`, logo após criar a conta):
+   - Ícone `MailCheck` 24 px, título "Confirme seu e-mail", texto "Se **voce@email.com** puder receber, enviamos um link para lá. Ele vale por 24 horas." (o e-mail vem do formulário de cadastro, via estado da navegação; se a página for aberta direto, mostre "no seu e-mail").
+   - Botão outline **"Reenviar link"** com espera de 60 s depois de cada envio (o botão mostra "Reenviar em 0:42" em mono) e o link "Voltar para Entrar".
+2. **Reenviar confirmação** (`/confirmar-email/reenviar`): campo E-mail + **"Reenviar link"**. Depois do envio, sempre: "Se existir uma conta com esse e-mail aguardando confirmação, enviamos um novo link."
+3. **Confirmar o e-mail** (`/confirmar-email#conta=…&token=…`, aberto pelo link do e-mail):
+   - Ao abrir, leia `conta` e `token` de `location.hash`, guarde só em memória e **apague-os da barra de endereço na hora** (`history.replaceState`). Não chame a API ao abrir.
+   - Título "Confirme seu e-mail", subtítulo "Digite a senha que você criou no cadastro.", campo **Senha**, botão **"Confirmar e-mail"** (com `Loader2` enquanto envia; sem giro com `prefers-reduced-motion`) e o link "Não lembra a senha? **Criar uma nova**" (leva a `/esqueci-a-senha`, que também confirma o e-mail).
+   - A senha é pedida para que ninguém ative uma conta que outra pessoa criou com o e-mail dela.
+   - Sucesso: `CircleCheck`, título "E-mail confirmado", texto "Agora é só entrar e montar o seu quadro." e botão primário **"Entrar"**.
+   - Falha (`400` sem `errors`: link inválido, usado ou vencido, ou senha errada; a API não diz qual): alerta acima do campo com `CircleAlert` e "O link é inválido ou venceu, ou a senha está incorreta.". O campo continua na tela para tentar de novo, com o botão outline **"Reenviar link"** abaixo.
+   - Aberta sem `conta` ou `token`: mostre direto "Link inválido ou vencido" e o botão **"Reenviar link"**.
+4. **Esqueci a senha** (`/esqueci-a-senha`): título "Esqueceu a senha?", subtítulo "Informe o e-mail da conta e enviamos um link para criar uma nova.", campo E-mail, botão **"Enviar link"** e "Lembrou? **Entrar**". Depois do envio, o formulário dá lugar a: `MailCheck`, "Confira seu e-mail" e "Se existir uma conta com **voce@email.com**, enviamos um link. Ele vale por 1 hora.", com "Reenviar" (mesma espera de 60 s).
+5. **Redefinir senha** (`/redefinir-senha#conta=…&token=…`, aberto pelo link do e-mail):
+   - Leia e apague `conta` e `token` do endereço ao abrir, como no item 3.
+   - Título "Nova senha", campos **Nova senha** ("mín. 8 caracteres" em mono à direita do rótulo) e **Confirmar nova senha**, botão **"Salvar nova senha"**.
+   - Erro de senha fora da regra (`400` com `errors.novaSenha`): embaixo do campo.
+   - Sucesso: "Senha alterada. Por segurança, você saiu de todos os aparelhos." e botão **"Entrar"**.
+   - Link inválido, usado ou vencido: "Link inválido ou vencido" e o botão **"Pedir novo link"** (leva a `/esqueci-a-senha`).
+6. **Trocar senha** (logado): item **"Trocar senha"** no menu da conta, entre "Gerenciar tags" e "Sair". Abre um **Dialog** de 440 px com **Senha atual**, **Nova senha** e **Confirmar nova senha**, e os botões "Cancelar" e **"Trocar senha"**.
+   - Senha atual errada: `409`, erro embaixo do campo: "Senha atual incorreta.". Depois de 10 tentativas em uma hora vem `429`: toast "Muitas tentativas. Tente de novo mais tarde."
+   - Sucesso: fecha o dialog e mostra o toast "Senha alterada. As outras sessões foram encerradas." A sessão atual continua (a API devolve um cookie novo).
+7. **Limite de pedidos (`429`)** em criar conta, reenviar, esqueci a senha, confirmar e redefinir: alerta acima do formulário com "Muitas tentativas. Tente de novo em N minutos.", com N vindo de `Retry-After` arredondado para cima. Vale para qualquer e-mail, com ou sem conta.
+8. **Sessão encerrada em outro lugar:** se a pessoa saiu, trocou ou redefiniu a senha em outro aparelho, a próxima chamada recebe `401`. Vá para `/entrar` com o aviso no topo do formulário (fundo `muted`, ícone `Info`): "Sua sessão terminou. Entre de novo."
+
 ---
 
 ## 5. Acessibilidade (obrigatório)
@@ -320,7 +350,7 @@ O backend é a fonte da verdade e valida tudo de novo. O zod do front só anteci
 | Nome (cadastro) | 2–80 caracteres, depois de `trim`, sem quebra de linha | "O nome deve ter entre 2 e 80 caracteres." |
 | E-mail | formato válido, máx. 254, minúsculas | "Informe um e-mail válido." |
 | Senha | 8–128 caracteres | "A senha deve ter entre 8 e 128 caracteres." |
-| E-mail já cadastrado | `409` no cadastro | "Já existe uma conta com esse e-mail." |
+| Nova senha (redefinir e trocar) | 8–128, igual à confirmação, diferente da atual (trocar) | "As senhas não conferem." / "A nova senha deve ser diferente da atual." |
 | Título do cartão | 1–100, depois de `trim`, sem quebra de linha | "O título do cartão deve ter entre 1 e 100 caracteres." |
 | Descrição | 0–2000 (quebras de linha permitidas) | (o contador impede passar do limite) |
 | Tags por cartão | máx. 10, sem repetir | "O cartão pode ter no máximo 10 tags." |
@@ -347,12 +377,14 @@ src/
     cartao/       PainelDoCartao.tsx (desktop), GavetaDoCartao.tsx (mobile), SeletorDeTags.tsx, SeletorDeCor.tsx
     tags/         GerenciarTags.tsx, ExcluirTag.tsx
     conta/        LayoutDeAcesso.tsx, FormularioDeEntrada.tsx, FormularioDeCadastro.tsx,
-                  HeadlineRiscada.tsx, PreviaDoQuadro.tsx, MenuDaConta.tsx
+                  HeadlineRiscada.tsx, PreviaDoQuadro.tsx, MenuDaConta.tsx,
+                  AvisoDeEmailEnviado.tsx, ReenviarEm.tsx, TrocarSenha.tsx
     ui/           (shadcn)
     TagChip.tsx, Kbd.tsx, DialogoDeAtalhos.tsx
   hooks/          useHotkeys.ts, useFiltroDoQuadro.ts (URL), useIsMobile.ts
-  lib/            colunas.ts (ids + rótulos), coresDeTag.ts, datas.ts (pt-BR)
-  routes/         Entrar.tsx, CriarConta.tsx, QuadroPage.tsx
+  lib/            colunas.ts (ids + rótulos), coresDeTag.ts, datas.ts (pt-BR), linkDoEmail.ts (lê e apaga o #)
+  routes/         Entrar.tsx, CriarConta.tsx, ConfirmeSeuEmail.tsx, ConfirmarEmail.tsx, ReenviarConfirmacao.tsx,
+                  EsqueciASenha.tsx, RedefinirSenha.tsx, QuadroPage.tsx
 ```
 
 `lib/colunas.ts` é a única fonte dos nomes das colunas. Os ids são **exatamente** os valores da API:
@@ -365,7 +397,7 @@ export const COLUNAS = [
 ] as const;
 ```
 
-Rotas: `/entrar`, `/criar-conta` e `/` (quadro, protegida). Sem sessão (`401` em `GET /api/v1/contas/atual`), redirecione para `/entrar`.
+Rotas públicas: `/entrar`, `/criar-conta`, `/confirme-seu-email`, `/confirmar-email`, `/confirmar-email/reenviar`, `/esqueci-a-senha` e `/redefinir-senha`. Rota protegida: `/` (quadro). Sem sessão (`401` em `GET /api/v1/contas/atual`), redirecione para `/entrar`. Logado, `/entrar`, `/criar-conta` e `/confirme-seu-email` redirecionam para `/`. As telas abertas por link do e-mail funcionam mesmo com sessão aberta.
 
 ## 8. Modelo de dados (igual ao JSON da API, camelCase)
 
@@ -396,9 +428,14 @@ Todo dado é **isolado por conta** no backend. O front **nunca** envia id de con
 
 | Método e rota | Corpo | Resposta |
 |---|---|---|
-| `POST /api/v1/contas/cadastro` | `{ nome, email, senha }` | `201` com o id da conta + cookie de sessão · `400` · `409` e-mail em uso · `429` |
-| `POST /api/v1/contas/login` | `{ email, senha }` | `204` + cookie · `401` "E-mail ou senha inválidos" (sempre genérico) · `429` |
-| `POST /api/v1/contas/logout` | — | `204` (apaga o cookie) |
+| `POST /api/v1/contas/cadastro` | `{ nome, email, senha }` | `202` **sempre igual**, sem cookie (mesmo se o e-mail já existir) · `400` · `429` |
+| `POST /api/v1/contas/confirmar-email` | `{ conta, token, senha }` | `204`, sem cookie · `400` link inválido, usado ou vencido, ou senha errada (a mesma resposta) · `429` |
+| `POST /api/v1/contas/reenviar-confirmacao` | `{ email }` | `202` sempre igual · `400` e-mail em formato inválido · `429` |
+| `POST /api/v1/contas/login` | `{ email, senha }` | `204` + cookie · `401` "E-mail ou senha inválidos" (sempre genérico, inclusive para e-mail não confirmado) · `429` |
+| `POST /api/v1/contas/esqueci-a-senha` | `{ email }` | `202` sempre igual · `400` e-mail em formato inválido · `429` |
+| `POST /api/v1/contas/redefinir-senha` | `{ conta, token, novaSenha }` | `204` (encerra todas as sessões, confirma o e-mail e não abre sessão) · `400` link inválido, usado ou vencido, ou senha fora da regra · `429` |
+| `POST /api/v1/contas/trocar-senha` | `{ senhaAtual, novaSenha }` | `204` + cookie novo (as outras sessões caem) · `400` · `409` senha atual incorreta · `429` |
+| `POST /api/v1/contas/logout` | — | `204` (apaga o cookie e encerra as sessões da conta em todos os aparelhos) |
 | `GET /api/v1/contas/atual` | — | `200 Conta` · `401` sem sessão |
 | `GET /api/v1/quadro` | — (opcional `?tagIds=a&tagIds=b`) | `200 QuadroDto` |
 | `POST /api/v1/cartoes` | `{ titulo, descricao?, tagIds?, coluna? }` (sem `coluna` = `QueroAprender`) | `201` com o id (entra no **fim** da coluna) · `400` · `404` tag inexistente · `409` cota |
@@ -410,7 +447,11 @@ Todo dado é **isolado por conta** no backend. O front **nunca** envia id de con
 | `PUT /api/v1/tags/{id}` | `{ nome, cor }` (os dois sempre) | `204` · `400` · `404` · `409` |
 | `DELETE /api/v1/tags/{id}` | — | `204` (a tag sai de todos os cartões) · `404` |
 
-**Depois de criar**, a API devolve só o id: invalide (ou atualize otimisticamente) as queries `quadro` e `tags`. Depois de cadastrar, busque `GET /api/v1/contas/atual`.
+**Depois de criar**, a API devolve só o id: invalide (ou atualize otimisticamente) as queries `quadro` e `tags`. Depois de cadastrar, vá para `/confirme-seu-email` (não há sessão até confirmar e entrar).
+
+**Links do e-mail:** a API monta os links com a URL pública configurada (`/confirmar-email#conta=…&token=…` e `/redefinir-senha#conta=…&token=…`). Os dados vêm depois do `#` para não chegarem a nenhum servidor nem log. O front envia `conta` e `token` exatamente como vieram (o token já vem codificado para URL; não decodifique nem altere). A página `index.html` deve ter `<meta name="referrer" content="no-referrer">` como segunda proteção contra vazamento pelo header `Referer`.
+
+**Corpo do `202`:** `{ "mensagem": "..." }`. O front usa os próprios textos (seção 4.12) e não precisa dele.
 
 **Filtro:** busque o quadro inteiro e filtre no front (regra OU), porque os contadores "n de total" precisam do total. O `?tagIds=` da API fica disponível, mas não é necessário.
 
@@ -418,13 +459,13 @@ Todo dado é **isolado por conta** no backend. O front **nunca** envia id de con
 
 | Status | Quando | O que o front faz |
 |---|---|---|
-| `400` | validação | `errors` é um objeto **por campo** (`{ "titulo": ["..."] }`): mostre embaixo de cada campo, com `aria-invalid` |
+| `400` | validação | `errors` é um objeto **por campo** (`{ "titulo": ["..."] }`): mostre embaixo de cada campo, com `aria-invalid`. Link recusado não traz `errors`: mostre o `detail` |
 | `401` | sem sessão ou sessão expirada | limpe o cache e vá para `/entrar` |
 | `403` | conta sem acesso | toast genérico |
 | `404` | registro não existe (inclusive de outra conta) | toast e invalide as queries |
-| `409` | regra de negócio, duplicado ou cota | mostre o `detail` |
+| `409` | regra de negócio, duplicado, cota ou alteração simultânea | mostre o `detail` |
 | `413` | corpo acima de 64 KB | não deve acontecer com os limites acima |
-| `429` | rate limit (login, cadastro) ou fila de alterações da conta | leia `Retry-After` (segundos) |
+| `429` | rate limit (rotas de acesso e trocar senha) ou fila de alterações da conta | leia `Retry-After` (segundos) |
 | `503` | servidor ocupado | toast "Servidor ocupado. Tente de novo em instantes." |
 
 **Fila de alterações da conta:** a API processa **uma alteração por conta de cada vez** (até 20 esperando). Por isso, todas as mutations (cartões e tags) usam o **mesmo escopo** do TanStack Query (`scope: { id: 'alteracoes' }`), para irem em série. Em `429` com `Retry-After`, tente de novo uma vez depois do tempo indicado; se falhar de novo, desfaça e mostre o toast.
@@ -441,7 +482,7 @@ Esta ordem detalha as fases F1 e F2 do plano. **Pare ao fim de cada etapa** para
 1. Setup: Vite, Tailwind, shadcn, fontes, tokens (seção 3), tema claro/escuro/sistema, favicon e manifest, ESLint sem comentários, proxy `/api`.
 2. Camada `api/`: cliente com `credentials`, ProblemDetails, `401` → `/entrar`, escopo único de mutations, `Retry-After`.
 3. Componentes base: `NerdojoMark`, `TagChip`, `Kbd`, `LinhaDeProgresso`.
-4. Entrar e Criar conta contra a API real, com o painel direito completo (prévia + headline riscada).
+4. Entrar e Criar conta contra a API real, com o painel direito completo (prévia + headline riscada), e as telas da seção 4.12 no mesmo layout. Em desenvolvimento, os e-mails chegam no Mailpit (http://localhost:8025).
 5. Quadro com dados reais: topo, progresso, colunas, cartões, "+ Novo cartão" e compositor, rodapé.
 6. Filtro: Popover + Command e chips selecionados (filtro no front, regra OU, URL).
 7. Painel do cartão (Sheet), seletor de tags com criação e cor, exclusão com AlertDialog.
@@ -469,7 +510,11 @@ Esta ordem detalha as fases F1 e F2 do plano. **Pare ao fim de cada etapa** para
 - [ ] Todos os estados vazios, o carregando e o "sem resultado" estão implementados como especificado.
 - [ ] No mobile há abas com contadores, swipe, FAB e o painel de baixo para cima, com áreas de toque de 44 px ou mais.
 - [ ] Contraste AA, foco visível com 2 px, `aria-label` nos botões de ícone e `prefers-reduced-motion` respeitado.
-- [ ] Não existe "Esqueceu a senha?". O erro de login é sempre "E-mail ou senha inválidos.".
+- [ ] O erro de login é sempre "E-mail ou senha inválidos." (inclusive para conta não confirmada), com o atalho "Reenviar link".
+- [ ] Cadastro, reenviar confirmação e esqueci a senha mostram sempre a mesma mensagem, exista o e-mail ou não.
+- [ ] Abrir o link de confirmação não chama a API sozinho: a pessoa digita a senha da conta e confirma.
+- [ ] `conta` e `token` são lidos do `#` e somem da barra de endereço ao abrir os links do e-mail, e há `<meta name="referrer" content="no-referrer">`.
+- [ ] Trocar senha mantém a sessão atual; redefinir senha leva para Entrar; depois de troca em outro aparelho, o `401` leva para Entrar com o aviso de sessão encerrada.
 - [ ] Todo texto visível está em português do Brasil, exatamente como neste documento.
 - [ ] Todas as chamadas usam `/api/v1/...` com os nomes de campo da seção 9; nenhum mock, nenhum dado de domínio no `localStorage`.
 - [ ] Mutations em série (escopo único); `429` respeita `Retry-After`; `401` leva para `/entrar`.

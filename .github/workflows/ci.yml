@@ -41,6 +41,13 @@ jobs:
           COMPOSE_FILE: docker-compose.yml
           POSTGRES_PASSWORD: ci
           JWT_SIGNING_KEY: ci
+          APP_URL_PUBLICA: https://ci.invalid
+          EMAIL_SERVIDOR: ci.invalid
+          EMAIL_PORTA: "465"
+          EMAIL_SEGURANCA: Tls
+          EMAIL_USUARIO: ""
+          EMAIL_SENHA: ""
+          EMAIL_REMETENTE: ci@ci.invalid
         run: |
           docker compose build api
           status=0

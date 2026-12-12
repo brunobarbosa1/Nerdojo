@@ -2,6 +2,9 @@ using Service.Kanban.Study.BuildingBlocks.Infrastructure.Database;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using Service.Kanban.Study.Modules.Contas.Domain.Contas.Rules;
 using Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais;
+using Service.Kanban.Study.Modules.Contas.Infrastructure.Credenciais.Tokens;
+using Service.Kanban.Study.Modules.Contas.Infrastructure.Emails;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,12 +18,14 @@ public static class ContasStartup
 
     public const bool IsTenantScoped = false;
 
+    private const string NomeDaAplicacaoNasChaves = "service-kanban-study.contas";
+
     private static readonly ModuleConnectionPools ConnectionPools = new(MaxWriteConnections: 10, MaxReadConnections: 10);
 
     public static IReadOnlyList<MigrationScript> MigrationScripts { get; } =
         MigrationScriptsLoader.Load(typeof(ContasStartup).Assembly, Name);
 
-    public static void Initialize(ModuleStartupContext context)
+    public static void Initialize(ModuleStartupContext context, ContasOptions options)
     {
         var module = new ModuleDescriptor(
             Name,
@@ -33,7 +38,15 @@ public static class ContasStartup
         var services = new ServiceCollection();
         services.AddModuleInfrastructure<ContasContext>(module, context, ConnectionPools);
         services.AddSingleton<ILookupNormalizer, NormalizadorDeEmail>();
-        services.AddIdentityCore<Credencial>(ConfigurarIdentity).AddUserStore<CredencialStore>();
+        services.AddIdentityCore<Credencial>(ConfigurarIdentity)
+            .AddUserStore<CredencialStore>()
+            .AddTokenProvider<ProvedorDeTokenDeConfirmacao>(ProvedorDeTokenDeConfirmacao.Nome)
+            .AddTokenProvider<ProvedorDeTokenDeRedefinicao>(ProvedorDeTokenDeRedefinicao.Nome);
+        services.AddDataProtection().SetApplicationName(NomeDaAplicacaoNasChaves).PersistKeysToDbContext<ContasContext>();
+        services.AddSingleton(options);
+        services.AddSingleton<LimiteDeEnvios>();
+        services.AddSingleton<CanalDeEmails>();
+        services.AddSingleton<ProcessadorDeEmails>();
 
         var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {
@@ -44,11 +57,15 @@ public static class ContasStartup
         ContasCompositionRoot.Set(serviceProvider);
     }
 
-    public static async Task StopAsync()
+    public static Task StartSendingEmailsAsync(CancellationToken cancellationToken) =>
+        ContasCompositionRoot.ServiceProvider.GetRequiredService<ProcessadorDeEmails>().StartAsync(cancellationToken);
+
+    public static async Task StopAsync(CancellationToken cancellationToken)
     {
         var serviceProvider = ContasCompositionRoot.Reset();
         if (serviceProvider is not null)
         {
+            await serviceProvider.GetRequiredService<ProcessadorDeEmails>().StopAsync(cancellationToken);
             await serviceProvider.DisposeAsync();
         }
     }
@@ -62,5 +79,7 @@ public static class ContasStartup
         options.Password.RequireUppercase = false;
         options.Password.RequireNonAlphanumeric = false;
         options.User.RequireUniqueEmail = true;
+        options.Tokens.EmailConfirmationTokenProvider = ProvedorDeTokenDeConfirmacao.Nome;
+        options.Tokens.PasswordResetTokenProvider = ProvedorDeTokenDeRedefinicao.Nome;
     }
 }

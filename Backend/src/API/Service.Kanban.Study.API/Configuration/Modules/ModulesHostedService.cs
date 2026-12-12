@@ -1,11 +1,14 @@
 using Service.Kanban.Study.BuildingBlocks.Application;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
+using Service.Kanban.Study.Modules.Contas.Infrastructure.Emails;
+using Microsoft.Extensions.Options;
 
 namespace Service.Kanban.Study.API.Configuration.Modules;
 
 internal sealed class ModulesHostedService(
     IConfiguration configuration,
     IExecutionContextAccessor executionContextAccessor,
+    IOptions<ContasOptions> contasOptions,
     ILoggerFactory loggerFactory) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -15,11 +18,14 @@ internal sealed class ModulesHostedService(
             await ModulesConfiguration.MigrateDatabaseAsync(configuration, loggerFactory, cancellationToken);
         }
 
-        ModulesConfiguration.InitializeModules(new ModuleStartupContext(
-            ModulesConfiguration.GetConnectionString(configuration),
-            executionContextAccessor,
-            loggerFactory));
+        await ModulesConfiguration.InitializeModulesAsync(
+            new ModuleStartupContext(
+                ModulesConfiguration.GetConnectionString(configuration),
+                executionContextAccessor,
+                loggerFactory),
+            contasOptions.Value,
+            cancellationToken);
     }
 
-    public Task StopAsync(CancellationToken cancellationToken) => ModulesConfiguration.StopModulesAsync();
+    public Task StopAsync(CancellationToken cancellationToken) => ModulesConfiguration.StopModulesAsync(cancellationToken);
 }

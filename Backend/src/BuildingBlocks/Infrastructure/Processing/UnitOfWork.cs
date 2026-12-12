@@ -43,6 +43,10 @@ internal sealed class UnitOfWork(
                 await _tenantTransaction.CommitAsync(cancellationToken);
             }
         }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrentChangeException(exception);
+        }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             throw new UniqueConstraintViolationException(exception);

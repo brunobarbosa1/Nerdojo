@@ -5,6 +5,7 @@ using Service.Kanban.Study.BuildingBlocks.Application.Validation;
 using Service.Kanban.Study.BuildingBlocks.Domain;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -13,6 +14,7 @@ namespace Service.Kanban.Study.BuildingBlocks.Infrastructure.Processing;
 internal sealed class CommandProcessingPipeline(
     IServiceProvider serviceProvider,
     IUnitOfWork unitOfWork,
+    AfterCommitActions afterCommitActions,
     IExecutionContextAccessor executionContextAccessor,
     ModuleDescriptor module,
     ILogger<CommandProcessingPipeline> logger)
@@ -75,12 +77,13 @@ internal sealed class CommandProcessingPipeline(
                 var result = await handle();
 
                 await unitOfWork.CommitAsync(cancellationToken);
+                afterCommitActions.Run();
 
                 logger.LogInformation("Command {Command} processed successfully", commandName);
 
                 return result;
             }
-            catch (Exception exception) when (exception is BusinessRuleValidationException or InvalidCommandException or UniqueConstraintViolationException or NotFoundException)
+            catch (Exception exception) when (exception is BusinessRuleValidationException or InvalidCommandException or UniqueConstraintViolationException or ConcurrentChangeException or NotFoundException)
             {
                 logger.LogWarning("Command {Command} rejected: {Reason}", commandName, exception.Message);
                 throw;
@@ -98,16 +101,18 @@ internal sealed class CommandProcessingPipeline(
         var validatorInterface = typeof(IValidator<>).MakeGenericType(command.GetType());
         var validators = serviceProvider.GetServices(validatorInterface).OfType<IValidator>();
 
-        var errors = new List<string>();
+        var errors = new List<ValidationFailure>();
         foreach (var validator in validators)
         {
             var result = await validator.ValidateAsync(new ValidationContext<object>(command), cancellationToken);
-            errors.AddRange(result.Errors.Select(error => error.ErrorMessage));
+            errors.AddRange(result.Errors);
         }
 
         if (errors.Count > 0)
         {
-            throw new InvalidCommandException(errors);
+            throw new InvalidCommandException(errors
+                .GroupBy(error => error.PropertyName, error => error.ErrorMessage)
+                .ToDictionary(property => property.Key, property => property.Distinct().ToArray()));
         }
     }
 }

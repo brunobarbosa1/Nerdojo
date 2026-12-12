@@ -18,10 +18,10 @@ public sealed class FilaDeAlteracoesPorContaTests : TestBase
     public async Task Alterar_Com110RequisicoesDaMesmaContaComATravaOcupada_SoUmaEsperaNoBancoEOutraContaSegueNormal()
     {
         var token = await CadastrarERetornarTokenAsync();
-        var emailDeOutraConta = NovoEmail();
+        var emailDeOutraConta = await NovaContaConfirmadaAsync();
         using var cliente = NovoCliente(guardarCookies: false);
         using var clienteDeOutraConta = NovoCliente(guardarCookies: false);
-        var tokenDeOutraConta = CookieDeAcesso(await CadastrarAsync(clienteDeOutraConta, emailDeOutraConta))!.Value.ToString();
+        var tokenDeOutraConta = await EntrarERetornarTokenAsync(emailDeOutraConta, SenhaPadrao);
         await using var trava = await TravaDaConta.SegurarAsync(token);
 
         var requisicoes = await EncherAFilaAsync(cliente, token, trava, "fila");
@@ -38,7 +38,7 @@ public sealed class FilaDeAlteracoesPorContaTests : TestBase
             Assert.That(conexoesEsperandoATrava, Is.EqualTo(1));
             Assert.That(cartaoDeOutraConta.StatusCode, Is.EqualTo(HttpStatusCode.Created));
             Assert.That(loginDeOutraConta.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-            Assert.That(cadastroNovo.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(cadastroNovo.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
             Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Created), Is.EqualTo(AlteracoesQueEntram));
             Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.TooManyRequests), Is.EqualTo(AlteracoesRecusadasNaHora));
         });

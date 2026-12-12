@@ -179,7 +179,7 @@ public sealed class CartoesDeOutraContaTests : TestBase
 
         var quadro = await QuadroModule.ExecuteQueryAsync(new ObterQuadroQuery([]));
 
-        Assert.That(quadro.Colunas.SelectMany(coluna => coluna.Cartoes).Single().Tags, Is.Empty);
+        Assert.That(quadro.Colunas.SelectMany(coluna => coluna.Cartoes).Single().TagIds, Is.Empty);
     }
 
     [Test]
@@ -213,8 +213,8 @@ public sealed class CartoesDeOutraContaTests : TestBase
         await using var conexao = new NpgsqlConnection(QuadroDatabase.Database.ConnectionString);
         await conexao.ExecuteAsync(
             """
-            INSERT INTO quadro.cartoes (id, tenant_id, titulo, coluna, posicao, tag_ids)
-            VALUES (@CartaoId, @OutraConta, 'Cartão de outra conta', 'QueroAprender', 'a0', ARRAY[@TagId])
+            INSERT INTO quadro.cartoes (id, tenant_id, titulo, coluna, posicao, tag_ids, criado_em, movido_em)
+            VALUES (@CartaoId, @OutraConta, 'Cartão de outra conta', 'QueroAprender', 'a0', ARRAY[@TagId], now(), now())
             """,
             new { CartaoId = cartaoId, OutraConta = Guid.NewGuid(), TagId = tagId });
         return cartaoId;

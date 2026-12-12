@@ -1,6 +1,6 @@
 namespace Service.Kanban.Study.Modules.Quadro.Application.Cartoes.ObterQuadro;
 
-public sealed class CartaoDto
+public sealed record CartaoDto
 {
     public Guid Id { get; init; }
 
@@ -8,5 +8,13 @@ public sealed class CartaoDto
 
     public string? Descricao { get; init; }
 
-    public required IReadOnlyList<TagDoCartaoDto> Tags { get; init; }
+    public required string Coluna { get; init; }
+
+    public required string Posicao { get; init; }
+
+    public required Guid[] TagIds { get; init; }
+
+    public DateTime CriadoEm { get; init; }
+
+    public DateTime MovidoEm { get; init; }
 }

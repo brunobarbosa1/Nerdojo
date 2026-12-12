@@ -27,6 +27,8 @@ internal sealed class CartaoEntityTypeConfiguration : IEntityTypeConfiguration<C
                 .IsRequired();
         });
         builder.Navigation("_posicao").IsRequired();
+        builder.Property<DateTime>("_criadoEm").HasColumnName("criado_em").IsRequired();
+        builder.Property<DateTime>("_movidoEm").HasColumnName("movido_em").IsRequired();
         builder.PrimitiveCollection<List<TagId>>("_tagIds")
             .HasColumnName("tag_ids")
             .HasColumnType("uuid[]")

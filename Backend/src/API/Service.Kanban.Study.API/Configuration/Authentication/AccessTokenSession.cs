@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Service.Kanban.Study.API.Configuration.Authorization;
 using Service.Kanban.Study.API.Configuration.Tenancy;
 using Service.Kanban.Study.API.Modules.Quadro;
+using Service.Kanban.Study.Modules.Contas.Application.Contas;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -11,6 +12,8 @@ namespace Service.Kanban.Study.API.Configuration.Authentication;
 public sealed class AccessTokenSession
 {
     public const string DevelopmentCookieName = "access_token";
+
+    public const string VersionClaimType = "sessao";
 
     public const string HostOnlyCookieName = "__Host-access_token";
 
@@ -26,7 +29,7 @@ public sealed class AccessTokenSession
 
     public string CookieName => _environment.IsDevelopment() ? DevelopmentCookieName : HostOnlyCookieName;
 
-    public void Start(HttpResponse response, Guid contaId)
+    public void Start(HttpResponse response, SessaoDaContaDto sessao)
     {
         var now = DateTime.UtcNow;
         var token = _tokenHandler.CreateToken(new SecurityTokenDescriptor
@@ -35,8 +38,9 @@ public sealed class AccessTokenSession
             Audience = _options.Audience,
             Subject = new ClaimsIdentity(
             [
-                new Claim(JwtRegisteredClaimNames.Sub, contaId.ToString()),
-                new Claim(TenantResolutionMiddleware.ClaimType, contaId.ToString()),
+                new Claim(JwtRegisteredClaimNames.Sub, sessao.ContaId.ToString()),
+                new Claim(TenantResolutionMiddleware.ClaimType, sessao.ContaId.ToString()),
+                new Claim(VersionClaimType, sessao.Versao),
                 new Claim(PermissionAuthorization.ClaimType, QuadroPermissions.Gerenciar),
             ]),
             IssuedAt = now,

@@ -1,23 +1,47 @@
 @api = http://localhost:5080/api/v1
+@caixaDeEntrada = http://localhost:8025/api/v1
 @senha = uma-senha-boa
+@senhaTrocada = outra-senha-boa
+@senhaRedefinida = mais-uma-senha-boa
 
-### 1. Cadastro (já entra logado: o cookie de sessão fica guardado)
+### 1. Cadastro (responde sempre igual e envia um link por e-mail)
 < {% client.global.set("email", "ana-" + Date.now() + "@exemplo.com") %}
 POST {{api}}/contas/cadastro
 Content-Type: application/json
 
 { "nome": "Ana", "email": "{{email}}", "senha": "{{senha}}" }
 
-### 2. Login
+### 2. Link de confirmação, no Mailpit (o envio é em segundo plano: se vier o e-mail errado, repita)
+GET {{caixaDeEntrada}}/message/latest
+
+> {%
+    const link = response.body.Text.match(/#conta=(\S+)&token=(\S+)/)
+    client.global.set("conta", link[1])
+    client.global.set("token", link[2])
+%}
+
+### 3. Confirmar o e-mail com o link e a senha
+POST {{api}}/contas/confirmar-email
+Content-Type: application/json
+
+{ "conta": "{{conta}}", "token": "{{token}}", "senha": "{{senha}}" }
+
+### 4. Reenviar a confirmação (responde sempre igual; aqui nada é enviado, porque já confirmou)
+POST {{api}}/contas/reenviar-confirmacao
+Content-Type: application/json
+
+{ "email": "{{email}}" }
+
+### 5. Login (o cookie de sessão fica guardado)
 POST {{api}}/contas/login
 Content-Type: application/json
 
 { "email": "{{email}}", "senha": "{{senha}}" }
 
-### 3. Conta logada
+### 6. Conta logada
 GET {{api}}/contas/atual
 
-### 4. Criar a tag DDD
+### 7. Criar a tag DDD
 POST {{api}}/tags
 Content-Type: application/json
 
@@ -25,7 +49,7 @@ Content-Type: application/json
 
 > {% client.global.set("tagDdd", response.body) %}
 
-### 5. Criar a tag CQRS
+### 8. Criar a tag CQRS
 POST {{api}}/tags
 Content-Type: application/json
 
@@ -33,13 +57,13 @@ Content-Type: application/json
 
 > {% client.global.set("tagCqrs", response.body) %}
 
-### 6. Editar a tag CQRS
+### 9. Editar a tag CQRS
 PUT {{api}}/tags/{{tagCqrs}}
 Content-Type: application/json
 
-{ "nome": "CQRS", "cor": "roxo" }
+{ "nome": "CQRS", "cor": "violeta" }
 
-### 7. Criar um cartão com tags (sem coluna: entra em Quero aprender)
+### 10. Criar um cartão com tags (sem coluna: entra em Quero aprender)
 POST {{api}}/cartoes
 Content-Type: application/json
 
@@ -47,7 +71,7 @@ Content-Type: application/json
 
 > {% client.global.set("cartaoAgregados", response.body) %}
 
-### 8. Criar um cartão direto em Estudando
+### 11. Criar um cartão direto em Estudando
 POST {{api}}/cartoes
 Content-Type: application/json
 
@@ -55,35 +79,68 @@ Content-Type: application/json
 
 > {% client.global.set("cartaoCqrs", response.body) %}
 
-### 9. Editar o cartão
+### 12. Editar o cartão
 PUT {{api}}/cartoes/{{cartaoAgregados}}
 Content-Type: application/json
 
 { "titulo": "Estudar agregados e invariantes", "descricao": "Livro azul, capítulos 5 e 6", "tagIds": ["{{tagDdd}}"] }
 
-### 10. Mover para Estudando, antes do outro cartão
+### 13. Mover para Estudando, antes do outro cartão
 POST {{api}}/cartoes/{{cartaoAgregados}}/mover
 Content-Type: application/json
 
 { "coluna": "Estudando", "antesDeCartaoId": "{{cartaoCqrs}}" }
 
-### 11. Quadro
+### 14. Quadro
 GET {{api}}/quadro
 
-### 12. Quadro filtrado por tag (repita tagIds para mais de uma)
+### 15. Quadro filtrado por tag (repita tagIds para mais de uma)
 GET {{api}}/quadro?tagIds={{tagDdd}}
 
-### 13. Tags com a quantidade de cartões
+### 16. Tags com a quantidade de cartões
 GET {{api}}/tags
 
-### 14. Excluir a tag DDD (sai dos cartões)
+### 17. Excluir a tag DDD (sai dos cartões)
 DELETE {{api}}/tags/{{tagDdd}}
 
-### 15. Excluir o cartão
+### 18. Excluir o cartão
 DELETE {{api}}/cartoes/{{cartaoAgregados}}
 
-### 16. Logout
+### 19. Trocar a senha (as outras sessões caem e o cookie é renovado)
+POST {{api}}/contas/trocar-senha
+Content-Type: application/json
+
+{ "senhaAtual": "{{senha}}", "novaSenha": "{{senhaTrocada}}" }
+
+### 20. Logout (encerra as sessões da conta em todos os aparelhos)
 POST {{api}}/contas/logout
 
-### 17. Sem sessão, o quadro responde 401
+### 21. Sem sessão, o quadro responde 401
 GET {{api}}/quadro
+
+### 22. Esqueci a senha (responde sempre igual e envia um link por e-mail)
+POST {{api}}/contas/esqueci-a-senha
+Content-Type: application/json
+
+{ "email": "{{email}}" }
+
+### 23. Link de redefinição, no Mailpit
+GET {{caixaDeEntrada}}/message/latest
+
+> {%
+    const link = response.body.Text.match(/#conta=(\S+)&token=(\S+)/)
+    client.global.set("conta", link[1])
+    client.global.set("token", link[2])
+%}
+
+### 24. Redefinir a senha com o link
+POST {{api}}/contas/redefinir-senha
+Content-Type: application/json
+
+{ "conta": "{{conta}}", "token": "{{token}}", "novaSenha": "{{senhaRedefinida}}" }
+
+### 25. Login com a senha nova
+POST {{api}}/contas/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "senha": "{{senhaRedefinida}}" }

@@ -8,21 +8,10 @@ namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.Seguranca;
 public sealed class CookieTests : TestBase
 {
     [Test]
-    public async Task Cadastrar_DefineCookieDeAcessoHttpOnlySameSiteStrictESecure()
-    {
-        using var cliente = NovoCliente(guardarCookies: false);
-
-        var resposta = await CadastrarAsync(cliente, NovoEmail());
-
-        AssertCookieDeAcessoProtegido(CookieDeAcesso(resposta));
-    }
-
-    [Test]
     public async Task Entrar_DefineCookieDeAcessoHttpOnlySameSiteStrictESecure()
     {
-        var email = NovoEmail();
+        var email = await NovaContaConfirmadaAsync("senha-do-login-123");
         using var cliente = NovoCliente(guardarCookies: false);
-        await CadastrarAsync(cliente, email, "senha-do-login-123");
 
         var resposta = await EntrarAsync(cliente, email, "senha-do-login-123");
 
@@ -30,21 +19,14 @@ public sealed class CookieTests : TestBase
     }
 
     [Test]
-    public async Task CadastrarEEntrar_NaoDevolvemOTokenNoCorpo()
+    public async Task Entrar_NaoDevolveOTokenNoCorpo()
     {
-        var email = NovoEmail();
+        var email = await NovaContaConfirmadaAsync();
         using var cliente = NovoCliente(guardarCookies: false);
 
-        var cadastro = await CadastrarAsync(cliente, email, "senha-do-corpo-123");
-        var login = await EntrarAsync(cliente, email, "senha-do-corpo-123");
+        var login = await EntrarAsync(cliente, email, SenhaPadrao);
 
-        var tokenDoCadastro = CookieDeAcesso(cadastro)!.Value.ToString();
-        var tokenDoLogin = CookieDeAcesso(login)!.Value.ToString();
-        Assert.Multiple(async () =>
-        {
-            Assert.That(await cadastro.Content.ReadAsStringAsync(), Does.Not.Contain(tokenDoCadastro));
-            Assert.That(await login.Content.ReadAsStringAsync(), Does.Not.Contain(tokenDoLogin));
-        });
+        Assert.That(await login.Content.ReadAsStringAsync(), Does.Not.Contain(CookieDeAcesso(login)!.Value.ToString()));
     }
 
     [Test]
@@ -71,8 +53,9 @@ public sealed class CookieTests : TestBase
     }
 
     [Test]
-    public async Task Cadastrar_EmDevelopment_DefineCookieAccessTokenSemPrefixoHost()
+    public async Task Entrar_EmDevelopment_DefineCookieAccessTokenSemPrefixoHost()
     {
+        var email = await NovaContaConfirmadaAsync();
         using var factoryDeDevelopment = new ApiFactory(
             ContasApi.Database.ConnectionString,
             ApiFactory.ChaveDeAssinatura,
@@ -84,7 +67,7 @@ public sealed class CookieTests : TestBase
             HandleCookies = false,
         });
 
-        var resposta = await CadastrarAsync(cliente, NovoEmail());
+        var resposta = await EntrarAsync(cliente, email, SenhaPadrao);
 
         var cookie = SetCookieHeaderValue.ParseList(resposta.Headers.GetValues(HeaderNames.SetCookie).ToList()).Single();
         Assert.Multiple(() =>

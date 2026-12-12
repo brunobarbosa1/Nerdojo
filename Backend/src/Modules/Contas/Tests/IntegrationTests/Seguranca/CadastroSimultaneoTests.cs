@@ -9,13 +9,12 @@ namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.Seguranca;
 public sealed class CadastroSimultaneoTests : TestBase
 {
     [Test]
-    public async Task Cadastrar_QuandoSoACredencialDoOutroCadastroJaFoiGravada_Retorna409SemCookie()
+    public async Task Cadastrar_QuandoSoACredencialDoOutroCadastroJaFoiGravada_DaAMesmaResposta()
     {
         var email = NovoEmail();
         using var cliente = NovoCliente(guardarCookies: false);
         using var outroCliente = NovoCliente(guardarCookies: false);
         var primeiro = await CadastrarAsync(cliente, email);
-        Assert.That(primeiro.StatusCode, Is.EqualTo(HttpStatusCode.Created), await primeiro.Content.ReadAsStringAsync());
         await using (var conexao = new NpgsqlConnection(ContasApi.Database.ConnectionString))
         {
             await conexao.ExecuteAsync(
@@ -25,15 +24,12 @@ public sealed class CadastroSimultaneoTests : TestBase
 
         var segundo = await CadastrarAsync(outroCliente, email);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(segundo.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-            Assert.That(CookieDeAcesso(segundo), Is.Null);
-        });
+        Assert.That(primeiro.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+        await ConferirMesmaRespostaAsync(primeiro, segundo);
     }
 
     [Test]
-    public async Task Cadastrar_DuasVezesAoMesmoTempoComOMesmoEmail_UmaCriaEOutraRetorna409SemCookieNemDetalheInterno()
+    public async Task Cadastrar_DuasVezesAoMesmoTempoComOMesmoEmail_UmaCriaEAsDuasDaoAMesmaResposta()
     {
         for (var rodada = 1; rodada <= 5; rodada++)
         {
@@ -43,16 +39,11 @@ public sealed class CadastroSimultaneoTests : TestBase
 
             var respostas = await Task.WhenAll(CadastrarAsync(cliente, email), CadastrarAsync(outroCliente, email));
 
-            var recusada = respostas.SingleOrDefault(resposta => resposta.StatusCode == HttpStatusCode.Conflict);
-            Assert.That(
-                respostas.Select(resposta => resposta.StatusCode).Order(),
-                Is.EqualTo(new[] { HttpStatusCode.Created, HttpStatusCode.Conflict }));
-            var corpo = await recusada!.Content.ReadAsStringAsync();
-            Assert.Multiple(() =>
-            {
-                Assert.That(CookieDeAcesso(recusada), Is.Null);
-                Assert.That(corpo, Does.Not.Contain("ux_").And.Not.Contain("23505").And.Not.Contain(email));
-            });
+            await using var conexao = new NpgsqlConnection(ContasApi.Database.ConnectionString);
+            var contas = await conexao.ExecuteScalarAsync<int>("SELECT count(*) FROM contas.contas WHERE email = @Email", new { Email = email });
+            Assert.That(contas, Is.EqualTo(1));
+            Assert.That(respostas[0].StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+            await ConferirMesmaRespostaAsync(respostas[0], respostas[1]);
         }
     }
 }

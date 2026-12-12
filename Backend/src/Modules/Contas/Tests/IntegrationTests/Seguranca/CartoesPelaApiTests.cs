@@ -205,8 +205,8 @@ public sealed class CartoesPelaApiTests : TestBase
         var cartaoId = await CriarCartaoAsync(cliente, token, "Estudar DDD");
         await NoBancoAsync<int>(
             """
-            INSERT INTO quadro.cartoes (id, tenant_id, titulo, descricao, coluna, posicao, tag_ids)
-            SELECT gen_random_uuid(), cartao.tenant_id, cartao.titulo, cartao.descricao, cartao.coluna, cartao.posicao, cartao.tag_ids
+            INSERT INTO quadro.cartoes (id, tenant_id, titulo, descricao, coluna, posicao, tag_ids, criado_em, movido_em)
+            SELECT gen_random_uuid(), cartao.tenant_id, cartao.titulo, cartao.descricao, cartao.coluna, cartao.posicao, cartao.tag_ids, now(), now()
             FROM quadro.cartoes AS cartao
             CROSS JOIN generate_series(1, 998)
             WHERE cartao.id = @Id

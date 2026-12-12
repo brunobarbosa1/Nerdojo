@@ -18,12 +18,7 @@ internal sealed partial class ApplicationExceptionHandler(
     {
         var problemDetails = exception switch
         {
-            InvalidCommandException invalidCommand => new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Dados inválidos",
-                Extensions = { ["errors"] = invalidCommand.Errors },
-            },
+            InvalidCommandException invalidCommand => InvalidRequestResponse.ProblemFor(invalidCommand),
             TenantNotResolvedException => new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,
@@ -46,6 +41,12 @@ internal sealed partial class ApplicationExceptionHandler(
                 Status = StatusCodes.Status409Conflict,
                 Title = "Regra de negócio violada",
                 Detail = "Já existe um registro com esses dados.",
+            },
+            ConcurrentChangeException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Alteração simultânea",
+                Detail = "Estes dados foram alterados ao mesmo tempo. Confira e tente de novo.",
             },
             BadHttpRequestException badRequest => new ProblemDetails
             {

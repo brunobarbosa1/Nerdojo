@@ -1,9 +1,10 @@
 using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Options;
 
 namespace Service.Kanban.Study.API.Configuration.ReverseProxy;
 
-internal static class TrustedReverseProxy
+internal static partial class TrustedReverseProxy
 {
     public const string AddressesSection = "ReverseProxy:TrustedAddresses";
 
@@ -27,4 +28,16 @@ internal static class TrustedReverseProxy
 
         return services;
     }
+
+    public static void WarnWhenNoReverseProxyIsTrusted(this WebApplication app)
+    {
+        var trustsSomeProxy = app.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value.KnownProxies.Count > 0;
+        if (!trustsSomeProxy && !app.Environment.IsDevelopment())
+        {
+            LogNoTrustedProxy(app.Logger, AddressesSection);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{Setting} is empty: behind a reverse proxy, every visitor shares the same per-IP limits.")]
+    private static partial void LogNoTrustedProxy(ILogger logger, string setting);
 }

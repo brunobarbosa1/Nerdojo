@@ -13,9 +13,12 @@ public sealed class ApiFactory(
     string chaveDeAssinatura,
     string ambiente = "Testing",
     bool iniciaOsModulos = true,
-    int? leiturasAoMesmoTempo = null) : WebApplicationFactory<Program>
+    int? leiturasAoMesmoTempo = null,
+    IReadOnlyDictionary<string, string>? configuracao = null) : WebApplicationFactory<Program>
 {
     public const string IpDoProxy = "192.0.2.10";
+
+    public const string UrlPublica = "https://nerdojo.exemplo";
 
     public const string CabecalhoDeIpDoCliente = "X-Ip-Do-Cliente-Em-Teste";
 
@@ -28,6 +31,17 @@ public sealed class ApiFactory(
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Authentication:Jwt:SigningKey", chaveDeAssinatura);
         builder.UseSetting("ReverseProxy:TrustedAddresses:0", IpDoProxy);
+        builder.UseSetting("App:UrlPublica", UrlPublica);
+        builder.UseSetting("Email:Servidor", ContasApi.CaixaDeEntrada.Servidor);
+        builder.UseSetting("Email:Porta", $"{ContasApi.CaixaDeEntrada.Porta}");
+        builder.UseSetting("Email:Seguranca", "Nenhuma");
+        builder.UseSetting("Email:Remetente", "Nerdojo <nao-responda@nerdojo.exemplo>");
+        builder.UseSetting("Email:MaximoPorHora", "100000");
+        foreach (var (nome, valor) in configuracao ?? new Dictionary<string, string>())
+        {
+            builder.UseSetting(nome, valor);
+        }
+
         if (leiturasAoMesmoTempo is not null)
         {
             builder.UseSetting("RateLimiting:ReadsAtATime", $"{leiturasAoMesmoTempo}");

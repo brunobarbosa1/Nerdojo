@@ -9,11 +9,13 @@ internal static class TooManyRequestsResponse
 {
     private static readonly TimeSpan WaitWhenTheLimiterDoesNotKnow = TimeSpan.FromSeconds(1);
 
-    public static async ValueTask WriteAsync(OnRejectedContext context, CancellationToken cancellationToken)
+    public static ValueTask WriteAsync(OnRejectedContext context, CancellationToken cancellationToken) =>
+        WriteAsync(context.HttpContext, context.Lease);
+
+    public static async ValueTask WriteAsync(HttpContext httpContext, RateLimitLease lease)
     {
-        var wait = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter) ? retryAfter : WaitWhenTheLimiterDoesNotKnow;
+        var wait = lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter) ? retryAfter : WaitWhenTheLimiterDoesNotKnow;
         var seconds = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
-        var httpContext = context.HttpContext;
 
         httpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
 

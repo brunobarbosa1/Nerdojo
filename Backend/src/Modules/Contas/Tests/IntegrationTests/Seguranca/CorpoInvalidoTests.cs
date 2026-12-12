@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json.Nodes;
 using Service.Kanban.Study.Modules.Contas.IntegrationTests.SeedWork;
 
 namespace Service.Kanban.Study.Modules.Contas.IntegrationTests.Seguranca;
@@ -36,6 +37,8 @@ public sealed class CorpoInvalidoTests : TestBase
         Assert.Multiple(() =>
         {
             Assert.That(resposta.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(resposta.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
+            Assert.That(JsonNode.Parse(texto)!["errors"], Is.InstanceOf<JsonObject>());
             Assert.That(texto, Does.Not.Contain("System."));
             Assert.That(texto, Does.Not.Contain("Service.Kanban"));
             Assert.That(texto, Does.Not.Contain("Request"));

@@ -11,17 +11,18 @@ internal sealed class ObterQuadroQueryHandler(ISqlConnectionFactory sqlConnectio
     public async Task<QuadroDto> Handle(ObterQuadroQuery query, CancellationToken cancellationToken)
     {
         const string sql = $"""
-            SELECT tag.id AS "{nameof(TagDoCartaoDto.Id)}",
-                   tag.nome AS "{nameof(TagDoCartaoDto.Nome)}",
-                   tag.cor AS "{nameof(TagDoCartaoDto.Cor)}"
+            SELECT tag.id
             FROM quadro.v_tags AS tag
             ORDER BY lower(tag.nome), tag.id;
 
-            SELECT cartao.id AS "{nameof(CartaoDoQuadroRow.Id)}",
-                   cartao.titulo AS "{nameof(CartaoDoQuadroRow.Titulo)}",
-                   cartao.descricao AS "{nameof(CartaoDoQuadroRow.Descricao)}",
-                   cartao.coluna AS "{nameof(CartaoDoQuadroRow.Coluna)}",
-                   cartao.tag_ids AS "{nameof(CartaoDoQuadroRow.TagIds)}"
+            SELECT cartao.id AS "{nameof(CartaoDto.Id)}",
+                   cartao.titulo AS "{nameof(CartaoDto.Titulo)}",
+                   cartao.descricao AS "{nameof(CartaoDto.Descricao)}",
+                   cartao.coluna AS "{nameof(CartaoDto.Coluna)}",
+                   cartao.posicao AS "{nameof(CartaoDto.Posicao)}",
+                   cartao.tag_ids AS "{nameof(CartaoDto.TagIds)}",
+                   cartao.criado_em AS "{nameof(CartaoDto.CriadoEm)}",
+                   cartao.movido_em AS "{nameof(CartaoDto.MovidoEm)}"
             FROM quadro.v_cartoes AS cartao
             WHERE cardinality(@TagIds) = 0 OR cartao.tag_ids && @TagIds
             ORDER BY cartao.posicao, cartao.id
@@ -32,8 +33,8 @@ internal sealed class ObterQuadroQueryHandler(ISqlConnectionFactory sqlConnectio
             sql,
             new { TagIds = query.TagIds.ToArray() },
             cancellationToken: cancellationToken));
-        var tags = (await resultados.ReadAsync<TagDoCartaoDto>()).ToList();
-        var cartoesPorColuna = (await resultados.ReadAsync<CartaoDoQuadroRow>()).ToLookup(cartao => cartao.Coluna);
+        var tagsDoQuadro = (await resultados.ReadAsync<Guid>()).ToList();
+        var cartoesPorColuna = (await resultados.ReadAsync<CartaoDto>()).ToLookup(cartao => cartao.Coluna);
 
         return new QuadroDto
         {
@@ -41,18 +42,12 @@ internal sealed class ObterQuadroQueryHandler(ISqlConnectionFactory sqlConnectio
                 .Select(coluna => new ColunaDto
                 {
                     Coluna = coluna,
-                    Cartoes = cartoesPorColuna[coluna].Select(cartao => ParaDto(cartao, tags)).ToList(),
+                    Cartoes = cartoesPorColuna[coluna].Select(cartao => SoComTagsDoQuadro(cartao, tagsDoQuadro)).ToList(),
                 })
                 .ToList(),
         };
     }
 
-    private static CartaoDto ParaDto(CartaoDoQuadroRow cartao, List<TagDoCartaoDto> tags) =>
-        new()
-        {
-            Id = cartao.Id,
-            Titulo = cartao.Titulo,
-            Descricao = cartao.Descricao,
-            Tags = tags.Where(tag => cartao.TagIds.Contains(tag.Id)).ToList(),
-        };
+    private static CartaoDto SoComTagsDoQuadro(CartaoDto cartao, List<Guid> tagsDoQuadro) =>
+        cartao with { TagIds = tagsDoQuadro.Where(cartao.TagIds.Contains).ToArray() };
 }
