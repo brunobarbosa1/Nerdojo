@@ -7,7 +7,7 @@ Veja o ADR 0035.
 - **Inglês, por ser vocabulário de arquitetura:** camadas e pastas técnicas (`Domain`, `Application`, `Infrastructure`, `Tests`), building blocks (`Entity`, `ValueObject`, `TypedIdValueBase`, `IAggregateRoot`, `IBusinessRule`) e sufixos de padrão (`Command`, `CommandHandler`, `CommandValidator`, `Query`, `QueryHandler`, `Dto`, `DomainEvent`, `DomainEventHandler`, `Rule`, `Repository`, `EntityTypeConfiguration`, `Controller`, `Request`, `Module`, `Startup`, `CompositionRoot`, `Context`, `Permissions`). Nomes do .NET e das bibliotecas ficam como são.
 - **Português, por ser a linguagem do negócio:** módulos, agregados e entidades, propriedades, métodos de domínio, enums e seus valores, regras, eventos, mensagens de erro, testes de segurança, rotas da API, schemas, tabelas, colunas e views, e os tipos de domínio do front.
 - Identificadores **sem acento e sem cedilha**: `Cartao`, `Descricao`, `Posicao`, `cartoes`, `descricao`.
-- Padrão **nome em português + sufixo em inglês**: `CriarCartaoCommand`, `CriarCartaoCommandHandler`, `ObterQuadroQuery`, `CartaoDto`, `CartaoMovidoDomainEvent`, `TituloDoCartaoNaoPodeSerVazioRule`, `ICartaoRepository`, `CartoesController`, `CartaoId`.
+- Padrão **nome em português + sufixo em inglês**: `CriarCartaoCommand`, `CriarCartaoCommandHandler`, `ObterQuadroQuery`, `CartaoDto`, `CartaoMovidoDomainEvent`, `TituloDoCartaoDeveTerEntre1E100CaracteresRule`, `ICartaoRepository`, `CartoesController`, `CartaoId`.
 - Métodos de domínio são verbos no infinitivo: `cartao.MoverPara(...)`, `cartao.Editar(...)`, `tag.Renomear(...)`.
 - `tenant_id` continua em inglês (conceito de infraestrutura, ADR 0033).
 - A documentação do projeto é em português.
@@ -34,7 +34,7 @@ Veja o ADR 0035.
 | Tipo | Sufixo | Exemplo |
 |---|---|---|
 | Evento de domínio | `DomainEvent` | `CartaoMovidoDomainEvent` |
-| Regra | `Rule` | `TituloDoCartaoNaoPodeSerVazioRule` |
+| Regra | `Rule` | `TituloDoCartaoDeveTerEntre1E100CaracteresRule` |
 | Id tipado | `Id` | `CartaoId` |
 | Comando | `Command` | `CriarCartaoCommand` |
 | Consulta | `Query` | `ObterQuadroQuery` |
@@ -43,6 +43,7 @@ Veja o ADR 0035.
 | Repositório | `I{Agregado}Repository` | `ICartaoRepository` |
 | Configuração EF | `EntityTypeConfiguration` | `CartaoEntityTypeConfiguration` |
 | DTO | `Dto` | `CartaoDto` |
+| Linha lida pelo Dapper, interna à query | `Row` | `CartaoDoQuadroRow` |
 | Controller | `{Recurso}Controller`, recurso no plural | `CartoesController` |
 | Request HTTP | `Request` | `CriarCartaoRequest` |
 

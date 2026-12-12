@@ -19,4 +19,6 @@ Global (sem tenant), schema `contas`. Cadastro, login e sessão. O id da conta �
 | (sem command) | `POST /api/v1/contas/logout` | Apaga o cookie; não revoga o token (ADR 0036) |
 | `ObterContaAtualQuery` | `GET /api/v1/contas/atual` | |
 
+O formato e o tamanho do e-mail (até 254) são conferidos só no validator, não no domínio.
+
 E-mail duplicado em corrida é barrado pelo índice único e responde 409.

@@ -14,6 +14,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
     restart: unless-stopped
     logging: &log-rotation
       driver: json-file
@@ -23,6 +26,7 @@ services:
 
   api:
     build: ./Backend
+    init: true
     depends_on:
       database:
         condition: service_healthy

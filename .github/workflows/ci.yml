@@ -35,7 +35,17 @@ jobs:
       - name: Security tests (Testcontainers / Docker)
         run: dotnet test --no-build -c Release --filter "FullyQualifiedName~IntegrationTests"
 
-      - name: API image
-        run: docker build .
+      - name: API container stops when it cannot start
+        working-directory: .
+        env:
+          COMPOSE_FILE: docker-compose.yml
+          POSTGRES_PASSWORD: ci
+          JWT_SIGNING_KEY: ci
+        run: |
+          docker compose build api
+          status=0
+          timeout 90 docker compose run --rm api || status=$?
+          echo "exit code: $status"
+          test "$status" -ne 0 && test "$status" -ne 124
 
   # frontend: job adicionado na fase F1 (lint, test, build em Frontend/)

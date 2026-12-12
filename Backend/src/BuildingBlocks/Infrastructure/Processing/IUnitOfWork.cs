@@ -4,5 +4,5 @@ internal interface IUnitOfWork
 {
     Task BeginAsync(CancellationToken cancellationToken);
 
-    Task<int> CommitAsync(CancellationToken cancellationToken);
+    Task CommitAsync(CancellationToken cancellationToken);
 }

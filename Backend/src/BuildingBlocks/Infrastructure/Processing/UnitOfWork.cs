@@ -30,20 +30,18 @@ internal sealed class UnitOfWork(
             cancellationToken);
     }
 
-    public async Task<int> CommitAsync(CancellationToken cancellationToken)
+    public async Task CommitAsync(CancellationToken cancellationToken)
     {
         await domainEventsDispatcher.DispatchEventsAsync(cancellationToken);
 
         try
         {
-            var changes = await context.SaveChangesAsync(cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
 
             if (_tenantTransaction is not null)
             {
                 await _tenantTransaction.CommitAsync(cancellationToken);
             }
-
-            return changes;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {

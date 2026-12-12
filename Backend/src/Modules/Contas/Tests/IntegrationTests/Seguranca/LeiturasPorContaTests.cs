@@ -105,6 +105,76 @@ public sealed class LeiturasPorContaTests : TestBase
         });
     }
 
+    [Test]
+    public async Task Alterar_ComOPoolDeEscritaDoQuadroEsgotado_Retorna503ELoginSegueNormal()
+    {
+        const int conexoesDeEscritaDoQuadro = 20;
+        using var cliente = NovoCliente(guardarCookies: false);
+        var tokens = new List<string>();
+        for (var conta = 1; conta <= conexoesDeEscritaDoQuadro + 1; conta++)
+        {
+            tokens.Add(await CadastrarERetornarTokenAsync());
+        }
+
+        await using var conexao = new NpgsqlConnection(ContasApi.Database.ConnectionString);
+        await conexao.OpenAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+        await conexao.ExecuteAsync("LOCK TABLE quadro.tags IN ACCESS EXCLUSIVE MODE", transaction: transacao);
+
+        var alteracoes = tokens
+            .Select(token => cliente.SendAsync(ComToken(HttpMethod.Post, "/api/v1/tags", token, JsonContent.Create(new { nome = "DDD", cor = "azul" }))))
+            .ToList();
+        var semConexao = await await Task.WhenAny(alteracoes);
+        var login = await EntrarAsync(cliente, NovoEmail(), "senha-qualquer-123");
+        await transacao.CommitAsync();
+        var respostas = await Task.WhenAll(alteracoes);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(semConexao.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+            Assert.That(semConexao.Headers.RetryAfter?.Delta, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(1)));
+            Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Created), Is.EqualTo(conexoesDeEscritaDoQuadro));
+        });
+    }
+
+    [Test]
+    public async Task ObterQuadro_ComLeitoresLentosDeMuitasContas_RespeitaOTetoDaApiELoginSegueNormal()
+    {
+        const int contas = 2;
+        using var factory = new ApiFactory(ContasApi.Database.ConnectionString, ApiFactory.ChaveDeAssinatura, iniciaOsModulos: false, leiturasAoMesmoTempo: contas * LeiturasAoMesmoTempo);
+        factory.UseKestrel(0);
+        factory.StartServer();
+        using var cliente = factory.CreateClient();
+        var tokenDeOutraConta = await CadastrarERetornarTokenAsync();
+        var leitoresLentos = new List<HttpResponseMessage>();
+        for (var conta = 1; conta <= contas; conta++)
+        {
+            var token = await CadastrarERetornarTokenAsync();
+            await EncherContaAsync(token);
+            for (var leitor = 1; leitor <= LeiturasAoMesmoTempo; leitor++)
+            {
+                leitoresLentos.Add(await cliente.SendAsync(ComToken(HttpMethod.Get, "/api/v1/quadro", token), HttpCompletionOption.ResponseHeadersRead));
+            }
+        }
+
+        using var acimaDoTeto = await cliente.SendAsync(ComToken(HttpMethod.Get, "/api/v1/quadro", tokenDeOutraConta));
+        using var login = await EntrarAsync(cliente, NovoEmail(), "senha-qualquer-123");
+        var alteracao = await StatusAsync(cliente, HttpMethod.Post, "/api/v1/cartoes", tokenDeOutraConta, new { titulo = "cartão" });
+        leitoresLentos.ForEach(leitor => leitor.Dispose());
+
+        await ConferirRecusaPorExcessoAsync(acimaDoTeto);
+        Assert.Multiple(() =>
+        {
+            Assert.That(leitoresLentos.Select(leitor => leitor.StatusCode), Has.All.EqualTo(HttpStatusCode.OK));
+            Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(alteracao, Is.EqualTo(HttpStatusCode.Created));
+        });
+        Assert.That(
+            () => StatusAsync(cliente, HttpMethod.Get, "/api/v1/quadro", tokenDeOutraConta).GetAwaiter().GetResult(),
+            Is.EqualTo(HttpStatusCode.OK).After(5).Seconds.PollEvery(100).MilliSeconds);
+    }
+
     private static async Task<HttpStatusCode> StatusAsync(HttpClient cliente, HttpMethod metodo, string rota, string token, object? corpo = null)
     {
         using var resposta = await cliente.SendAsync(ComToken(metodo, rota, token, corpo is null ? null : JsonContent.Create(corpo)));

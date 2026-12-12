@@ -46,6 +46,16 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseMiddleware<CorrelationIdMiddleware>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwaggerUI(swagger =>
+    {
+        swagger.DocumentTitle = "Kanban de Estudos";
+        swagger.SwaggerEndpoint("/openapi/v1.json", "Kanban de Estudos v1");
+    });
+}
+
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseMiddleware<TenantResolutionMiddleware>();

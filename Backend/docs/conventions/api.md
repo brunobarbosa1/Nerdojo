@@ -1,6 +1,6 @@
 # Convenções: API
 
-Referência viva: `src/API/Service.Kanban.Study.API/Modules/{Contas,Quadro}` (criados na B1 e na B2). Rotas e nomes em português (ADR 0035), sem comentários no código.
+Referência viva: `src/API/Service.Kanban.Study.API/Modules/{Contas,Quadro}`. Rotas e nomes em português (ADR 0035), sem comentários no código.
 
 ## Estrutura
 
@@ -41,7 +41,7 @@ Regras:
 - Toda rota de negócio começa por `api/v1/` (decisão do usuário em 2026-12-11); `/health` e `/openapi` ficam fora do prefixo. Um `v2` só nasce com uma mudança incompatível, e as rotas `v1` continuam até o front migrar.
 - Rotas em português, como na tabela da seção 4 do plano: `api/v1/contas/...`, `api/v1/quadro`, `api/v1/cartoes`, `api/v1/tags`. Ids na rota com constraint: `{id:guid}`.
 - Verbos: `POST` cria (`201` com o id), `PUT {id}` altera (`204`), `POST {id}/{acao}` para ações de negócio que não são CRUD (`mover`), `DELETE {id}` exclui (`204`), `GET` lê (`ActionResult<T>`; `NotFound()` quando a query devolve null).
-- **Toda** action: `[HasPermission({Modulo}Permissions.X)]` ou `[AllowAnonymous]`, nunca os dois (somando os atributos do controller). ✅ `ControllerActions_HavePermissionOrAllowAnonymous` e `ControllerActions_DoNotCombineAllowAnonymousWithPermission`; o host também não sobe sem isso (`EndpointsPermissionGuard`). Todas as rotas do plano exigem `QuadroPermissions.Gerenciar`. Anônimo só em cadastro, login, health e OpenAPI. Hoje o OpenAPI é anônimo em qualquer ambiente; a B5 o restringe a Development, como no plano.
+- **Toda** action: `[HasPermission({Modulo}Permissions.X)]` ou `[AllowAnonymous]`, nunca os dois (somando os atributos do controller). ✅ `ControllerActions_HavePermissionOrAllowAnonymous` e `ControllerActions_DoNotCombineAllowAnonymousWithPermission`; o host também não sobe sem isso (`EndpointsPermissionGuard`). Todas as rotas do plano exigem `QuadroPermissions.Gerenciar`. Anônimo só em cadastro, login, health e OpenAPI.
 - Documente respostas com `[ProducesResponseType<T>(...)]`.
 - `CancellationToken cancellationToken` como último parâmetro, repassado à fachada.
 - Requests: `public sealed record {CasoDeUso}Request(...)` sem os ids que vêm da rota e **sem `tenantId`**: o tenant vem só da claim `tenant_id` (ADR 0033).
@@ -52,10 +52,10 @@ Regras:
 - O id de um registro novo é sempre gerado no servidor; requests de criação não têm campo de id.
 - Falha transitória do banco (pool esgotado, conexão recusada) responde 503 com `Retry-After`, nunca 500 (`DatabaseAvailability`, ADR 0040).
 - O IP do cliente só vem de `X-Forwarded-For` quando a conexão é de um endereço em `ReverseProxy:TrustedAddresses` (ADR 0040). Use `Connection.RemoteIpAddress`; nunca leia o header.
-- `/openapi` só existe em Development.
+- `/openapi/v1.json` e a tela do Swagger em `/swagger` só existem em Development (ADR 0040).
 - Todo 429 responde com Problem Details e `Retry-After` em segundos (`TooManyRequestsResponse`, no `OnRejected` do rate limiter).
 - Campo obrigatório ausente chega nulo ao command e é recusado pelo validator, junto com os erros dos outros campos (`SuppressImplicitRequiredAttributeForNonNullableReferenceTypes` no `Program.cs`). Por isso todo campo de texto obrigatório precisa de `NotEmpty` no validator: sem ele, o nulo vira 500.
 - Corpo da requisição: no máximo 64 KB em todas as rotas (`MaxRequestBodySize` do Kestrel, no `Program.cs`). Acima disso, 413. O `TestServer` ignora esse limite; `LimiteDeCorpoTests` sobe o Kestrel de verdade (`UseKestrel`).
 - Rotas anônimas que recebem credenciais ou criam contas usam `[EnableRateLimiting(RateLimitPolicies.X)]` (ADR 0036).
-- Alterações (tudo que não é `GET`, `HEAD` ou `OPTIONS`) de uma mesma conta passam uma por vez, com fila de 20; acima disso, 429 (`RateLimitPolicies.ConcurrencyPerAccount`, ADR 0038); leituras, 4 por vez com 20 em espera, e a vaga dura até o fim da resposta (ADR 0040). É um limite global do rate limiter, então uma rota nova já entra sem atributo; por isso toda alteração de estado fica em `POST`, `PUT` ou `DELETE`, nunca em `GET`. Por isso `UseRateLimiter` vem depois de `UseAuthentication` no `Program.cs`: não inverta.
+- Alterações (tudo que não é `GET`, `HEAD` ou `OPTIONS`) de uma mesma conta passam uma por vez, com fila de 20; acima disso, 429 (`RateLimitPolicies.ConcurrencyPerAccount`, ADR 0038); leituras, 4 por vez com 20 em espera, e no máximo 40 na API inteira; a vaga dura até o fim da resposta (ADR 0040). É um limite global do rate limiter, então uma rota nova já entra sem atributo; por isso toda alteração de estado fica em `POST`, `PUT` ou `DELETE`, nunca em `GET`. Por isso `UseRateLimiter` vem depois de `UseAuthentication` no `Program.cs`: não inverta.
 - Registro do módulo no host: `API/Configuration/Modules/ModulesConfiguration.cs`, o único arquivo que conhece a Infrastructure dos módulos. Controllers não precisam de registro.

@@ -1,6 +1,6 @@
 # Convenções: camada de aplicação
 
-Referência viva: `src/Modules/{Contas,Quadro}/Application` (o primeiro caso de uso chega na B1). Nomes seguem o ADR 0035, e o código não tem comentários.
+Referência viva: `src/Modules/{Contas,Quadro}/Application`. Nomes seguem o ADR 0035, e o código não tem comentários.
 
 ## Pastas: uma por caso de uso
 
@@ -33,14 +33,16 @@ internal sealed class CriarTagCommandHandler(
 {
     public async Task<Guid> Handle(CriarTagCommand command, CancellationToken cancellationToken)
     {
-        var tag = Tag.Criar(command.Nome, Cor.Criar(command.Cor), verificador);
+        var quantidadeDeTagsNoQuadro = await tagRepository.ContarAsync(cancellationToken);
+        var tag = Tag.Criar(command.Nome, Cor.Criar(command.Cor), quantidadeDeTagsNoQuadro, verificador);
+
         await tagRepository.AdicionarAsync(tag, cancellationToken);
         return tag.Id.Value;
     }
 }
 ```
 
-O handler **só orquestra**: converte primitivos em tipos de domínio, carrega o agregado, chama **um** método e adiciona o agregado se for novo. Proibido no handler:
+O handler **só orquestra**: converte primitivos em tipos de domínio, carrega o agregado, chama um ou mais métodos **do mesmo agregado** e adiciona o agregado se for novo. Proibido no handler:
 
 - `if` com regra de negócio (vai para o agregado como `Rule`);
 - `SaveChanges`, transações, travas, log de entrada e saída, validação de formato (o pipeline faz). Em módulo por tenant, o pipeline abre a transação e pega a trava da conta antes do handler, então os commands de uma mesma conta rodam um por vez (ADR 0038): o handler pode ler e depois gravar (cota, unicidade, última posição) sem se preocupar com outro command da mesma conta;

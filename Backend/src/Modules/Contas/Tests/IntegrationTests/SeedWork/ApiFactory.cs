@@ -12,7 +12,8 @@ public sealed class ApiFactory(
     string connectionString,
     string chaveDeAssinatura,
     string ambiente = "Testing",
-    bool iniciaOsModulos = true) : WebApplicationFactory<Program>
+    bool iniciaOsModulos = true,
+    int? leiturasAoMesmoTempo = null) : WebApplicationFactory<Program>
 {
     public const string IpDoProxy = "192.0.2.10";
 
@@ -27,6 +28,11 @@ public sealed class ApiFactory(
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Authentication:Jwt:SigningKey", chaveDeAssinatura);
         builder.UseSetting("ReverseProxy:TrustedAddresses:0", IpDoProxy);
+        if (leiturasAoMesmoTempo is not null)
+        {
+            builder.UseSetting("RateLimiting:ReadsAtATime", $"{leiturasAoMesmoTempo}");
+        }
+
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, IpDoClienteStartupFilter>());
         if (!iniciaOsModulos)
         {

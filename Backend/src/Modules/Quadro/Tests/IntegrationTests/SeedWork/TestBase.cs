@@ -1,4 +1,3 @@
-using Service.Kanban.Study.BuildingBlocks.Domain;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using Service.Kanban.Study.BuildingBlocks.Testing.Integration;
 using Service.Kanban.Study.Modules.Quadro.Application.Contracts;
@@ -14,18 +13,14 @@ public abstract class TestBase
 
     protected Guid TenantId { get; private set; }
 
-    protected ExecutionContextMock ExecutionContext { get; private set; } = null!;
-
     [SetUp]
     public async Task BeforeEachTest()
     {
         await QuadroDatabase.Database.TruncateSchemasAsync(QuadroStartup.Schema);
 
-        ExecutionContext = new ExecutionContextMock(Guid.NewGuid());
-
         QuadroStartup.Initialize(new ModuleStartupContext(
             QuadroDatabase.Database.ConnectionString,
-            ExecutionContext,
+            new ExecutionContextMock(Guid.NewGuid()),
             NullLoggerFactory.Instance));
 
         TenantId = Guid.NewGuid();
@@ -36,7 +31,6 @@ public abstract class TestBase
     public async Task AfterEachTest()
     {
         await QuadroStartup.StopAsync();
-        SystemClock.Reset();
     }
 
     protected void SwitchToTenant(Guid tenantId)

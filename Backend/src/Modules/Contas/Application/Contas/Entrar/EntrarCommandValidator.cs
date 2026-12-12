@@ -1,4 +1,5 @@
 using Service.Kanban.Study.BuildingBlocks.Application.Validation;
+using Service.Kanban.Study.Modules.Contas.Domain.Contas.Rules;
 using FluentValidation;
 
 namespace Service.Kanban.Study.Modules.Contas.Application.Contas.Entrar;
@@ -15,6 +16,7 @@ internal sealed class EntrarCommandValidator : AbstractValidator<EntrarCommand>
             .WithoutControlCharacters().WithMessage("Informe um e-mail válido.");
         RuleFor(command => command.Senha)
             .NotEmpty().WithMessage("Informe a senha.")
-            .MaximumLength(128).WithMessage("A senha deve ter entre 8 e 128 caracteres.");
+            .MaximumLength(SenhaDeveTerEntre8E128CaracteresRule.TamanhoMaximo)
+            .WithMessage($"A senha deve ter entre {SenhaDeveTerEntre8E128CaracteresRule.TamanhoMinimo} e {SenhaDeveTerEntre8E128CaracteresRule.TamanhoMaximo} caracteres.");
     }
 }
