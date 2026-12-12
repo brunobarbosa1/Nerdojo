@@ -28,7 +28,7 @@ Termos da seção 4 do plano. No código, sem acento nem cedilha (ADR 0035).
 | Mover | `Cartao.MoverPara` | Levar um cartão para qualquer coluna ou mudar a ordem dentro dela. `antesDe` é o cartão que fica logo abaixo do movido; `depoisDe`, o que fica logo acima. Com os dois, o cartão entra logo depois do `depoisDe`, mesmo que haja outros entre eles (cartões ocultos pelo filtro). Sem nenhum, vai para o fim da coluna. Se já está no lugar pedido, nada acontece | Quadro |
 | Filtrar | `ObterQuadroQuery` | Mostrar só os cartões com pelo menos uma das tags escolhidas. As três colunas aparecem sempre | Quadro |
 | Tag | `Tag`, `TagId` | Rótulo livre com nome único no quadro (sem diferenciar maiúsculas) e uma cor. No máximo 100 por conta | Quadro |
-| Cor | `Cor` | Uma das 8 cores da paleta fixa de tags, guardada pelo nome: `cinza`, `vermelho`, `laranja`, `amarelo`, `verde`, `azul`, `roxo`, `rosa`. O front escolhe o tom de cada uma | Quadro |
+| Cor | `Cor` | Uma das 8 cores da paleta fixa de tags, guardada pelo nome: `azul`, `verde`, `ambar`, `vermelho`, `violeta`, `rosa`, `ciano`, `laranja`. O front escolhe o tom de cada uma | Quadro |
 | Renomear | `Tag.Renomear` | Trocar o nome da tag, mantendo-o único no quadro | Quadro |
 | Alterar a cor | `Tag.AlterarCor` | Trocar a cor da tag por outra da paleta | Quadro |
 | Excluir tag | `Tag.Excluir` | Apagar a tag. Ela sai de todos os cartões da conta na mesma transação (`TagExcluidaDomainEventHandler`) | Quadro |

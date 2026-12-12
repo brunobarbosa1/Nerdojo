@@ -6,7 +6,7 @@ namespace Service.Kanban.Study.Modules.Quadro.Domain.Tags;
 public sealed record Cor : ValueObject
 {
     public static readonly IReadOnlyList<string> Paleta =
-        ["cinza", "vermelho", "laranja", "amarelo", "verde", "azul", "roxo", "rosa"];
+        ["azul", "verde", "ambar", "vermelho", "violeta", "rosa", "ciano", "laranja"];
 
     private Cor(string valor)
     {

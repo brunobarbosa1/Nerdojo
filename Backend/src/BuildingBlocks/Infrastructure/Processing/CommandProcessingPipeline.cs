@@ -5,6 +5,7 @@ using Service.Kanban.Study.BuildingBlocks.Application.Validation;
 using Service.Kanban.Study.BuildingBlocks.Domain;
 using Service.Kanban.Study.BuildingBlocks.Infrastructure.Modules;
 using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -100,16 +101,18 @@ internal sealed class CommandProcessingPipeline(
         var validatorInterface = typeof(IValidator<>).MakeGenericType(command.GetType());
         var validators = serviceProvider.GetServices(validatorInterface).OfType<IValidator>();
 
-        var errors = new List<string>();
+        var errors = new List<ValidationFailure>();
         foreach (var validator in validators)
         {
             var result = await validator.ValidateAsync(new ValidationContext<object>(command), cancellationToken);
-            errors.AddRange(result.Errors.Select(error => error.ErrorMessage));
+            errors.AddRange(result.Errors);
         }
 
         if (errors.Count > 0)
         {
-            throw new InvalidCommandException(errors);
+            throw new InvalidCommandException(errors
+                .GroupBy(error => error.PropertyName, error => error.ErrorMessage)
+                .ToDictionary(property => property.Key, property => property.Distinct().ToArray()));
         }
     }
 }

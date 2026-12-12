@@ -28,6 +28,8 @@ public sealed class ContasController(
 {
     private const string LoginInvalido = "E-mail ou senha inválidos";
 
+    private const string LinkRecusado = "Link inválido ou vencido";
+
     private const int PedidosPorEmail = 3;
 
     private const int TentativasPorConta = 10;
@@ -67,7 +69,7 @@ public sealed class ContasController(
 
         return confirmado
             ? NoContent()
-            : Problem(statusCode: StatusCodes.Status400BadRequest, title: "Link inválido ou vencido, ou senha incorreta");
+            : Problem(statusCode: StatusCodes.Status400BadRequest, title: LinkRecusado, detail: "O link é inválido ou venceu, ou a senha está incorreta.");
     }
 
     [HttpPost("reenviar-confirmacao")]
@@ -107,7 +109,7 @@ public sealed class ContasController(
             cancellationToken);
         if (!redefinida)
         {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Link inválido ou vencido");
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: LinkRecusado, detail: "O link é inválido ou venceu. Peça um novo.");
         }
 
         sessoesVigentes.Esquecer(request.Conta);
@@ -157,7 +159,7 @@ public sealed class ContasController(
             cancellationToken);
         if (sessao is null)
         {
-            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Senha atual incorreta");
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Senha atual incorreta", detail: "Senha atual incorreta.");
         }
 
         sessoesVigentes.Esquecer(User);

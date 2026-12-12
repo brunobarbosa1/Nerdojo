@@ -47,6 +47,8 @@ Regras:
 - Requests: `public sealed record {CasoDeUso}Request(...)` sem os ids que vêm da rota e **sem `tenantId`**: o tenant vem só da claim `tenant_id` (ADR 0033).
 - A action não contém `if` de negócio, não acessa banco e não referencia Domain nem Infrastructure de módulo (✅ teste de arquitetura).
 - Erros: deixe as exceções subirem. `ApplicationExceptionHandler` mapeia validação → 400, `TenantNotResolvedException` → 403, `NotFoundException` → 404, regra de negócio → 409, violação de índice único do PostgreSQL (23505, que o unit of work converte em `UniqueConstraintViolationException`; o serviço de credenciais do Contas lança a mesma exceção quando o Identity acusa e-mail duplicado) → 409 genérico e `BadHttpRequestException` do Kestrel → o status dela (413 para corpo grande), em Problem Details, sem nomes internos de classe ou de claim.
+- O 400 traz `errors` como objeto por campo, em camelCase (`{ "titulo": ["..."] }`), tanto para validação quanto para JSON malformado (`InvalidRequestResponse`). `title` e `detail` são em português.
+- Rota anônima que aceita e-mail ou id de conta no corpo: `[LimitPerHour(n)]`, com o request implementando `IRateLimitedRequest`, além do limite por IP (ADR 0041).
 - JSON que não cabe no request (tipo errado, GUID inválido, JSON truncado) responde 400 sem o texto da exceção: `AllowInputFormatterExceptionMessages = false` no `Program.cs`. O texto padrão traz o nome completo do tipo do request (`CorpoInvalidoTests`).
 - ✅ `ControllerActions_DoNotEscapeTheControllerRoute`: nenhuma action usa rota começando por `/` ou `~/`, que ignoraria o prefixo `api/v1` do controller.
 - O id de um registro novo é sempre gerado no servidor; requests de criação não têm campo de id.

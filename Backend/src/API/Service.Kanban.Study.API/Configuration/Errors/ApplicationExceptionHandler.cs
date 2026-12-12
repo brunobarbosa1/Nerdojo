@@ -18,12 +18,7 @@ internal sealed partial class ApplicationExceptionHandler(
     {
         var problemDetails = exception switch
         {
-            InvalidCommandException invalidCommand => new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Dados inválidos",
-                Extensions = { ["errors"] = invalidCommand.Errors },
-            },
+            InvalidCommandException invalidCommand => InvalidRequestResponse.ProblemFor(invalidCommand),
             TenantNotResolvedException => new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,

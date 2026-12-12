@@ -14,6 +14,8 @@ Por tenant (cada conta tem um quadro), schema `quadro`. As colunas são fixas: `
 
 `Posicao` é um value object de fractional indexing (ADR 0039). Mover grava só o cartão movido; sem espaço entre os vizinhos, a coluna é rebalanceada na mesma transação.
 
+O cartão guarda quando foi criado (`criado_em`) e quando mudou de coluna pela última vez (`movido_em`); reordenar dentro da coluna não muda a data. Um cartão novo tem as duas iguais. Nos cartões anteriores à B6, as duas são a data da migração.
+
 ## Agregado `Tag`
 
 | Método | O que faz | Regras | Evento |
@@ -36,6 +38,8 @@ Por tenant (cada conta tem um quadro), schema `quadro`. As colunas são fixas: `
 | `CriarTagCommand` | `POST /api/v1/tags` |
 | `EditarTagCommand` | `PUT /api/v1/tags/{id}` |
 | `ExcluirTagCommand` | `DELETE /api/v1/tags/{id}` |
+
+`ObterQuadroQuery` devolve, em cada cartão, `id`, `titulo`, `descricao`, `coluna`, `posicao`, `tagIds`, `criadoEm` e `movidoEm`. Nome e cor das tags vêm de `ObterTagsQuery`, e id de tag que não é do quadro não aparece.
 
 ## Garantias
 

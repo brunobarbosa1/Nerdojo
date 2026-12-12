@@ -61,7 +61,7 @@ Content-Type: application/json
 PUT {{api}}/tags/{{tagCqrs}}
 Content-Type: application/json
 
-{ "nome": "CQRS", "cor": "roxo" }
+{ "nome": "CQRS", "cor": "violeta" }
 
 ### 10. Criar um cartão com tags (sem coluna: entra em Quero aprender)
 POST {{api}}/cartoes
