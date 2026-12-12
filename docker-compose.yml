@@ -9,14 +9,25 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}
     volumes:
       - database-data:/var/lib/postgresql/data
+    networks:
+      - dados
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 3s
       retries: 10
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
+    pids_limit: 256
     restart: unless-stopped
     logging: &log-rotation
       driver: json-file
@@ -24,16 +35,72 @@ services:
         max-size: 10m
         max-file: "3"
 
-  api:
+  migracao:
+    image: ${COMPOSE_PROJECT_NAME}-api
     build: ./Backend
     init: true
+    command: ["migrate"]
     depends_on:
       database:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Database: Host=database;Port=5432;Database=${POSTGRES_DB:-app};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}
-      Database__MigrateOnStartup: "true"
+    networks:
+      - dados
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 256
+    restart: "no"
+    logging: *log-rotation
+
+  acesso:
+    image: postgres:17-alpine
+    entrypoint: ["sh", "/acesso-da-api.sh"]
+    depends_on:
+      migracao:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: database
+      PGDATABASE: ${POSTGRES_DB:-app}
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}
+      POSTGRES_API_PASSWORD: ${POSTGRES_API_PASSWORD:-}
+    volumes:
+      - ./deploy/acesso-da-api.sh:/acesso-da-api.sh:ro
+    networks:
+      - dados
+    user: postgres
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/lib/postgresql/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
+    restart: "no"
+    logging: *log-rotation
+
+  api:
+    image: ${COMPOSE_PROJECT_NAME}-api
+    build: ./Backend
+    init: true
+    depends_on:
+      acesso:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Database: Host=database;Port=5432;Database=${POSTGRES_DB:-app};Username=nerdojo_api;Password=${POSTGRES_API_PASSWORD:-}
+      ReverseProxy__TrustedAddresses__0: &endereco-do-web ${REDE_DO_SITE:-172.31.240}.10
       Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY:?defina JWT_SIGNING_KEY no .env (veja .env.example)}
       App__UrlPublica: ${APP_URL_PUBLICA:?defina APP_URL_PUBLICA no .env (veja .env.example)}
       Email__Servidor: ${EMAIL_SERVIDOR:?defina EMAIL_SERVIDOR no .env (veja .env.example)}
@@ -43,6 +110,9 @@ services:
       Email__Senha: ${EMAIL_SENHA?defina EMAIL_SENHA no .env (veja .env.example)}
       Email__Remetente: ${EMAIL_REMETENTE:?defina EMAIL_REMETENTE no .env (veja .env.example)}
       Email__MaximoPorHora: ${EMAIL_MAXIMO_POR_HORA:-200}
+    networks:
+      - dados
+      - borda
     read_only: true
     tmpfs:
       - /tmp
@@ -55,5 +125,67 @@ services:
     restart: unless-stopped
     logging: *log-rotation
 
+  web:
+    build: ./Frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      APP_URL_PUBLICA: ${APP_URL_PUBLICA:?defina APP_URL_PUBLICA no .env (veja .env.example)}
+    ports:
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+    networks:
+      borda:
+        ipv4_address: *endereco-do-web
+    volumes:
+      - certificados:/etc/letsencrypt:ro
+      - desafio-acme:/var/www/acme:ro
+      - respostas-em-espera:/var/cache/nginx
+    read_only: true
+    tmpfs:
+      - /run
+      - /etc/nginx/conf.d
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - NET_BIND_SERVICE
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    restart: unless-stopped
+    logging: *log-rotation
+
+  certbot:
+    image: certbot/certbot:v5.11.0
+    profiles:
+      - certificado
+    volumes:
+      - certificados:/etc/letsencrypt
+      - desafio-acme:/var/www/acme
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+
+networks:
+  dados:
+    internal: true
+  borda:
+    ipam:
+      config:
+        - subnet: ${REDE_DO_SITE:-172.31.240}.0/24
+
 volumes:
   database-data:
+  certificados:
+  desafio-acme:
+  respostas-em-espera:

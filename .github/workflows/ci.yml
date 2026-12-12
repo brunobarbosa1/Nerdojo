@@ -40,6 +40,7 @@ jobs:
         env:
           COMPOSE_FILE: docker-compose.yml
           POSTGRES_PASSWORD: ci
+          POSTGRES_API_PASSWORD: ci
           JWT_SIGNING_KEY: ci
           APP_URL_PUBLICA: https://ci.invalid
           EMAIL_SERVIDOR: ci.invalid
@@ -54,6 +55,14 @@ jobs:
           timeout 90 docker compose run --rm api || status=$?
           echo "exit code: $status"
           test "$status" -ne 0 && test "$status" -ne 124
+
+  producao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Production stack (TLS, headers, ports, per-IP limit, database privileges)
+        run: ./deploy/ensaio.sh
 
   frontend:
     runs-on: ubuntu-latest

@@ -57,8 +57,10 @@ Opção 3.
 
 - O front não deve disparar mais de 24 leituras em paralelo, e trata 429 e 503 do mesmo jeito: espera o `Retry-After` e tenta de novo.
 - Um 503 numa alteração não garante que ela não foi gravada (a conexão pode cair depois do commit). O front recarrega o quadro em vez de supor.
-- Muitas contas ao mesmo tempo ainda podem esgotar o pool de leitura do Quadro (8 contas com 4 leituras cada). O efeito é 503 no Quadro, com login e cadastro funcionando.
-- Dez contas com leitores lentos ocupam o teto da API, e as leituras de todos recebem 429 enquanto durar; login e alterações seguem. É a troca por não cair. O buffer do Nginx reduz isso na F3, com limite de conexões por IP. Criar contas é limitado a 5 por hora por IP.
+- Com a API cheia, leituras recebem 429 ou 503, e login, cadastro e alterações seguem. É a troca por não cair.
 - Todo 503 deixa um aviso no log.
-- A API usa no banco o usuário dono das tabelas. Um usuário com menos privilégios fica para a fase de deploy (F3).
 - Testes de segurança: `LeiturasPorContaTests` (rajada, leitor lento, teto da API e pools esgotados), `RateLimitTests` (proxy, conexão direta e IPv6) e `OpenApiTests`.
+
+## Ajustes posteriores
+
+- [ADR 0042](0042-production-stack-with-nginx-and-least-privilege-database-user.md): o Nginx entrou na composição, as migrações saíram da subida da API para um serviço próprio e a API passou a usar um usuário do banco com menos privilégios.
