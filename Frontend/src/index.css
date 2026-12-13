@@ -64,6 +64,8 @@
   --struck: #bdbdb9;
   --ghost-strong: #a8a8a4;
   --ghost-soft: #d6d6d2;
+  --progresso-aprender: #d6d6d2;
+  --progresso-estudando: #8a8a86;
   --elevation-floating: 0 16px 40px -16px rgb(0 0 0 / 22%), 0 2px 6px -2px rgb(0 0 0 / 8%);
   --elevation-preview: 0 14px 28px -12px rgb(0 0 0 / 22%), 0 2px 6px -2px rgb(0 0 0 / 8%);
   --elevation-dragging: 0 20px 40px -16px rgb(0 0 0 / 22%), 0 3px 8px -3px rgb(0 0 0 / 8%);
@@ -129,6 +131,8 @@
   --struck: #4a4a4a;
   --ghost-strong: #5a5a5a;
   --ghost-soft: #333333;
+  --progresso-aprender: #333333;
+  --progresso-estudando: #6b6b6b;
   --elevation-floating: 0 16px 40px -16px rgb(0 0 0 / 70%), 0 2px 6px -2px rgb(0 0 0 / 50%);
   --elevation-preview: 0 14px 28px -12px rgb(0 0 0 / 60%), 0 2px 6px -2px rgb(0 0 0 / 50%);
   --elevation-dragging: 0 20px 40px -16px rgb(0 0 0 / 70%), 0 3px 8px -3px rgb(0 0 0 / 50%);
@@ -193,6 +197,8 @@
   --color-struck: var(--struck);
   --color-ghost-strong: var(--ghost-strong);
   --color-ghost-soft: var(--ghost-soft);
+  --color-progresso-aprender: var(--progresso-aprender);
+  --color-progresso-estudando: var(--progresso-estudando);
   --transition-duration-micro: var(--duracao-micro);
   --transition-duration-padrao: var(--duracao-padrao);
   --transition-duration-painel: var(--duracao-painel);

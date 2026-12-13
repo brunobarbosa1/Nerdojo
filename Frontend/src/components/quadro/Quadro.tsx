@@ -68,7 +68,7 @@ export function Quadro(props: QuadroProps) {
             ref={observarArea}
             id={ID_DO_QUADRO}
             tabIndex={-1}
-            className="outline-none grid flex-1 grid-cols-3 content-start items-start gap-6 px-8 pt-5 pb-7"
+            className="outline-none grid flex-1 grid-cols-3 content-start items-start gap-6 px-8 pt-8 pb-7"
           >
             {COLUNAS.map(({ id }) => (
               <Coluna key={id} {...propriedadesDa(id, arrasto)} />

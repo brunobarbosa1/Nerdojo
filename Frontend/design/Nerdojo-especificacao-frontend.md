@@ -44,7 +44,7 @@
 
 ## 2. Stack e componentes obrigatórios
 
-- **Tailwind CSS** + **shadcn/ui** (instale via CLI). Use estes componentes do shadcn, sem recriar do zero: `Button`, `Card`, `Input`, `Textarea`, `Label`, `Sheet`, `Dialog`, `AlertDialog`, `Popover`, `Command`, `Checkbox`, `Badge`, `Tabs`, `ToggleGroup`, `DropdownMenu`, `Skeleton`, `Sonner` (toasts), `Separator`, `ScrollArea`, `Avatar`, `Drawer` (mobile, vaul).
+- **Tailwind CSS** + **shadcn/ui** (instale via CLI). Use estes componentes do shadcn, sem recriar do zero: `Button`, `Card`, `Input`, `Textarea`, `Label`, `Sheet`, `Dialog`, `AlertDialog`, `Popover`, `Command`, `Checkbox`, `Badge`, `Tabs`, `ToggleGroup`, `DropdownMenu`, `Tooltip`, `Skeleton`, `Sonner` (toasts), `Separator`, `ScrollArea`, `Avatar`, `Drawer` (mobile, vaul).
 - **Ícones:** `lucide-react`, sempre com `strokeWidth={1.5}` (traço fino). Tamanhos: 14–16 px na interface, 18–20 px no mobile e 24 px no FAB.
 - **Fontes:** pacote npm `geist`. Use **Geist** na interface e **Geist Mono** em números, contadores e atalhos de teclado. Pesos usados: 300, 400, 500, 600 (e 700 em nenhum lugar).
 - **Arrastar e soltar:** `@dnd-kit/core` + `@dnd-kit/sortable` + `@dnd-kit/utilities`.
@@ -73,6 +73,8 @@ Defina em `src/index.css` como valores hex (ou o equivalente em HSL/OKLCH), mant
 | `--muted-foreground` | `#6B6B68` | `#9B9B9B` |
 | `--border` / `--input` | `#E8E8E5` | `#242424` |
 | `--border-strong` (token novo) | `#C9C9C5` | `#3D3D3D` |
+| `--progresso-aprender` (linha de progresso) | `#D6D6D2` | `#333333` |
+| `--progresso-estudando` (linha de progresso) | `#8A8A86` | `#6B6B6B` |
 | `--ring` | `#0A0A0A` | `#EDEDED` |
 | `--destructive` | `#DC2626` | `#F87171` |
 | `--destructive-foreground` | `#FFFFFF` | `#0A0A0A` |
@@ -165,7 +167,7 @@ Os laços de espera (`Loader2` girando e o pulse do skeleton) são os do Tailwin
 5. **Doherty.** O skeleton só aparece depois de 300 ms de espera. Botão que espera o servidor mostra o estado pendente na hora.
 6. **Fitts e Hick.** Alvos de 44 px no celular, o cartão inteiro é a alça de arrasto, "+ Novo cartão" ocupa a largura da coluna, o botão destrutivo fica longe do outro, e as listas de escolha vêm por uso.
 7. **Von Restorff.** Um destaque por tela: um só botão primário, tags como única cor e vermelho só em ação destrutiva e em erro.
-8. **Pico e fim.** Quando um cartão cai em "Dominei", o check se desenha (traço, 300 ms), a barra de progresso enche até o novo valor e o contador da coluna sobe. Se um painel cobre o quadro, o check e o contador esperam ele fechar. Sem confete e sem som.
+8. **Pico e fim.** Quando um cartão cai em "Dominei", o check se desenha (traço, 300 ms), o trecho de "Dominei" na linha de progresso cresce até o novo valor e o contador da coluna sobe. Se um painel cobre o quadro, o check e o contador esperam ele fechar. Sem confete e sem som.
 9. **Frequência de uso.** Mover, reordenar e abrir cartão usam no máximo `--duracao-padrao`, inclusive o Sheet e a gaveta do cartão. Só a tela de acesso tem animação mais longa.
 10. **Antecipação.** Botões e cartões vão a 0.98 ao pressionar, em `--duracao-micro`.
 11. **Fora do escopo:** bounce, overshoot, squash and stretch, caminhos em arco e som. A exceção é a resistência nativa da gaveta no limite.
@@ -210,18 +212,25 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
 
 ### 4.2 Quadro (tela principal)
 
-**Topo fixo:** o cabeçalho e a linha de progresso ficam **presos no topo** (`sticky`) ao rolar. Com a página parada no início, o bloco tem fundo `background` liso. **Só depois que a página rolou**, ele ganha uma borda inferior de 1 px e fica translúcido, com um leve desfoque (`backdrop-blur`) do que passa por baixo. Nada focado pelo teclado fica escondido embaixo dele (`scroll-padding-top`).
+**Topo fixo:** o cabeçalho fica **preso no topo** (`sticky`) ao rolar, e a borda inferior dele é a **linha de progresso**. Com a página parada no início, o bloco tem fundo `background` liso. **Só depois que a página rolou**, ele fica translúcido, com um leve desfoque (`backdrop-blur`) do que passa por baixo. Nada focado pelo teclado fica escondido embaixo dele (`scroll-padding-top`).
 
-**Cabeçalho (altura ≈ 62 px, padding 14/32, borda inferior):**
+**Cabeçalho (altura ≈ 62 px, padding 14/32):**
 - Esquerda: logo.
 - Centro: botão **"Filtrar"** (outline, ícone `ListFilter` e `kbd` "F" quando não há seleção). Quando há tags selecionadas: borda `foreground`, um badge mono com a quantidade, os **chips das tags selecionadas** (cada um com botão "x", `aria-label="Remover filtro <Tag>"`) e o botão ghost **"Limpar"**. **Nunca mostre todas as tags no topo.**
-- Direita: botão primário **"Novo cartão"** (ícone `Plus` e `kbd` "N" dentro do botão) e o avatar com iniciais (28 px) + `ChevronDown`, que abre o **menu da conta**.
+- Direita: o **texto do progresso**, o botão primário **"Novo cartão"** (ícone `Plus` e `kbd` "N" dentro do botão) e o avatar com iniciais (28 px) + `ChevronDown`, que abre o **menu da conta**.
 
 **Menu da conta (DropdownMenu):** nome e e-mail no cabeçalho, depois **Tema** com 3 opções em ícones (`Sun` "Claro", `Moon` "Escuro", `Monitor` "Sistema"; o padrão é Sistema), **"Gerenciar tags"**, **"Trocar senha"** (seção 4.12) e **"Sair"**. Sair encerra a sessão em **todos os aparelhos**: abaixo de "Sair", uma linha em 12 px `muted-foreground` diz "Em todos os aparelhos".
 
 **Confirmação ao sair (AlertDialog):** "Sair" não encerra a sessão direto. Abre um `AlertDialog` do app (nunca o `confirm()` do navegador) com o título **"Sair da conta?"**, o texto "Você vai precisar entrar de novo para ver o seu quadro." e os botões **"Cancelar"** (outline, com o foco inicial) e **"Sair"** (destrutivo, ícone `LogOut`).
 
-**Linha de progresso** logo abaixo do topo: à esquerda "Progresso do quadro"; à direita, em mono, "**12** de 30 dominados · 40%". Embaixo, uma barra de 2 px (trilho `border`, preenchimento `foreground`) com `role="progressbar"`. O valor é `cartões em Dominei / total de cartões`.
+**Linha de progresso:** é a própria borda inferior do cabeçalho, sem rótulo e sem linha à parte.
+- 2 px de altura, dividida em três trechos **proporcionais à quantidade de cartões** em cada coluna, na ordem "Quero aprender" (`--progresso-aprender`), "Estudando" (`--progresso-estudando`) e "Dominei" (`foreground`). Sem espaço entre os trechos.
+- `role="progressbar"`, com `aria-valuenow` = % dominado (0 a 100) e `aria-valuetext` "12 de 30 dominados".
+- Quando os valores mudam, a largura dos trechos anima com `--duracao-painel` e `--curva-padrao`. No primeiro carregamento ela já aparece no lugar.
+
+**Texto do progresso:** no cabeçalho, à esquerda de "Novo cartão", em Geist Mono 13 px: "**12**/30 · 40%" (`muted-foreground`, com o 12 em `foreground`). Passar o mouse, focar ou tocar abre um **Tooltip** pequeno, abaixo da linha de progresso, com "Quero aprender 11 · Estudando 7 · Dominei 12". Para leitores de tela, o nome é "12 de 30 dominados, 40%".
+
+O valor é `cartões em Dominei / total de cartões`, sempre do **quadro inteiro**, mesmo com filtro. Com o quadro vazio, a linha é a borda comum (1 px, `border`) e o texto não aparece.
 
 **Colunas:** grid de 3 colunas iguais, gap 24, padding 32/32/28.
 - Cabeçalho da coluna: título grande (28/300) + contador mono. **Não há "+" no cabeçalho.**
@@ -248,7 +257,7 @@ A tela é dividida em duas metades lado a lado (`flex-wrap`; abaixo de 1080 px o
   - um rodapé com o link **"Gerenciar tags"** e a dica `↵` marcar · `Esc`.
 - O filtro precisa funcionar bem com 20 ou mais tags (busca + rolagem). Enter alterna o item destacado e o popover **não fecha** ao marcar.
 - **Regra do filtro: OU.** Aparece todo cartão que tenha **qualquer uma** das tags selecionadas.
-- Com filtro ativo, o contador de cada coluna vira "**n de total**" (ex.: "1 de 11"). A barra de progresso continua mostrando o quadro inteiro.
+- Com filtro ativo, o contador de cada coluna vira "**n de total**" (ex.: "1 de 11"). O progresso continua mostrando o quadro inteiro.
 - Persista o filtro na URL (`?tags=<id>,<id>`, usando os ids das tags) para que ele sobreviva ao recarregar a página.
 
 ### 4.4 Painel do cartão (Sheet lateral à direita)
@@ -319,13 +328,13 @@ Use **@dnd-kit**: um `DndContext` com `closestCorners`, um `SortableContext` por
    - um input de 46 px (placeholder **"Ex.: Inglês para viagem"**) e o botão primário **"Criar cartão"**, que cria o cartão em "Quero aprender";
    - a linha "Sugestões:" com 4 chips clicáveis de áreas diferentes (**Inglês**, **Violão**, **Finanças pessoais**, **Programação**), que preenchem o input.
    - "Criar cartão" é o único primário: o "Novo cartão" do topo fica outline.
-   - A barra de progresso mostra "0 de 0 dominados · 0%".
+   - A borda do topo é a comum, e o texto do progresso não aparece (seção 4.2).
 2. **Coluna vazia (com outras colunas preenchidas):** uma caixa tracejada (`border-strong`, padding 28/20, texto 13 centralizado `muted-foreground`). Em "Quero aprender": "Nada por aqui. Adicione o próximo assunto que quer aprender." Em "Estudando": "Nada em estudo ainda. Arraste um cartão para cá quando começar." Em "Dominei": "Suas conquistas aparecem aqui." O botão "+ Novo cartão" continua logo abaixo.
 3. **Filtro sem resultado:** os cabeçalhos das colunas continuam visíveis (contadores "0 de N") e, embaixo, uma caixa tracejada ocupando as 3 colunas, com padding 72, contendo o ícone `SearchX`, "Nenhum cartão com a tag **Francês**" (com várias tags: "com essas tags"), o texto "Escolha outra tag ou limpe o filtro para ver o quadro inteiro." e o botão outline **"Limpar filtro"**. Nesse estado não aparece "+ Novo cartão".
 
 ### 4.9 Carregando e erro
 
-- **Carregando:** os títulos das colunas aparecem normalmente. Depois de 300 ms de espera, os contadores e o texto do progresso viram `Skeleton`. Cada coluna mostra 3, 2 e 3 cartões-esqueleto no formato real do cartão: uma barra de título de 12 px com 72/58/80% de largura, duas linhas de descrição de 8 px (100% e 64%) e dois chips de 56×20 e 44×20. Use a cor `muted`, sem shimmer chamativo (no máximo um pulse suave, respeitando `prefers-reduced-motion`).
+- **Carregando:** os títulos das colunas aparecem normalmente. Depois de 300 ms de espera, os contadores e o texto do progresso viram `Skeleton`. A borda do topo é a comum. Cada coluna mostra 3, 2 e 3 cartões-esqueleto no formato real do cartão: uma barra de título de 12 px com 72/58/80% de largura, duas linhas de descrição de 8 px (100% e 64%) e dois chips de 56×20 e 44×20. Use a cor `muted`, sem shimmer chamativo (no máximo um pulse suave, respeitando `prefers-reduced-motion`).
 - **Erro (Sonner):** toast no canto inferior direito, acima do rodapé, com 380 px de largura, fundo `card`, borda e a sombra da seção 3.4. Leva o ícone `CircleAlert` na cor `destructive`, o texto **"Não foi possível mover o cartão. Tente de novo."** e um botão `X` para fechar. Some sozinho depois de 6 s. Use o mesmo padrão para as outras falhas:
   - "Não foi possível salvar o cartão. Tente de novo."
   - "Não foi possível excluir o cartão. Tente de novo."
@@ -349,9 +358,9 @@ Atalhos de uma letra **não disparam** quando o foco está em input, textarea ou
 
 ### 4.11 Mobile (390 px)
 
-- **Topo fixo:** cabeçalho, progresso e abas das colunas ficam presos no topo. A lista passa por baixo, com a mesma borda e o mesmo desfoque da seção 4.2, só depois de rolar.
+- **Topo fixo:** cabeçalho, linha de progresso e abas das colunas ficam presos no topo. A lista passa por baixo, com uma borda de 1 px sob as abas e o mesmo desfoque da seção 4.2, só depois de rolar.
 - **Cabeçalho de 60 px:** logo (símbolo de 22 px), botão de filtro (44×44, ícone) e avatar de 32 px dentro de uma área de toque de 44×44.
-- **Progresso:** "Progresso" à esquerda e "12 de 30 dominados" em mono à direita, com a barra de 2 px.
+- **Progresso:** só a linha segmentada, sob o cabeçalho. O texto fica no **menu da conta**, numa linha "Progresso" logo abaixo do nome e do e-mail, e tocar nele abre o mesmo Tooltip. Com o quadro vazio, essa linha não aparece.
 - **Colunas viram abas** (`Tabs`, 48 px de altura, rolagem horizontal se não couberem): "Quero aprender **11**", "Estudando **7**", "Dominei **12**", com o contador em mono. A aba ativa tem sublinhado de 2 px `foreground`; as inativas ficam em `muted-foreground`.
 - Dá para **trocar de coluna com swipe horizontal** sobre a lista, usando scroll-snap (`overflow-x: auto; scroll-snap-type: x mandatory`, um painel por coluna), sincronizado com as abas. Embaixo da lista ficam o indicador de página (3 pontos, o ativo vira uma pílula de 18×6) e o texto "Deslize para trocar de coluna", que aparece só nas 3 primeiras visitas.
 - Cartões com título de 15 px, descrição de 13.5 px e raio 10.
@@ -470,7 +479,7 @@ src/
     marca/        NerdojoMark.tsx, NerdojoLogo.tsx
     quadro/       Quadro.tsx, Coluna.tsx, CartaoItem.tsx, CartaoArrastado.tsx, CompositorDeCartao.tsx,
                   IndicadorDeQueda.tsx, QuadroVazio.tsx, ColunaVazia.tsx, FiltroSemResultado.tsx,
-                  QuadroCarregando.tsx, LinhaDeProgresso.tsx, DicaDeTeclado.tsx
+                  QuadroCarregando.tsx, LinhaDeProgresso.tsx, TextoDoProgresso.tsx, DicaDeTeclado.tsx
     filtro/       FiltroDeTags.tsx, TagsSelecionadas.tsx
     cartao/       PainelDoCartao.tsx (desktop), GavetaDoCartao.tsx (mobile), SeletorDeTags.tsx, SeletorDeCor.tsx
     tags/         GerenciarTags.tsx, ExcluirTag.tsx
