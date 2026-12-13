@@ -24,6 +24,9 @@ function CommandList({ className, ...props }: React.ComponentProps<typeof Comman
   return (
     <CommandPrimitive.List
       data-slot="command-list"
+      onMouseDown={(evento) => {
+        evento.preventDefault();
+      }}
       className={cn('scroll-py-1.5 overflow-x-hidden overflow-y-auto', className)}
       {...props}
     />
