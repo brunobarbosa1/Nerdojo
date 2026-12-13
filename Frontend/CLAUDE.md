@@ -5,7 +5,7 @@ Interface do Nerdojo: React 19 + Vite + TypeScript (strict), SPA. O backend deci
 Os comandos rodam dentro de `Frontend/`. Fontes da verdade, nesta ordem:
 
 1. [`design/Nerdojo-especificacao-frontend.md`](design/Nerdojo-especificacao-frontend.md): valores, textos, regras e contrato da API.
-2. `design/Nerdojo.html` e `design/telas/`: aparência. Se divergir da especificação, vale a especificação.
+2. `design/Nerdojo.html` e `design/telas/`: aparência (referência estática). Se divergir da especificação, vale a especificação.
 
 Não invente tela, texto, cor ou comportamento.
 
@@ -39,6 +39,7 @@ src/components/      uma pasta por assunto: marca, conta, quadro, filtro, cartao
 src/hooks, src/lib   hooks e funções sem interface
 src/routes/          uma tela por arquivo, mais as guardas de rota
 public/tema.js       aplica o tema antes da primeira pintura
+scripts/gravar-demo/ roteiro que grava as animações do README; fora do build, não é teste
 ```
 
 ## API
@@ -61,6 +62,7 @@ npm run dev       # http://localhost:5173; precisa da API no ar (docker compose 
 npm run lint      # ESLint sem avisos + Prettier
 npm run build     # tsc + Vite
 npm run format
+npm run gravar-demo   # grava as animações do README em design/animacoes; precisa da API e do Mailpit no ar, do Chrome e do ffmpeg com WebP
 ```
 
 ## Definição de pronto
