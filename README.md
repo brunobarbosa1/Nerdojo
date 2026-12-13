@@ -10,39 +10,41 @@
 O **Nerdojo** é um kanban de estudos. Cada pessoa tem o próprio quadro, com o que quer aprender, o que está estudando e o que já dominou.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="Frontend/design/telas/quadro-escuro.png">
-  <img src="Frontend/design/telas/quadro.png" alt="Quadro com as colunas Quero aprender, Estudando e Dominei">
+  <source media="(prefers-color-scheme: dark)" srcset="Frontend/design/animacoes/quadro-escuro.webp">
+  <source media="(prefers-color-scheme: light)" srcset="Frontend/design/animacoes/quadro.webp">
+  <img src="Frontend/design/animacoes/quadro.gif" alt="Quadro com as colunas Quero aprender, Estudando e Dominei, e um cartão sendo arrastado de Estudando para Dominei">
 </picture>
 
 ## Telas
 
-<sub>Protótipo do design.</sub>
+**Detalhe o que vai estudar e escolha as tags**
 
-**Arraste o cartão conforme avança**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Frontend/design/animacoes/criar-cartao-escuro.webp">
+  <img src="Frontend/design/animacoes/criar-cartao.webp" alt="Painel do cartão com título, coluna, tags e descrição, com duas tags sendo escolhidas na lista">
+</picture>
 
-<img src="Frontend/design/telas/arrastando.png" alt="Cartão sendo arrastado de Estudando para Dominei">
+**Filtre por assunto**
 
-**Detalhe o que vai estudar e crie tags na hora**
-
-<img src="Frontend/design/telas/cartao.png" alt="Painel do cartão com título, coluna, tags e descrição">
-
-<table>
-  <tr>
-    <td width="50%"><strong>Filtre por assunto</strong><br><br><img src="Frontend/design/telas/filtro.png" alt="Filtro por tags aberto"></td>
-    <td width="50%"><strong>Organize as tags</strong><br><br><img src="Frontend/design/telas/tags.png" alt="Janela de gerenciar tags"></td>
-  </tr>
-</table>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Frontend/design/animacoes/filtro-escuro.webp">
+  <img src="Frontend/design/animacoes/filtro.webp" alt="Filtro por tags aberto, e o quadro mostrando só os cartões da tag marcada">
+</picture>
 
 **Entre no dojo**
 
-<img src="Frontend/design/telas/entrar.png" alt="Tela de entrada">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Frontend/design/animacoes/entrar-escuro.webp">
+  <img src="Frontend/design/animacoes/entrar.webp" alt="Tela de entrada, com um cartão indo de Quero aprender até Dominei">
+</picture>
 
 **No celular**
 
 <p align="center">
-  <img src="Frontend/design/telas/celular.png" alt="Quadro no celular" width="300">
-  &nbsp;&nbsp;
-  <img src="Frontend/design/telas/celular-cartao-escuro.png" alt="Painel do cartão no celular, tema escuro" width="300">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Frontend/design/animacoes/celular-escuro.webp">
+    <img src="Frontend/design/animacoes/celular.webp" alt="Quadro no celular, com a troca de coluna pelas abas e o painel do cartão abrindo de baixo para cima" width="360">
+  </picture>
 </p>
 
 ## Contextos delimitados
