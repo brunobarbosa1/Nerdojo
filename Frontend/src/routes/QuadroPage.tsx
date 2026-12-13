@@ -10,7 +10,7 @@ import { FiltroDeTags, FiltroIndisponivel } from '@/components/filtro/FiltroDeTa
 import { TagsSelecionadas } from '@/components/filtro/TagsSelecionadas';
 import { ID_DO_FILTRO, ID_DO_QUADRO, idDoAtalho } from '@/components/quadro/idsDosCampos';
 import { QuadroContext } from '@/components/quadro/contexto';
-import { LinhaDeProgresso } from '@/components/quadro/LinhaDeProgresso';
+import { progressoDe } from '@/components/quadro/progresso';
 import { Quadro } from '@/components/quadro/Quadro';
 import { QuadroCarregando } from '@/components/quadro/QuadroCarregando';
 import { QuadroVazio } from '@/components/quadro/QuadroVazio';
@@ -66,7 +66,8 @@ function QuadroCarregado({ conta, quadro, salvando }: QuadroCarregadoProps) {
     };
   }, [cartoes, tags, salvando, alterar]);
 
-  const total = Object.values(cartoes).flat().length;
+  const progresso = progressoDe(cartoes);
+  const { total } = progresso;
   const [carregouComCartoes] = useState(total > 0);
 
   useTitulo(painel.aberto && painel.cartao ? painel.cartao.titulo : 'Quadro');
@@ -125,7 +126,7 @@ function QuadroCarregado({ conta, quadro, salvando }: QuadroCarregadoProps) {
       <TopoFixo>
         <Topo
           conta={conta}
-          vazio={total === 0}
+          progresso={progresso}
           aoCriarCartao={criarEmQueroAprender}
           aoGerenciarTags={gerenciarTags}
           filtro={
@@ -143,7 +144,6 @@ function QuadroCarregado({ conta, quadro, salvando }: QuadroCarregadoProps) {
             selecionadas.length > 0 && <TagsSelecionadas selecionadas={selecionadas} aoFiltrar={filtrar} />
           }
         />
-        <LinhaDeProgresso dominados={cartoes.Dominei.length} total={total} />
         <div ref={setLugarDasAbas} className="contents" />
       </TopoFixo>
       {total === 0 ? (
@@ -220,8 +220,7 @@ export function QuadroPage({ conta }: { conta: Conta }) {
       ) : (
         <>
           <TopoFixo>
-            <Topo conta={conta} filtro={<FiltroIndisponivel />} />
-            {!falhou && <LinhaDeProgresso dominados={0} total={0} carregando />}
+            <Topo conta={conta} filtro={<FiltroIndisponivel />} carregando={!falhou} />
           </TopoFixo>
           {falhou ? <FalhaAoCarregar aoTentar={tentarDeNovo} /> : <QuadroCarregando />}
         </>

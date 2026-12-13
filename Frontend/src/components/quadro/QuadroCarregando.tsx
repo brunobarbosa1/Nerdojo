@@ -28,7 +28,7 @@ export function QuadroCarregando() {
   useTitulo('Quadro');
 
   return (
-    <main aria-busy className="grid flex-1 items-start gap-6 px-4 py-6 md:grid-cols-3 md:px-8 md:pt-5 md:pb-7">
+    <main aria-busy className="grid flex-1 items-start gap-6 px-4 py-6 md:grid-cols-3 md:px-8 md:pt-8 md:pb-7">
       {COLUNAS.map(({ id, rotulo }, indice) => (
         <section
           key={id}

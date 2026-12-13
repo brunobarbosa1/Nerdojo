@@ -3,20 +3,28 @@ import type { Conta } from '@/api/contas';
 import { MenuDaConta } from '@/components/conta/MenuDaConta';
 import { NerdojoLogo } from '@/components/marca/NerdojoLogo';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { BordaSemProgresso, LinhaDeProgresso } from './LinhaDeProgresso';
+import type { Progresso } from './progresso';
+import { TextoDoProgresso } from './TextoDoProgresso';
 
 interface TopoProps {
   conta: Conta;
   filtro?: React.ReactNode;
   tagsSelecionadas?: React.ReactNode;
-  vazio?: boolean;
+  progresso?: Progresso;
+  carregando?: boolean;
   aoCriarCartao?: () => void;
   aoGerenciarTags?: (origem: HTMLElement | null) => void;
 }
 
-export function Topo({ conta, filtro, tagsSelecionadas, vazio = false, aoCriarCartao, aoGerenciarTags }: TopoProps) {
+export function Topo(props: TopoProps) {
+  const { conta, filtro, tagsSelecionadas, progresso, carregando, aoCriarCartao, aoGerenciarTags } = props;
+  const vazio = progresso?.total === 0;
+
   return (
     <>
-      <header className="flex h-[61px] shrink-0 items-center border-b border-border pr-3 pl-4 md:h-auto md:min-h-[65px] md:gap-5 md:px-8 md:py-3.5">
+      <header className="flex h-[60px] shrink-0 items-center pr-3 pl-4 md:h-auto md:min-h-16 md:gap-5 md:px-8 md:py-3.5">
         <h1 className="flex md:flex-1">
           <NerdojoLogo />
         </h1>
@@ -25,6 +33,14 @@ export function Topo({ conta, filtro, tagsSelecionadas, vazio = false, aoCriarCa
           <div className="contents max-md:hidden">{tagsSelecionadas}</div>
         </div>
         <div className="flex items-center justify-end gap-3 md:flex-1">
+          {carregando && (
+            <span className="depois-da-espera max-md:hidden">
+              <Skeleton className="mr-1 h-2.5 w-[84px]" />
+            </span>
+          )}
+          {progresso && !vazio && (
+            <TextoDoProgresso progresso={progresso} distanciaDoTooltip={24} className="mr-1 h-8 max-md:hidden" />
+          )}
           <Button
             variant={vazio ? 'outline' : 'default'}
             className="pr-2.5 disabled:opacity-100 max-md:hidden"
@@ -40,9 +56,14 @@ export function Topo({ conta, filtro, tagsSelecionadas, vazio = false, aoCriarCa
               N
             </span>
           </Button>
-          <MenuDaConta conta={conta} aoGerenciarTags={aoGerenciarTags} />
+          <MenuDaConta
+            conta={conta}
+            progresso={progresso && !vazio && <TextoDoProgresso progresso={progresso} className="h-11 px-1" />}
+            aoGerenciarTags={aoGerenciarTags}
+          />
         </div>
       </header>
+      {progresso ? <LinhaDeProgresso {...progresso} /> : <BordaSemProgresso />}
       {tagsSelecionadas && (
         <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border px-4 py-1.5 md:hidden">
           {tagsSelecionadas}

@@ -37,6 +37,7 @@ interface AcaoDaConta {
 
 interface MenuProps {
   conta: Conta;
+  progresso: React.ReactNode;
   acoes: AcaoDaConta[];
   botao: React.Ref<HTMLButtonElement>;
 }
@@ -69,7 +70,7 @@ function ConteudoDaAcao({ icone: Icone, rotulo, detalhe }: AcaoDaConta) {
   );
 }
 
-function MenuSuspenso({ conta, acoes, botao }: MenuProps) {
+function MenuSuspenso({ conta, acoes, botao }: Omit<MenuProps, 'progresso'>) {
   const { theme, setTheme } = useTheme();
 
   return (
@@ -118,7 +119,7 @@ function MenuSuspenso({ conta, acoes, botao }: MenuProps) {
   );
 }
 
-function MenuEmGaveta({ conta, acoes, botao }: MenuProps) {
+function MenuEmGaveta({ conta, progresso, acoes, botao }: MenuProps) {
   const { theme, setTheme } = useTheme();
   const [aberto, setAberto] = useState(false);
   const escolhida = useRef<AcaoDaConta | null>(null);
@@ -143,6 +144,12 @@ function MenuEmGaveta({ conta, acoes, botao }: MenuProps) {
           <span className="truncate text-base font-medium">{conta.nome}</span>
           <span className="truncate text-[13px] text-muted-foreground">{conta.email}</span>
         </div>
+        {progresso && (
+          <div className="flex items-center justify-between border-b border-border py-1 pr-4 pl-5 text-[15px]">
+            Progresso
+            {progresso}
+          </div>
+        )}
         <div className="flex items-center justify-between border-b border-border py-2 pr-4 pl-5 text-[15px]">
           <span id={ROTULO_DO_TEMA}>Tema</span>
           <ToggleGroup
@@ -189,11 +196,12 @@ function MenuEmGaveta({ conta, acoes, botao }: MenuProps) {
 
 interface MenuDaContaProps {
   conta: Conta;
+  progresso?: React.ReactNode;
   aoGerenciarTags?: ((origem: HTMLElement | null) => void) | undefined;
 }
 
-export function MenuDaConta({ conta, aoGerenciarTags }: MenuDaContaProps) {
-  const Menu = useIsMobile() ? MenuEmGaveta : MenuSuspenso;
+export function MenuDaConta({ conta, progresso, aoGerenciarTags }: MenuDaContaProps) {
+  const isMobile = useIsMobile();
   const botao = useRef<HTMLButtonElement>(null);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
   const [saindo, setSaindo] = useState(false);
@@ -228,7 +236,11 @@ export function MenuDaConta({ conta, aoGerenciarTags }: MenuDaContaProps) {
 
   return (
     <>
-      <Menu conta={conta} acoes={acoes} botao={botao} />
+      {isMobile ? (
+        <MenuEmGaveta conta={conta} progresso={progresso} acoes={acoes} botao={botao} />
+      ) : (
+        <MenuSuspenso conta={conta} acoes={acoes} botao={botao} />
+      )}
       <TrocarSenha aberto={trocandoSenha} aoMudar={setTrocandoSenha} aoDevolverFoco={devolverFoco} />
       <SairDaConta aberto={saindo} aoMudar={setSaindo} aoDevolverFoco={devolverFoco} />
     </>

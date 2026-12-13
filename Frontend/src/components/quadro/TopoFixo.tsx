@@ -31,7 +31,7 @@ export function TopoFixo({ children }: { children: React.ReactNode }) {
       ref={bloco}
       data-slot="topo-fixo"
       className={cn(
-        'sticky top-0 z-30 shrink-0 border-b transition-colors md:pb-3',
+        'sticky top-0 z-30 shrink-0 transition-colors max-md:border-b',
         rolou ? 'border-border bg-background/85 backdrop-blur-md' : 'border-transparent bg-background',
       )}
     >
